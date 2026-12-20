@@ -1,5 +1,6 @@
 import { DEFAULT_MAP } from './maps.js'
 import { Match } from './match.js'
+import { botOutfit, normalizeOutfit } from './outfit.js'
 import { spells, ults, items } from './catalog.js'
 
 const decks = [spells, spells, spells, ults, items, items, items]
@@ -15,12 +16,14 @@ function offer(picks) {
 
 // Local fallback for quick play only. Emit the same events as the room server,
 // and run the very same fixed-step Match implementation as multiplayer.
-export async function solo(name, skin, receive, mode = 'ffa') {
+export async function solo(name, skin, receive, mode = 'ffa', outfit = 0) {
   const id = 'local', code = 'SOLO'
   const players = [name, ...bots].map((label, index) => {
     const picks = []
     if (index) while (picks.length < decks.length) picks.push(offer(picks)[0])
-    return { id:index ? 'bot-' + index : id, name:label, skin:index ? index % 6 : skin, team:mode === 'teams' ? index%2+1 : 0, bot:!!index, picks }
+    return { id:index ? 'bot-' + index : id, name:label, skin:index ? index % 6 : skin,
+      outfit:index ? botOutfit(index) : normalizeOutfit(outfit),
+      team:mode === 'teams' ? index%2+1 : 0, bot:!!index, picks }
   })
   const picks = players[0].picks
   let choices = offer(picks)

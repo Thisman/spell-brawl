@@ -1,6 +1,7 @@
 import * as T from './three.js'
 import {paint} from './surfaces.js'
-import {mage,group,mesh,bake,bar,ball,rings,glow} from './mage.js'
+import {mage} from './mage.js'
+import {group,mesh,bake,bar,ball,rings,glow,dispose} from './model-parts.js'
 
 const {sin,cos,PI}=Math
 function platform(scene){
@@ -52,7 +53,7 @@ function platform(scene){
   return base
 }
 export class Showcase{
-  constructor(skin){
+  constructor(skin,outfit=0){
     const scene=this.scene=new T.Scene()
     this.camera=new T.PerspectiveCamera(29,1,.05,110)
     this.camera.position.set(0,2.52,7)
@@ -71,7 +72,7 @@ export class Showcase{
     this.yaw=-.28
     this.turn=0
     this.heroes=new Map()
-    this.change(skin)
+    this.change(skin,outfit)
     this.sparks=[]
     for(let i=0;i<46;i++){
       const o=mesh(scene,new T.OctahedronGeometry(1),i%4?'#ffe386':'#fff')
@@ -79,24 +80,34 @@ export class Showcase{
       this.sparks.push([o,r,Math.random()*6.28,Math.random()*3])
     }
   }
-  prepareSkin(skin){
-    if(!this.heroes.has(skin)){
-      const hero=mage(this.scene,skin,true)
+  prepareSkin(skin,outfit=0){
+    // Keep at most one assembled preview per colour, even when trying every outfit.
+    const previous=this.heroes.get(skin)
+    if(!previous||previous.outfit!==outfit){
+      if(previous)dispose(previous.g)
+      const hero=mage(this.scene,skin,true,outfit)
       hero.g.removeFromParent()
       this.heroes.set(skin,hero)
     }
     return this.heroes.get(skin)
   }
-  change(skin){
+  change(skin,outfit=0,preview=false){
     this.hero?.g.removeFromParent()
-    this.hero=this.prepareSkin(skin)
+    this.hero=this.prepareSkin(skin,outfit)
     this.scene.add(this.hero.g)
+    if(preview)return
     this.turn=.65
     this.yaw=-.28
   }
+  face(angle){
+    const delta=this.yaw+this.turn-angle
+    this.turn=Math.atan2(sin(delta),cos(delta))
+    this.yaw=angle
+  }
   resize(w,h){
-    const cam=this.camera, scale=Math.min(h*.91,w*.739)
-    const x=.704,y=.49
+    // Leave room for the staff at any rotation, including on landscape tablets.
+    const cam=this.camera, scale=Math.min(h*.91,w*.5)
+    const x=.73,y=.49
     cam.setViewOffset(scale,scale,scale*.5-w*x,scale*.5-h*y,w,h)
     cam.updateProjectionMatrix()
   }

@@ -2,7 +2,9 @@ import {illustration} from './art.js'
 import {MapProps} from './map-props.js'
 import {pillars,wallRange} from './maps.js'
 import * as T from './three.js'
-import {mage,glow,dispose} from './mage.js'
+import {mage} from './mage.js'
+import {glow,dispose} from './model-parts.js'
+import {normalizeOutfit} from './outfit.js'
 import {LowArena} from './low-arena.js'
 import {LowEffects} from './low-effects.js'
 import {Arena} from './arena.js'
@@ -286,8 +288,10 @@ export class Battle{
       const me=state.players.find(p=>p.id===this.id)
       this.yaw=Math.atan2(-me.x,me.z)
       for(const p of state.players){
-        const model=this.standby?.[p.skin]||mage(this.scene,p.skin)
-        if(this.standby)this.standby[p.skin]=null
+        const ready=this.standby?.[p.skin]
+        const reuse=ready&&ready.outfit===normalizeOutfit(p.outfit)
+        const model=reuse?ready:mage(this.scene,p.skin,false,p.outfit)
+        if(reuse)this.standby[p.skin]=null
         model.shadow=glow(this.scene,p.x,.03,p.z,'#0b0925',2.55,.76,true)
         model.label=document.createElement('div')
         model.label.className='nametag'

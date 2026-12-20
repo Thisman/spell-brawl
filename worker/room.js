@@ -1,5 +1,6 @@
 import { DEFAULT_MAP } from '../client/maps.js'
 import { Match } from '../client/match.js'
+import { botOutfit, normalizeOutfit } from '../client/outfit.js'
 import { spells, ults, items } from '../client/catalog.js'
 import { save, restore } from './codec.js'
 
@@ -17,13 +18,13 @@ export function create(code, now) {
     players:[], startAt:0, tickAt:0, match:null, last:null }
 }
 
-function add(room, id, name, skin, bot, now) {
+function add(room, id, name, skin, outfit, bot, now) {
   let team = 0
   if (room.mode === 'teams') {
     const blue = room.players.filter(p => p.team === 1).length
     team = blue * 2 > room.players.length ? 2 : 1
   }
-  room.players.push({ id, name, skin, team, bot, online:true, seen:now, seq:0,
+  room.players.push({ id, name, skin, outfit, team, bot, online:true, seen:now, seq:0,
     picks:[], choices:[], deadline:0 })
 }
 
@@ -53,7 +54,8 @@ function start(room, now) {
       let id
       do { id = 'bot-' + ++i } while (room.players.some(p => p.id === id))
       const name = free.shift() || 'Бот ' + (room.players.length + 1)
-      add(room, id, name, room.players.length % 6, true, now)
+      const index = room.players.length
+      add(room, id, name, index % 6, botOutfit(index), true, now)
     }
   }
   room.phase = 'draft'
@@ -120,7 +122,7 @@ export function apply(room, id, m, now) {
       room.fill = m.fill !== false
     }
     const skin = Number.isInteger(m.skin) ? Math.min(5, Math.max(0, m.skin)) : 0
-    add(room, id, name, skin, false, now)
+    add(room, id, name, skin, normalizeOutfit(m.outfit), false, now)
     room.players.at(-1).direct=m.direct===true
     room.now = now
     return
@@ -277,7 +279,7 @@ export function view(room, id, now = room.now) {
   const { code, phase, host, mode, fill } = room
   const deadline = phase === 'draft' ? me.deadline : phase === 'countdown' ? room.startAt : 0
   return { t:'room', code, phase, host, mode, fill, map:room.match?.map ?? room.last?.map ?? DEFAULT_MAP, quick:false,
-    players:room.players.map(({id,name,skin,team,online,bot,picks,direct}) =>
-      ({id,name,skin,team,online,bot,direct:!!direct,ready:picks.length})),
+    players:room.players.map(({id,name,skin,outfit=0,team,online,bot,picks,direct}) =>
+      ({id,name,skin,outfit,team,online,bot,direct:!!direct,ready:picks.length})),
     picks:[...me.picks], choices:[...me.choices], step:me.picks.length, left:Math.max(0, deadline - now) }
 }

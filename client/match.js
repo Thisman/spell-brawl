@@ -1,5 +1,6 @@
 import {DEFAULT_MAP, islandDistance, islandSpawn, resolvePillars, wallRange, steerMap} from './maps.js'
 import { basic, spells, ults } from './catalog.js'
+import { normalizeOutfit } from './outfit.js'
 
 const skills = Object.fromEntries([basic, ...spells, ...ults].map(s => [s.id, s]))
 const TAU = Math.PI * 2
@@ -49,7 +50,7 @@ export class Match {
       }
       const [ax,az] = direction(-x,-z)
       return {
-        id, name, skin, team: mode === 'teams' ? team : 0, bot, picks, hp, maxHp: hp,
+        id, name, skin, outfit:normalizeOutfit(player.outfit), team: mode === 'teams' ? team : 0, bot, picks, hp, maxHp: hp,
         x, z, y: 0, ax, az, alive: true, kills: 0,
         vx: 0, vz: 0, vy: 0, walkX: 0, walkZ: 0, pushX: 0, pushZ: 0,
         cd: [0, 0, 0, 0, 0], shield: 0, shotCount: 0, lastDamage: 0,
@@ -688,8 +689,8 @@ export class Match {
     const events = this.events
     this.events = []
     const players = this.players.map(p => {
-      const {id,name,skin,team,bot,maxHp,alive,picks,kills} = p
-      const state = {id,name,skin,team,bot,...pos(p),ax:round(p.ax),az:round(p.az),
+      const {id,name,skin,outfit,team,bot,maxHp,alive,picks,kills} = p
+      const state = {id,name,skin,outfit,team,bot,...pos(p),ax:round(p.ax),az:round(p.az),
         vx:round(p.vx),vz:round(p.vz),hp:Math.ceil(p.hp),maxHp,alive,picks,cd:p.cd.map(round),kills}
       if (p.healed) state.healed=round(p.healed)
       if (p.shield>0) state.shield = Math.ceil(p.shield)

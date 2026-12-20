@@ -3,7 +3,7 @@ import {book} from './common.js'
 import {items} from './catalog.js'
 
 const counter=115218575
-const revision='0.5.5'
+const revision='0.6.0'
 const storageKey='spellbrawl.metrics.4'
 const noop=()=>{}
 

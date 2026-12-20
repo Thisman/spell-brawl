@@ -4,7 +4,7 @@ import { Match } from '../client/match.js'
 // Events already carry scalar IDs, so they can be stored verbatim. Keep full
 // simulation precision here; the rounded Match.snapshot() is for rendering.
 function playerCopy(p) {
-  return {...p, picks:p.picks.slice(), cd:p.cd.slice(), buffs:{...p.buffs}, ai:{...p.ai}}
+  return {...p, outfit:p.outfit ?? 0, picks:p.picks.slice(), cd:p.cd.slice(), buffs:{...p.buffs}, ai:{...p.ai}}
 }
 const copyEvents = events => events.map(e => ({...e}))
 

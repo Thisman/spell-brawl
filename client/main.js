@@ -9,6 +9,7 @@ import {prepareIllustrations} from './art.js'
 import {terrainMaps} from './terrain.js'
 import {atlas as effectAtlas} from './pixel-fx.js'
 import {skins,mage} from './mage.js'
+import {slots,piece,withPiece,normalizeOutfit,botOutfit} from './outfit.js'
 import {play,setVolume,unlock,prepareAudio} from './sound.js'
 import * as ui from './views.js'
 import {$,$$,clamp,book} from './common.js'
@@ -28,9 +29,10 @@ function pref(key,value){
 const game=$('#game'),menu=$('#menu'),screen=$('#screen'),modal=$('#modal'),hud=$('#hud'),canvas=$('#world'),nameBox=$('#name')
 const nav=a=>$('#nav [data-a="'+a+'"]')
 let skin=clamp(parseInt(pref('skin'))||0,0,5),mute=pref('mute')==='1'
+let outfit=normalizeOutfit(Number(pref('outfit'))),fitting=null
 let room=null,id=null,battle=null,lastState=null,solo=null,socket=null,again=false,waitUntil=0,mode=''
 let pending=false,modalName='',returnModal='',lastPing,active=!document.hidden
-const show=new Showcase(skin)
+const show=new Showcase(skin,outfit)
 let renderer
 const config={alpha:true,antialias:true,powerPreference:'high-performance'}
 const context=canvas.getContext('webgl2',config)
@@ -55,7 +57,7 @@ function frame(ms){
   previous=ms
   if(!active||game.hidden)return
   if(!battle){
-    if(!menu.hidden&&modal.hidden)show.render(renderer,ms/1000,dt)
+    if((!menu.hidden&&modal.hidden)||modalName==='wardrobe')show.render(renderer,ms/1000,dt)
     return
   }
   if(battle.state&&room.phase!=='results'){
@@ -89,22 +91,25 @@ function options(){
   $('#play-options').innerHTML=`<button data-a="options" title="Выбрать режим игры" aria-label="Режим игры. ${label}">${icon('settings',17)} ${label}</button>`
 }
 options()
-canvas.addEventListener('pointerdown',e=>{
-  if(menu.hidden)return
-  spin=e.clientX
-  canvas.setPointerCapture(e.pointerId)
-})
-canvas.addEventListener('pointermove',e=>{
-  if(spin!=null){show.yaw+=(e.clientX-spin)*.012;spin=e.clientX}
-})
-canvas.addEventListener('lostpointercapture',()=>spin=null)
+function bindSpin(surface){
+  surface.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||mode!=='home')return
+    spin=e.clientX
+    surface.setPointerCapture(e.pointerId)
+  })
+  surface.addEventListener('pointermove',e=>{
+    if(spin!=null&&e.isPrimary){show.yaw+=(e.clientX-spin)*.012;spin=e.clientX}
+  })
+  surface.addEventListener('lostpointercapture',()=>spin=null)
+}
+bindSpin(canvas)
 for(const el of $$('[data-icon]')){
   el.innerHTML=icon(el.dataset.icon)
   if(el.title)el.setAttribute('aria-label',el.title)
 }
 function chooseSkin(i){
   const next=(i+skins.length)%skins.length
-  if(next!==skin){skin=next;show.change(skin);pref('skin',skin)}
+  if(next!==skin){skin=next;show.change(skin,outfit);pref('skin',skin)}
   $('#swatches').innerHTML=['#915cff','#418be9','#ff5353','#39d390','#ff80ba','#4a4661'].map((c,i)=>`<button data-a="skin" data-id="${i}" title="${skins[i][4]}" aria-label="${skins[i][4]}" class="swatch" aria-pressed="${i===skin}" style="--col:${c}">${i===skin?icon('check'):''}</button>`).join('')
 }
 chooseSkin(skin)
@@ -154,6 +159,14 @@ function connect(){
   setInterval(()=>{if(!document.hidden&&!solo&&!room)ping()},15000)
 }
 function closeDialog(){
+  if(modalName==='wardrobe'){
+    spin=fitting=null
+    show.change(skin,outfit)
+    modal.classList.remove('dressing')
+    menu.hidden=false
+    $('#nav').hidden=false
+    $('[data-a="customize"]').focus({preventScroll:true})
+  }
   modalName=returnModal=''
   modal.hidden=true;modal.innerHTML=''
 }
@@ -162,6 +175,26 @@ function dialog(name,content){
   modalName=name
   modal.innerHTML=content
   modal.hidden=false
+}
+function customize(){
+  if(mode!=='home'||pending)return
+  fitting=outfit
+  menu.hidden=true
+  $('#nav').hidden=true
+  modal.classList.add('dressing')
+  dialog('wardrobe',ui.wardrobe(skin,fitting))
+  show.face(-.28)
+  bindSpin($('#turntable'))
+  $('.gear [aria-pressed="true"]').focus({preventScroll:true})
+}
+function tryPiece(row,value,cycle){
+  const slot=+row.dataset.slot
+  fitting=withPiece(fitting,slot,cycle?piece(fitting,slot)+value:value)
+  const current=piece(fitting,slot)
+  for(const b of row.querySelectorAll('[data-a="piece"]'))b.setAttribute('aria-pressed',+b.dataset.id===current)
+  row.querySelector('.gear-label span').textContent=slots[slot].styles[current]
+  show.change(skin,fitting,true)
+  show.face(slot===1?Math.PI-.17:-.28)
 }
 function reset(){
   telemetry.exit()
@@ -280,12 +313,12 @@ async function enter(t,code){
     pending=true
     try{
       const {solo:start}=await import('./offline.js')
-      solo=await start(name,skin,receive,localMode)
+      solo=await start(name,skin,receive,localMode,outfit)
 
     }catch{pending=false;notice('Не удалось загрузить локальную игру')}
     return
   }
-  pending=send({t,name,skin,mode:localMode,fill:true,code})
+  pending=send({t,name,skin,outfit,mode:localMode,fill:true,code})
 }
 function handle(a,value,el){
   if(a!=='sound')play(['back','close','exit','leave'].includes(a)?'back':a==='pick'?'pick':'click')
@@ -311,6 +344,16 @@ function handle(a,value,el){
       break
     }
     case 'skin':chooseSkin(+value);break
+    case 'customize':customize();break
+    case 'piece':case 'cycle':tryPiece(el.closest('[data-slot]'),+value,a==='cycle');break
+    case 'turn-left':show.face(show.yaw-Math.PI/2);break
+    case 'turn-right':show.face(show.yaw+Math.PI/2);break
+    case 'turn-around':show.face(show.yaw+Math.PI);break
+    case 'save-outfit':
+      outfit=fitting
+      pref('outfit',outfit)
+      closeDialog()
+      break
     case 'next':chooseSkin(skin+1);break
     case 'prev':chooseSkin(skin-1);break
     case 'dice':{
@@ -375,6 +418,16 @@ window.addEventListener('keydown',e=>{
     else if(mode==='lobby')handle('exit')
     return
   }
+  if(modalName==='wardrobe'&&['ArrowRight','ArrowLeft'].includes(e.code)){
+    const row=e.target.closest('[data-slot]')
+    if(row){
+      e.preventDefault()
+      tryPiece(row,e.code==='ArrowRight'?1:-1,true)
+      row.querySelector('[aria-pressed=true]').focus()
+      play('click')
+    }
+    return
+  }
   if(modalName||e.target.tagName==='INPUT')return
   if(mode==='home'&&['ArrowRight','ArrowLeft'].includes(e.code))handle(e.code==='ArrowRight'?'next':'prev')
   if(mode==='draft'&&/^Digit[123]$/.test(e.code))$$('.choice')[+e.code.at(-1)-1]?.click()
@@ -403,8 +456,9 @@ export async function prepareGame(progress){
   progress(15,'Собираем магов…')
   for(let i=0;i<skins.length;i++){
     await nextFrame()
-    show.prepareSkin(i)
-    models.push(mage(group,i))
+    show.prepareSkin(i,outfit)
+    // Warm the saved look and one likely bot per other colour. Seat zero is human.
+    models.push(mage(group,i,false,i===skin?outfit:botOutfit(i||skins.length)))
     progress(15+Math.round(24*(i+1)/skins.length),'Собираем магов…')
   }
   await nextFrame()

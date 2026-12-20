@@ -62,12 +62,15 @@
         <div id="play-options"></div>
       </div>
       <div id="palette">
-        <button data-a="prev" title="Предыдущий облик" data-icon="chevron-left"></button>
-        <div id="swatches"></div>
-        <button data-a="next" title="Следующий облик" data-icon="chevron-right"></button>
+        <div class="row colors">
+          <button data-a="prev" title="Предыдущий цвет" data-icon="chevron-left"></button>
+          <div id="swatches"></div>
+          <button data-a="next" title="Следующий цвет" data-icon="chevron-right"></button>
+        </div>
+        <button class="btn" data-a="customize" aria-haspopup="dialog"><i data-icon="sparkles"></i>Кастомизировать</button>
       </div>
       <div class="foot"><span class="connection"><b></b><span id="status">Подключение</span></span><span id="ping"></span></div>
-      <div class="version">v0.5.5</div>
+      <div class="version">v0.6.0</div>
     </main>
     <div id="screen" hidden></div>
     <div id="hud" hidden></div>

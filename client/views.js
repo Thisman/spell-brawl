@@ -1,6 +1,8 @@
 import {illustration} from './art.js'
 import {icon} from './icons.js'
 import {skins} from './mage.js'
+import {slots,piece} from './outfit.js'
+import {outfitIcon} from './outfit-art.js'
 import {book,keys,esc,clock} from './common.js'
 import {spells,ults,items,basic} from './catalog.js'
 
@@ -16,12 +18,48 @@ export function settings(mode) {
     ${button('close','Готово','','gold')}`,'game-settings')
 }
 
+export function wardrobe(skin,outfit){
+  const rows=slots.map(({name,styles},slot)=>{
+    const active=piece(outfit,slot)
+    const options=styles.map((style,i)=>
+      `<button data-a="piece" data-id="${i}" title="${style}" aria-label="${style}" aria-pressed="${i===active}">${outfitIcon(slot,i,skins[skin])}<i>${icon('check')}</i></button>`
+    ).join('')
+    return `<div class="gear" role="group" aria-label="${name}" data-slot="${slot}">
+      <div class="gear-label"><b>${name}</b><span aria-live="polite">${styles[active]}</span></div>
+      <div class="gear-options">
+        <button data-a="cycle" data-id="-1" aria-label="${name}, предыдущий вариант">${icon('chevron-left')}</button>
+        ${options}
+        <button data-a="cycle" data-id="1" aria-label="${name}, следующий вариант">${icon('chevron-right')}</button>
+      </div>
+    </div>`
+  }).join('')
+  return `<section class="fitting" role="dialog" aria-modal="true" aria-label="Облик мага">
+    <div class="panel wardrobe">
+      <header><h2>${icon('sparkles')}Облик мага</h2>${small('close','x','Закрыть без сохранения')}</header>
+      ${rows}
+      <footer>${button('close','Отменить')}${button('save-outfit','Сохранить','check','gold')}</footer>
+    </div>
+    <div id="turntable"></div>
+    <div class="turn-buttons">
+      ${small('turn-left','chevron-left','Повернуть влево')}
+      ${button('turn-around','Повернуть','rotate-cw')}
+      ${small('turn-right','chevron-right','Повернуть вправо')}
+    </div>
+  </section>`
+}
+
+function avatar(p){
+  const palette=skins[p.skin]||skins[0]
+  const label=[palette[4],...slots.map(({styles},i)=>styles[piece(p.outfit,i)])].join(' · ')
+  return `<span class="avatar" style="--s:${palette[0]}" title="${label}" role="img" aria-label="${label}">${outfitIcon(0,piece(p.outfit,0),palette)}</span>`
+}
+
 export function lobby(room,id){
   const host=room.host===id,teams=room.mode==='teams',myTeam=room.players.find(p=>p.id===id)?.team
   const side=(list,team=0)=>`<div class="roster side${team}">${team?`<div class="team-title">${team===1?'Синие':'Красные'}<button data-a="team" data-id="${team}" ${team===myTeam?'disabled':''}>${team===myTeam?'Вы здесь':'Перейти '+icon('arrow-right',15)}</button></div>`:''}
   ${Array.from({length:5},(_,i)=>{
     const p=list[i]
-    return p?`<div class="member ${p.id===id?'you':''}"><span class="avatar" style="--s:${skins[p.skin][0]}">${icon('user-round',18)}</span><b>${esc(p.name)}</b>${p.id===id?'<small>Вы</small>':''}${p.id===room.host?icon('crown',19):''}${p.online?'':icon('wifi-off',18)}</div>`:
+    return p?`<div class="member ${p.id===id?'you':''}">${avatar(p)}<b>${esc(p.name)}</b>${p.id===id?'<small>Вы</small>':''}${p.id===room.host?icon('crown',19):''}${p.online?'':icon('wifi-off',18)}</div>`:
     `<div class="member vacant">${room.fill?icon('bot',20)+' Бот':icon('plus',18)+' Свободно'}</div>`
   }).join('')}</div>`
   return `<section class="panel lobby"><header><div><h2>Комната <span class="tag">${room.players.length} / 10</span></h2></div>

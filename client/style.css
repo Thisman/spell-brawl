@@ -157,9 +157,13 @@ button svg,button i{pointer-events:none}
 nav{position:absolute;right:var(--gap);top:clamp(14px,3.8vh,38px);gap:.72em;font-size:clamp(13px,1.3vw,19px);z-index:5}
 .square{padding:0;width:2.86em;min-height:2.85em}
 .square svg{width:1.36em;height:1.36em}
-#palette{position:absolute;left:70.4%;bottom:6%;transform:translateX(-50%);gap:.62em;font-size:clamp(13px,min(1.25vw,2.35vh),21px);filter:drop-shadow(0 3px 0 #190e3eca)}
-#palette>button{width:2.1em;height:2.5em}
-#palette>button svg{width:1.8em;height:1.8em}
+#palette,.turn-buttons{position:absolute;left:73%;bottom:4%;transform:translateX(-50%);gap:.62em;font-size:clamp(13px,min(1.25vw,2.35vh),21px);filter:drop-shadow(0 3px 0 #190e3eca)}
+#palette{flex-direction:column}
+#palette>.btn{font-size:max(14px,1em);min-height:2.8em;min-width:14em}
+#palette>.btn i,.wardrobe h2 svg,.turn-buttons .btn svg{color:var(--warm)}
+.colors{gap:.62em}
+.colors>button{width:2.1em;height:2.8em}
+.colors>button svg{width:1.8em;height:1.8em}
 #swatches{gap:.47em;padding:.68em .88em .74em;--fill:#241835;--rim:#88669d}
 .swatch{width:1.49em;height:1.49em;box-shadow:inset 0 3px #ffffff69,inset 0 -3px #16073156,0 2px var(--ink);background:var(--col)}
 .swatch[aria-pressed=true]{outline:2px solid #fff7dc;outline-offset:2px;margin:0 .23em}
@@ -217,7 +221,8 @@ footer span{color:var(--pale)}
 .member>b{font-weight:400}
 .member small{margin-left:auto;color:var(--pale)}
 .member>svg{color:#ffce4d;flex-shrink:0}
-.avatar{display:grid;place-items:center;width:1.9em;height:1.9em;background:var(--s);clip-path:var(--notch);box-shadow:inset 0 3px #fff4,inset 0 -3px #22143344;flex-shrink:0}
+.avatar{display:grid;place-items:center;width:1.9em;height:1.9em;background:color-mix(in srgb,var(--s) 58%,#221433);clip-path:var(--notch);box-shadow:inset 0 3px #fff4,inset 0 -3px #22143344;flex-shrink:0}
+.avatar svg{width:91%;height:91%}
 .member.vacant{color:#ada4d4;background:#1a13335c;border:1px dashed #7e6ea866}
 .you{background:#604095!important}
 .toggle{gap:.82em;justify-content:flex-start;align-self:flex-start;text-align:left}
@@ -407,6 +412,35 @@ nav.short{top:1.4em;right:1.6em;font-size:clamp(12px,1vw,16px)}
  .choice .cooldown{margin-top:.6em}
  .results .score>div{padding-block:.4em}
 }
+
+/* Keep the live 3D stage visible alongside the fitting room. */
+#modal.dressing{padding:0;overflow:hidden;background:linear-gradient(90deg,#14092d88,transparent 58%);touch-action:none}
+.fitting{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;place-items:center}
+.wardrobe{width:min(26em,44vw);font-size:clamp(14px,min(1.48vw,2.4vh),22px);gap:1.16em;padding:1.55em 1.65em 1.8em}
+.wardrobe h2{display:flex;align-items:center;gap:.42em}
+.wardrobe h2 svg{width:1em;height:1em}
+.gear{display:grid;gap:.46em}
+.gear-label{display:flex;align-items:baseline;justify-content:space-between;margin:0 .2em}
+.gear-label b{font-size:1.09em}
+.gear-label span{color:var(--warm)}
+.gear-options{display:grid;grid-template-columns:.7fr repeat(4,1fr) .7fr;gap:.48em;align-items:center}
+.gear-options button{position:relative;min-width:0;width:100%;height:100%}
+.gear-options [data-a="cycle"] svg{width:1.58em;height:1.58em}
+.gear-options [data-a="piece"]{
+  aspect-ratio:1;height:auto;background:#201434;
+  box-shadow:inset 0 0 0 var(--px) #8060ab,inset 0 .45em #160e29,0 3px #1a112b;
+}
+.gear-options [data-a="piece"]>svg{width:80%;height:80%}
+.gear-options [aria-pressed=true]{background:#533976;box-shadow:inset 0 0 0 var(--px) var(--warm),inset 0 .45em #372259,0 3px #1a112b}
+.gear-options i{display:none;position:absolute;right:-2px;bottom:-2px;background:var(--warm);width:1.04em;height:1.04em;color:#352041;box-shadow:0 2px var(--ink)}
+.gear-options i svg{width:72%;height:72%}
+.gear-options [aria-pressed=true] i{display:flex}
+.wardrobe footer .btn{flex:1;padding-inline:.46em}
+.wardrobe footer .gold{flex:1.28}
+#turntable{width:100%;height:100%;touch-action:none;cursor:grab}
+#turntable:active{cursor:grabbing}
+.turn-buttons{display:flex;align-items:center;bottom:6%}
+.turn-buttons .btn{font-size:1em;min-height:2.85em}
 
 /* This screen and its pixel art ship in the initial document. */
 #loading{
