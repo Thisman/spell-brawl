@@ -1,5 +1,6 @@
 import {DEFAULT_MAP, islandDistance, islandSpawn, resolvePillars, wallRange, steerMap} from './maps.js'
-import { basic, spells, ults } from './catalog.js'
+import { basic, spells, ults } from './card-data.js'
+import ru from './locales/network.ru.js'
 import { normalizeOutfit } from './outfit.js'
 
 const skills = Object.fromEntries([basic, ...spells, ...ults].map(s => [s.id, s]))
@@ -100,10 +101,11 @@ export class Match {
 
   checkWinner() {
     const alive = this.players.filter(p => p.alive)
-    if (!alive.length) this.winner = {id:null, team:0, name:'Ничья'}
+    // Keep legacy snapshot names stable. The UI renders team and draw labels locally.
+    if (!alive.length) this.winner = {id:null, team:0, name:ru['results.draw']}
     else if (this.mode === 'teams' && alive.every(p => p.team === alive[0].team)) {
       const team = alive[0].team
-      this.winner = {id:null, team, name:team === 1 ? 'Синие' : 'Красные'}
+      this.winner = {id:null, team, name:ru[team === 1 ? 'team.blue' : 'team.red']}
     } else if (this.mode === 'ffa' && alive.length === 1) {
       this.winner = {id:alive[0].id, team:0, name:alive[0].name}
     }

@@ -1,10 +1,10 @@
 import { DEFAULT_MAP } from './maps.js'
 import { Match } from './match.js'
 import { botOutfit, normalizeOutfit } from './outfit.js'
-import { spells, ults, items } from './catalog.js'
+import { spells, ults, items } from './card-data.js'
+import {botNames} from './bots.js'
 
 const decks = [spells, spells, spells, ults, items, items, items]
-const bots = ['Гречка', 'Чародед', 'Магистр Жмых', 'Пончик', 'Пельмень', 'Кусь', 'Фокусник', 'Мангал', 'Шлёп']
 const now = () => performance.now() / 1000
 
 function offer(picks) {
@@ -18,7 +18,7 @@ function offer(picks) {
 // and run the very same fixed-step Match implementation as multiplayer.
 export async function solo(name, skin, receive, mode = 'ffa', outfit = 0) {
   const id = 'local', code = 'SOLO'
-  const players = [name, ...bots].map((label, index) => {
+  const players = [name, ...botNames].map((label, index) => {
     const picks = []
     if (index) while (picks.length < decks.length) picks.push(offer(picks)[0])
     return { id:index ? 'bot-' + index : id, name:label, skin:index ? index % 6 : skin,

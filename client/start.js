@@ -1,4 +1,5 @@
-import {screenMode,noticeLabel,drawNotice} from './screen-notice.js'
+import {language,setLanguage,onLanguageChange} from './locale.js'
+import {screenMode,noticeLabel,drawNotice,startText as t} from './screen-notice.js'
 
 const game=document.getElementById('game')
 const notice=document.getElementById('size-notice')
@@ -6,15 +7,29 @@ const loader=document.getElementById('loading')
 const track=loader.querySelector('.load-track')
 const label=document.getElementById('load-status')
 const percent=document.getElementById('load-percent')
-let phase='waiting'
+const toggle=document.getElementById('language')
+let phase='waiting',status='load.start'
 const art={}
 
-function progress(value,message){
+function translate(){
+  document.documentElement.lang=language
+  toggle.title=t('language.switch')
+  toggle.setAttribute('aria-label',toggle.title)
+  loader.setAttribute('aria-label',t('load.title'))
+  track.setAttribute('aria-label',t('load.progress'))
+  loader.querySelector('#load-retry').textContent=t('load.retry')
+  label.textContent=t(status)
+  refreshNotice()
+}
+toggle.addEventListener('click',()=>setLanguage(language==='ru'?'en':'ru'))
+onLanguageChange(translate)
+
+function progress(value,key){
   if(phase!=='loading')return
   track.setAttribute('aria-valuenow',value)
   track.firstElementChild.style.width=value+'%'
   percent.textContent=value+'%'
-  if(label.textContent!==message)label.textContent=message
+  if(status!==key){status=key;label.textContent=t(key)}
 }
 
 // Use the same decoded images for the small-screen notice and the game.
@@ -40,9 +55,9 @@ async function launch(){
       return app
     })
     const [app]=await Promise.all([gameModule,assets])
-    progress(95,'Открываем меню…')
+    progress(95,'load.menu')
     await app.firstFrame()
-    progress(100,'Готово!')
+    progress(100,'load.done')
     // Keep the new frame covered until the browser has had a chance to paint it.
     await new Promise(requestAnimationFrame)
     phase='ready'
@@ -52,7 +67,8 @@ async function launch(){
     console.error('Game startup failed',error)
     phase='failed'
     loader.classList.add('failed')
-    label.textContent='Не удалось загрузить игру'
+    status='load.failed'
+    label.textContent=t(status)
   }
 }
 
@@ -75,5 +91,6 @@ function update(){
   if(!playable)refreshNotice()
   else if(phase==='waiting')launch()
 }
+translate()
 addEventListener('resize',update)
 update()

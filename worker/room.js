@@ -1,15 +1,18 @@
 import { DEFAULT_MAP } from '../client/maps.js'
 import { Match } from '../client/match.js'
 import { botOutfit, normalizeOutfit } from '../client/outfit.js'
-import { spells, ults, items } from '../client/catalog.js'
+import { spells, ults, items } from '../client/card-data.js'
+import { botNames } from '../client/bots.js'
+import { format } from '../client/locale.js'
+import ru from '../client/locales/network.ru.js'
 import { save, restore } from './codec.js'
 
 const decks = [spells, spells, spells, ults, items, items, items]
-const names = ['Гречка', 'Чародед', 'Магистр Жмых', 'Пончик', 'Пельмень', 'Кусь', 'Фокусник', 'Мангал', 'Шлёп']
 const modes = ['ffa','teams']
 const pickTime = 20, countdown = 3, hz = 30
 const random = length => Math.floor(Math.random() * length)
-const requireRule = (valid, message) => { if (!valid) throw new Error(message) }
+const ruleError = messageKey => Object.assign(new Error(ru[messageKey]), {messageKey})
+const requireRule = (valid, messageKey) => { if (!valid) throw ruleError(messageKey) }
 
 // All times are authoritative Unix seconds. The returned object is directly
 // JSON-serializable. The transport owns authentication, locking and event replay.
@@ -48,13 +51,13 @@ function offer(p, now) {
 
 function start(room, now) {
   if (room.fill) {
-    const free = names.filter(name => !room.players.some(p => p.name === name))
+    const free = botNames.filter(name => !room.players.some(p => p.name === name))
     let i = 0
     while (room.players.length < 10) {
       let id
       do { id = 'bot-' + ++i } while (room.players.some(p => p.id === id))
-      const name = free.shift() || 'Бот ' + (room.players.length + 1)
       const index = room.players.length
+      const name = free.shift() || format(ru['bot.number'], {number:index+1})
       add(room, id, name, index % 6, botOutfit(index), true, now)
     }
   }
@@ -109,13 +112,13 @@ export function apply(room, id, m, now) {
   now = Math.max(room.now, now)
   const p = room.players.find(q => q.id === id)
   if (m?.t === 'join') {
-    requireRule(id != null && !p, 'Этот игрок уже в комнате')
-    requireRule(room.phase === 'lobby', 'Бой уже начался. Дождитесь следующего раунда.')
-    requireRule(room.players.length < 10, 'В комнате уже 10 игроков')
+    requireRule(id != null && !p, 'error.alreadyJoined')
+    requireRule(room.phase === 'lobby', 'error.battleStarted')
+    requireRule(room.players.length < 10, 'error.roomFull')
     const name = typeof m.name === 'string'
       ? [...m.name.normalize().replace(/[\p{C}<>]/gu, '').trim().replace(/\s+/gu, ' ')].slice(0,16).join('')
       : ''
-    requireRule(name.length > 0, 'Введите имя мага')
+    requireRule(name.length > 0, 'error.nameRequired')
     if (!room.players.length) {
       room.host = id
       room.mode = modes.includes(m.mode) ? m.mode : 'ffa'
@@ -127,29 +130,29 @@ export function apply(room, id, m, now) {
     room.now = now
     return
   }
-  requireRule(p && !p.bot, 'Сессия истекла. Зайдите в комнату заново.')
+  requireRule(p && !p.bot, 'error.rejoin')
   const lobby = room.phase === 'lobby'
   if (['start','settings','lobby'].includes(m?.t))
-    requireRule(id === room.host, 'Управлять комнатой может только хост')
+    requireRule(id === room.host, 'error.hostOnly')
   switch (m?.t) {
     case 'leave':
       remove(room, p, now)
       room.now = now
       return
     case 'team':
-      requireRule(lobby && room.mode === 'teams' && [1,2].includes(m.team), 'Сейчас нельзя сменить команду')
-      requireRule(room.players.filter(q => q !== p && q.team === m.team).length < 5, 'Команда уже полная')
+      requireRule(lobby && room.mode === 'teams' && [1,2].includes(m.team), 'error.switchTeam')
+      requireRule(room.players.filter(q => q !== p && q.team === m.team).length < 5, 'error.teamFull')
       p.team = m.team
       break
     case 'direct':
-      requireRule(lobby,'Настройки доступны только в лобби')
+      requireRule(lobby,'error.lobbyOnly')
       p.direct=m.direct===true
       break
     case 'settings':
-      requireRule(lobby, 'Настройки доступны только в лобби')
-      requireRule(m.mode === undefined || modes.includes(m.mode), 'Неизвестный режим')
-      requireRule(m.fill === undefined || typeof m.fill === 'boolean', 'Некорректная настройка ботов')
-      requireRule(m.map === undefined || m.map === DEFAULT_MAP, 'Сейчас доступна только Арена')
+      requireRule(lobby, 'error.lobbyOnly')
+      requireRule(m.mode === undefined || modes.includes(m.mode), 'error.mode')
+      requireRule(m.fill === undefined || typeof m.fill === 'boolean', 'error.bots')
+      requireRule(m.map === undefined || m.map === DEFAULT_MAP, 'error.map')
       if (m.fill !== undefined) room.fill = m.fill
       if (m.mode && m.mode !== room.mode) {
         room.mode = m.mode
@@ -157,22 +160,22 @@ export function apply(room, id, m, now) {
       }
       break
     case 'start':
-      requireRule(lobby, 'Раунд уже начался')
+      requireRule(lobby, 'error.roundStarted')
       requireRule(room.fill || room.mode !== 'teams' || room.players.length === 10,
-        'Для 5 на 5 нужно 10 игроков. Можно добавить ботов.')
+        'error.teamsIncomplete')
       requireRule(room.fill || room.players.length >= 2,
-        'Нужен ещё хотя бы один игрок. Можно добавить ботов.')
+        'error.needPlayers')
       start(room, now)
       break
     case 'pick':
       requireRule(room.phase === 'draft' && m.step === p.picks.length && p.choices.includes(m.id)
-        && p.deadline > now, 'Выберите одну из текущих карт')
+        && p.deadline > now, 'error.pick')
       p.picks.push(m.id)
       offer(p, now)
       ready(room, now)
       break
     case 'lobby':
-      requireRule(room.phase === 'results', 'Раунд ещё не завершён')
+      requireRule(room.phase === 'results', 'error.roundInProgress')
       room.players = room.players.filter(q => !q.bot)
       for (const q of room.players) { q.picks=[]; q.choices=[]; q.deadline=0 }
       room.phase = 'lobby'
@@ -181,7 +184,7 @@ export function apply(room, id, m, now) {
       room.startAt = room.tickAt = 0
       break
     default:
-      throw new Error('Неизвестная команда')
+      throw ruleError('error.command')
   }
   room.now = p.seen = now
   p.online = true
@@ -275,7 +278,7 @@ export function advance(room, peers, now) {
 
 export function view(room, id, now = room.now) {
   const me = room.players.find(p => p.id === id && !p.bot)
-  requireRule(me, 'Сессия истекла. Зайдите в комнату заново.')
+  requireRule(me, 'error.rejoin')
   const { code, phase, host, mode, fill } = room
   const deadline = phase === 'draft' ? me.deadline : phase === 'countdown' ? room.startAt : 0
   return { t:'room', code, phase, host, mode, fill, map:room.match?.map ?? room.last?.map ?? DEFAULT_MAP, quick:false,

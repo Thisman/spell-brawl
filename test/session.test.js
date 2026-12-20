@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {setup} from '../scripts/db.mjs'
 import {exchange} from '../worker/api.js'
+import {Online} from '../client/online.js'
+import {setLanguage} from '../client/locale.js'
+import {t as translate} from '../client/i18n.js'
 function session(t){
  const db=setup()
  t.after(()=>db.close())
@@ -18,6 +21,7 @@ test('Two clients in one room, cast, reconnect, finish in lava and play again',a
  assert.equal(guest.room.players.length,2)
  const guard=await call(1,'start',{code})
  assert.match(guard.error,/хост/)
+ assert.equal(guard.messageKey,'error.hostOnly')
  assert.ok((await call(2,'resume',{code})).expired)
  await call(0,'start',{code})
  let r
@@ -84,7 +88,31 @@ test('Stale rooms expire and their player rows are reclaimed',async t=>{
  const {call,tick,db}=session(t)
  const host=await call(0,'create')
  tick(121)
- assert.equal((await call(0,'resume',{code:host.room.code})).expired,true)
+ const stale=await call(0,'resume',{code:host.room.code})
+ assert.equal(stale.expired,true)
+ assert.equal(stale.messageKey,'error.roomClosed')
  await call(1,'create')
  assert.equal(db.prepare('SELECT * FROM seats').bind().run().results.length,1)
+})
+
+test('A join error and connection quality can change language without a new request',async t=>{
+ const {db}=session(t)
+ const {promise,resolve}=Promise.withResolvers()
+ const net=new Online(resolve,()=>{})
+ t.after(()=>{net.reset();setLanguage('ru')})
+ const fetch=t.mock.method(globalThis,'fetch',async(url,{body})=>Response.json(await exchange(db,JSON.parse(body))))
+ net.send(JSON.stringify({t:'join',code:'ABCDE',name:'Player'}))
+ const failure=await promise
+ assert.equal(failure.messageKey,'error.roomMissing')
+ assert.equal(translate(failure.messageKey),failure.message)
+ net.others=['a','b']
+ assert.equal(net.quality(),'Через сервер')
+ setLanguage('en')
+ assert.equal(translate(failure.messageKey),'Room not found. Check the code.')
+ assert.equal(net.quality(),'Via server')
+ net.links={stats:()=>({count:1,rtt:35})}
+ assert.equal(net.quality(),'Direct 1/2 · 35 ms')
+ setLanguage('ru')
+ assert.equal(net.quality(),'Напрямую 1/2 · 35 мс')
+ assert.equal(fetch.mock.callCount(),1)
 })

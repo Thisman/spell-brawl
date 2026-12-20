@@ -1,9 +1,10 @@
+import {t} from './i18n.js'
+
 // Four shapes per piece, packed into one integer for room and match snapshots.
-export const slots=[
-  {name:'Шапка',styles:['Звездочёт','Корона','Мухомор','Цилиндр']},
-  {name:'Плащ',styles:['Шарф','Мантия','Ласточка','Северный']},
-  {name:'Посох',styles:['Кристалл','Полумесяц','Фонарь','Солнце']}
-]
+export const slots=/* @__PURE__ */ ['hat','cloak','staff'].map(key=>({
+  get name(){return t('outfit.'+key)},
+  get styles(){return t('outfit.'+key+'.styles')}
+}))
 // Vary all three pieces by seat without consuming gameplay randomness.
 export const botOutfit=index=>index*23%64
 export function normalizeOutfit(value){

@@ -1,12 +1,14 @@
 import {exchangeSignals} from './signal.js'
 import {create,apply,advance,view} from './room.js'
+import ru from '../client/locales/network.ru.js'
 
 // A seat secret never leaves its browser except in its own TLS requests.
 // Everyone in a room sees only derived, opaque player IDs.
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const codeOf=bytes=>Array.from(bytes.slice(0,5),b=>alphabet[b%32]).join('')
-const error=(message,expired=false)=>({error:message,expired})
-const expired=()=>error('Комната закрыта или время входа истекло.',true)
+// Older clients display error directly. New clients translate the key locally.
+export const error=(messageKey='error.request',expired=false)=>({error:ru[messageKey],messageKey,expired})
+const expired=()=>error('error.roomClosed',true)
 const actions=new Set(['create','join','sync','resume','leave','pick','start','lobby','team','settings','signal','direct'])
 const number=(n,min,max,base=0)=>Number.isFinite(n)?Math.min(max,Math.max(min,n)):base
 function clean(input,action=false){
@@ -60,12 +62,12 @@ function response(r,id,now,rev,m,entering){
 }
 
 export async function exchange(db,m,now=Date.now()/1000){
-  if(!m||!actions.has(m.t)||typeof m.key!=='string'||!/^([a-f0-9]{64})$/.test(m.key))return error('Неверные данные входа',true)
+  if(!m||!actions.has(m.t)||typeof m.key!=='string'||!/^([a-f0-9]{64})$/.test(m.key))return error('error.credentials',true)
   const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m.key)))
   const id=Array.from(digest.slice(0,12),b=>b.toString(16).padStart(2,'0')).join('')
   const make=m.t==='create',join=m.t==='join',opening=make||join||m.t==='resume'
   const code=make?codeOf(digest.slice(12)):String(m.code||'').trim().toUpperCase()
-  if(!/^[A-Z2-9]{5}$/.test(code))return error('Проверьте код комнаты',m.t==='resume')
+  if(!/^[A-Z2-9]{5}$/.test(code))return error('error.roomCode',m.t==='resume')
   if(m.t==='signal')return exchangeSignals(db,code,id,m,now)
   const q=(sql,...args)=>db.prepare(sql).bind(...args)
   const update=packet(m,now)
@@ -74,7 +76,7 @@ export async function exchange(db,m,now=Date.now()/1000){
     await q('DELETE FROM link_signals WHERE sent<?',now-25).run()
     await q('DELETE FROM rounds WHERE code IN (SELECT code FROM rounds WHERE touched < ? LIMIT 100)',now-ttl).run()
     const r=create(code,now)
-    try{apply(r,id,{...m,t:'join'},now)}catch(e){return error(e.message)}
+    try{apply(r,id,{...m,t:'join'},now)}catch(e){return error(e.messageKey)}
     const res=await db.batch([
       q('INSERT OR IGNORE INTO rounds(code,rev,touched,state) VALUES(?,1,?,?)',code,now,JSON.stringify(r)),
       q('INSERT OR IGNORE INTO seats(code,id,seen,input) SELECT ?,?,?,? WHERE changes()=1',code,id,now,update)
@@ -90,12 +92,12 @@ export async function exchange(db,m,now=Date.now()/1000){
       q(select,code),q(roster,code)
     ])
     const record=row.results[0]
-    if(!record||record.touched<now-ttl)return join?error('Комната не найдена. Проверьте код.'):expired()
+    if(!record||record.touched<now-ttl)return join?error('error.roomMissing'):expired()
     const {rev,touched}=record
     const r=JSON.parse(record.state)
     const p=lastSeen(r,id)
     if(!p&&!join){
-      if(make)return error('Не удалось создать комнату. Попробуйте ещё раз.')
+      if(make)return error('error.createRoom')
       if(m.t==='leave')return {left:true}
       return expired()
     }
@@ -126,7 +128,7 @@ export async function exchange(db,m,now=Date.now()/1000){
     advance(r,peers,current)
     if(!lastSeen(r,id)&&!join)return expired()
     if((join&&!p)||(!opening&&m.t!=='sync')){
-      try{apply(r,id,m,current)}catch(e){return error(e.message)}
+      try{apply(r,id,m,current)}catch(e){return error(e.messageKey)}
       if(lastSeen(r,id)&&actionId)lastSeen(r,id).lastAction=actionId
     }
     if(!r.players.some(x=>!x.bot)){

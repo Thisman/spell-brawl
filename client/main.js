@@ -4,6 +4,7 @@ import {Showcase} from './showcase.js'
 import {Raster} from './raster.js'
 import {Telemetry,startMetrica} from './telemetry.js'
 import {Online} from './online.js'
+import {solo as startSolo} from './offline.js'
 import {Battle,prepareArena} from './battle.js'
 import {prepareIllustrations} from './art.js'
 import {terrainMaps} from './terrain.js'
@@ -13,6 +14,8 @@ import {slots,piece,withPiece,normalizeOutfit,botOutfit} from './outfit.js'
 import {play,setVolume,unlock,prepareAudio} from './sound.js'
 import * as ui from './views.js'
 import {$,$$,clamp,book} from './common.js'
+import {t,language,seconds} from './i18n.js'
+import {onLanguageChange} from './locale.js'
 
 const telemetry=new Telemetry(startMetrica())
 let frames=0,netAt=0
@@ -31,7 +34,8 @@ const nav=a=>$('#nav [data-a="'+a+'"]')
 let skin=clamp(parseInt(pref('skin'))||0,0,5),mute=pref('mute')==='1'
 let outfit=normalizeOutfit(Number(pref('outfit'))),fitting=null
 let room=null,id=null,battle=null,lastState=null,solo=null,socket=null,again=false,waitUntil=0,mode=''
-let pending=false,modalName='',returnModal='',lastPing,active=!document.hidden
+let pending=false,modalName='',returnModal='',renderDialog,active=!document.hidden
+let connectionStatus='pending',pingMs
 const show=new Showcase(skin,outfit)
 let renderer
 const config={alpha:true,antialias:true,powerPreference:'high-performance'}
@@ -48,7 +52,7 @@ function resize(keepAim=false){
   show.resize(innerWidth,innerHeight);if(keepAim!==true)battle?.resize()
 }
 addEventListener('resize',resize)
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();notice('Перезапуск графики…')})
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();notice('notice.graphics')})
 canvas.addEventListener('webglcontextrestored',resize)
 resize()
 function frame(ms){
@@ -87,10 +91,9 @@ document.addEventListener('visibilitychange',()=>{
 })
 let localMode=pref('mode')==='teams'?'teams':'ffa'
 function options(){
-  const label=localMode==='ffa'?'Каждый за себя':'5 на 5'
-  $('#play-options').innerHTML=`<button data-a="options" title="Выбрать режим игры" aria-label="Режим игры. ${label}">${icon('settings',17)} ${label}</button>`
+  const label=t('mode.'+localMode)
+  $('#play-options').innerHTML=`<button data-a="options" title="${t('menu.chooseMode')}" aria-label="${t('menu.mode',{mode:label})}">${icon('settings',17)} ${label}</button>`
 }
-options()
 function bindSpin(surface){
   surface.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||mode!=='home')return
@@ -103,39 +106,45 @@ function bindSpin(surface){
   surface.addEventListener('lostpointercapture',()=>spin=null)
 }
 bindSpin(canvas)
-for(const el of $$('[data-icon]')){
-  el.innerHTML=icon(el.dataset.icon)
-  if(el.title)el.setAttribute('aria-label',el.title)
+for(const el of $$('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
+function title(el,key){
+  el.title=t(key)
+  if(el.dataset.icon)el.setAttribute('aria-label',el.title)
 }
 function chooseSkin(i){
   const next=(i+skins.length)%skins.length
   if(next!==skin){skin=next;show.change(skin,outfit);pref('skin',skin)}
   $('#swatches').innerHTML=['#915cff','#418be9','#ff5353','#39d390','#ff80ba','#4a4661'].map((c,i)=>`<button data-a="skin" data-id="${i}" title="${skins[i][4]}" aria-label="${skins[i][4]}" class="swatch" aria-pressed="${i===skin}" style="--col:${c}">${i===skin?icon('check'):''}</button>`).join('')
 }
-chooseSkin(skin)
-nameBox.value=pref('name')||'Магистр Бум'
+nameBox.value=pref('name')||''
+let defaultName=!nameBox.value
+nameBox.oninput=()=>defaultName=false
 nameBox.onchange=()=>pref('name',nameBox.value.trim())
 function volume(){
   setVolume(mute?0:.6)
   nav('sound').innerHTML=icon(mute?'volume-x':'volume-2')
-  nav('sound').title=mute?'Включить звук':'Выключить звук'
-  nav('sound').setAttribute('aria-label',nav('sound').title)
+  title(nav('sound'),mute?'menu.unmute':'menu.mute')
 }
 volume()
 for(const event of ['pointerdown','keydown'])window.addEventListener(event,unlock,{capture:true})
-document.addEventListener('fullscreenchange',()=>nav('full').innerHTML=icon(document.fullscreenElement?'minimize':'maximize'))
+function fullscreen(){
+  nav('full').innerHTML=icon(document.fullscreenElement?'minimize':'maximize')
+  title(nav('full'),document.fullscreenElement?'menu.windowed':'menu.fullscreen')
+}
+document.addEventListener('fullscreenchange',fullscreen)
 nav('full').hidden=!document.fullscreenEnabled
-let toastTimer
-function notice(s){
-  const t=$('#toast')
+let toastTimer,toastKey,toastParams
+function notice(key,params){
+  const toast=$('#toast')
   clearTimeout(toastTimer)
-  t.hidden=false;t.textContent=s
-  toastTimer=setTimeout(()=>t.hidden=true,3200)
+  toastKey=key;toastParams=params
+  toast.hidden=false;toast.textContent=t(key,params)
+  toastTimer=setTimeout(()=>toast.hidden=true,3200)
 }
 function send(m){
   const ws=solo||socket
   if(ws?.readyState!==1){
-    if(m.t!=='input'&&m.t!=='ping')notice('Нет соединения с сервером')
+    if(m.t!=='input'&&m.t!=='ping')notice('notice.offline')
     return false
   }
   if(m.t==='input'&&ws.bufferedAmount>4096)return false
@@ -145,10 +154,15 @@ function send(m){
 function ping(){
   if(!solo&&socket?.readyState===1)send({t:'ping',ms:Date.now()})
 }
+function showConnection(){
+  $('#status').textContent=t('connection.'+connectionStatus)
+  $('#ping').textContent=pingMs==null?'':t('network.ms',{ms:pingMs})
+}
 function connection(online){
   $('.connection').classList.toggle('online',online)
-  $('#status').textContent=online?'В сети':'Без сети'
-  if(!online)$('#ping').textContent=''
+  connectionStatus=online?'online':'offline'
+  if(!online)pingMs=null
+  showConnection()
   $('#reconnecting').hidden=online||(!room&&!pref('token'))||!!solo
 }
 function connect(){
@@ -164,27 +178,29 @@ function closeDialog(){
     show.change(skin,outfit)
     modal.classList.remove('dressing')
     menu.hidden=false
-    $('#nav').hidden=false
     $('[data-a="customize"]').focus({preventScroll:true})
   }
   modalName=returnModal=''
+  renderDialog=null
   modal.hidden=true;modal.innerHTML=''
 }
-function dialog(name,content){
+function dialog(name,render){
   if(battle)battle.clear()
   modalName=name
-  modal.innerHTML=content
+  renderDialog=render
   modal.hidden=false
+  render()
 }
 function customize(){
   if(mode!=='home'||pending)return
   fitting=outfit
   menu.hidden=true
-  $('#nav').hidden=true
   modal.classList.add('dressing')
-  dialog('wardrobe',ui.wardrobe(skin,fitting))
+  dialog('wardrobe',()=>{
+    modal.innerHTML=ui.wardrobe(skin,fitting)
+    bindSpin($('#turntable'))
+  })
   show.face(-.28)
-  bindSpin($('#turntable'))
   $('.gear [aria-pressed="true"]').focus({preventScroll:true})
 }
 function tryPiece(row,value,cycle){
@@ -207,7 +223,7 @@ function reset(){
   connection(true);ping()
   drawUi()
 }
-function drawUi(){
+function drawUi(translating=false){
   const phase=room?.phase||'home'
   const playing=phase==='countdown'||phase==='play'
   if(mode!==phase){
@@ -244,35 +260,35 @@ function drawUi(){
   }
   if(phase==='lobby')screen.innerHTML=ui.lobby(room,id)
   if(phase==='draft'){
-    const identity=room.code+'-'+room.step
+    const identity=room.code+'-'+room.step+'-'+language
     if(screen.firstElementChild?.dataset.key!==identity){
       screen.innerHTML=ui.draft(room);screen.firstElementChild.dataset.key=identity
     }
     if(room.step<7){
-      $('#seconds').textContent=Math.ceil(room.left)+' с'
+      $('#seconds').textContent=seconds(Math.ceil(room.left))
       $('#timerFill').style.width=clamp(room.left*5,0,100)+'%'
-    }else $('#ready').textContent='Готовы '+room.players.filter(p=>p.ready===7).length+' из '+room.players.length
+    }else $('#ready').textContent=t('draft.readyCount',{ready:room.players.filter(p=>p.ready===7).length,total:room.players.length})
   }
   if(playing){
     battle.enabled=phase==='play'
     battle.countdown(playing&&!battle.enabled?room.left:0)
   }
-  if(phase==='results'&&lastState?.winner&&!screen.children.length){
+  if(phase==='results'&&lastState?.winner&&(translating||!screen.children.length)){
     const p=lastState.players.find(p=>p.id===id),winner=lastState.winner
-    play(winner.id===id||p.team&&winner.team===p.team?'win':'lose')
+    if(!translating)play(winner.id===id||p.team&&winner.team===p.team?'win':'lose')
     screen.innerHTML=ui.results(room,lastState,id)
   }
 }
 function receive(m,prediction){
   switch(m.t){
     case 'pong':
-      lastPing=Date.now()
-      $('#ping').textContent=clamp(lastPing-m.ms,0,9999)+' мс'
+      pingMs=clamp(Date.now()-m.ms,0,9999)
+      showConnection()
       break
     case 'error':
       pending=false
       if(m.expired)reset()
-      notice(m.message)
+      notice(m.messageKey||m.message||'error.unavailable')
       break
     case 'welcome':
       pending=false
@@ -283,7 +299,7 @@ function receive(m,prediction){
       break
     case 'left':
       reset()
-      if(m.message)notice(m.message)
+      if(m.messageKey||m.message)notice(m.messageKey||m.message)
       if(again){again=false;enter('quick')}
       break
     case 'room':
@@ -304,26 +320,51 @@ function receive(m,prediction){
       break
   }
 }
-async function enter(t,code){
+async function enter(action,code){
   if(pending||room)return
   const name=nameBox.value.trim()
-  if(!name){closeDialog();notice('Введите имя мага');nameBox.focus();return}
-  pref('name',name)
-  if(t==='quick'){
+  if(!name){closeDialog();notice('error.nameRequired');nameBox.focus();return}
+  if(!defaultName)pref('name',name)
+  if(action==='quick'){
     pending=true
     try{
-      const {solo:start}=await import('./offline.js')
-      solo=await start(name,skin,receive,localMode,outfit)
-
-    }catch{pending=false;notice('Не удалось загрузить локальную игру')}
+      solo=await startSolo(name,skin,receive,localMode,outfit)
+    }catch{pending=false;notice('notice.quickFailed')}
     return
   }
-  pending=send({t,name,skin,outfit,mode:localMode,fill:true,code})
+  pending=send({t:action,name,skin,outfit,mode:localMode,fill:true,code})
+}
+function inviteUrl(){
+  const link=new URL('/',location.href)
+  link.searchParams.set('room',room.code)
+  if(language==='en')link.searchParams.set('lang','en')
+  return link.href
+}
+function linkDialog(){
+  const title=t('invite.title')
+  modal.innerHTML=ui.dialog(title,`<input class="invite-url" readonly aria-label="${title}"><p>${t('invite.hint')}</p>`)
+  $('.invite-url').value=inviteUrl()
+  $('.invite-url').select()
+}
+function joinDialog(){
+  const code=$('#code')?.value??(/^[A-Z2-9]{5}$/.test(invitation)?invitation:'')
+  modal.innerHTML=ui.dialog(t('menu.join'),`<form id="joinForm"><p>${t('join.prompt')}</p><input id="code" class="ym-disable-keys" maxlength="5" spellcheck="false" autocomplete="off" placeholder="XXXXX" aria-label="${t('room.code')}"><button class="btn gold" type="submit">${t('join.submit')}</button></form>`,'join')
+  $('#code').value=code
+  $('#code').focus()
+  $('#code').oninput=e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')
+  $('#joinForm').onsubmit=e=>{
+    e.preventDefault()
+    if($('#code').value.length!==5){notice('notice.codeLength');return}
+    enter('join',$('#code').value)
+  }
+}
+function exitDialog(){
+  modal.innerHTML=ui.dialog(t('exit.title'),`<p>${t(mode==='lobby'?'exit.lobby':'exit.battle')}</p><footer>${ui.button('close',t('exit.stay'))}${ui.button('leave',t('action.leave'),'log-out','gold')}</footer>`)
 }
 function handle(a,value,el){
   if(a!=='sound')play(['back','close','exit','leave'].includes(a)?'back':a==='pick'?'pick':'click')
   switch(a){
-    case 'options':dialog('options',ui.settings(localMode));break
+    case 'options':dialog('options',()=>modal.innerHTML=ui.settings(localMode));break
     case 'local':
       localMode=value;pref('mode',value);options()
       for(const b of $$('.solo-mode button')){
@@ -332,14 +373,8 @@ function handle(a,value,el){
       }
       break
     case 'share':{
-      const link=new URL('/',location.href)
-      link.searchParams.set('room',room.code)
-      const fallback=()=>{
-        dialog('link',ui.dialog('Ссылка на комнату','<input class="invite-url" readonly aria-label="Ссылка на комнату"><p>Скопируйте ссылку и отправьте друзьям.</p>'))
-        $('.invite-url').value=link.href
-        $('.invite-url').select()
-      }
-      if(navigator.clipboard)navigator.clipboard.writeText(link.href).then(()=>notice('Ссылка на комнату скопирована')).catch(fallback)
+      const fallback=()=>{if(mode==='lobby')dialog('link',linkDialog)}
+      if(navigator.clipboard)navigator.clipboard.writeText(inviteUrl()).then(()=>notice('notice.linkCopied')).catch(fallback)
       else fallback()
       break
     }
@@ -358,22 +393,13 @@ function handle(a,value,el){
     case 'prev':chooseSkin(skin-1);break
     case 'dice':{
       const choose=a=>a[Math.floor(Math.random()*a.length)]
-      nameBox.value=choose(['Лорд','Маг','Мистер','Сэр','Дед','Граф'])+' '+choose(['Пузырь','Тыквич','Кабачок','Хлоп','Кекс','Бублик','Сальто','Вжух','Укроп','Шмяк','Сырок'])
+      defaultName=false
+      nameBox.value=choose(t('name.titles'))+' '+choose(t('name.words'))
       pref('name',nameBox.value);break
     }
     case 'quick':case 'create':enter(a);break
     case 'accept':enter('join',invitation);break
-    case 'join':
-      dialog('join',ui.dialog('Войти по коду','<form id="joinForm"><p>Введите код комнаты от хоста</p><input id="code" class="ym-disable-keys" maxlength="5" spellcheck="false" autocomplete="off" placeholder="XXXXX" aria-label="Код комнаты"><button class="btn gold" type="submit">Войти</button></form>','join'))
-      if(/^[A-Z2-9]{5}$/.test(invitation))$('#code').value=invitation
-      $('#code').focus()
-      $('#code').oninput=e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')
-      $('#joinForm').onsubmit=e=>{
-        e.preventDefault()
-        if($('#code').value.length!==5){notice('В коде должно быть 5 символов');return}
-        enter('join',$('#code').value)
-      }
-      break
+    case 'join':dialog('join',joinDialog);break
     case 'start':case 'lobby':case 'leave':send({t:a});break
     case 'again':again=true;send({t:'leave'});break
     case 'mode':send({t:'settings',mode:value});break
@@ -383,10 +409,12 @@ function handle(a,value,el){
       break
     case 'fill':send({t:'settings',fill:!room.fill});break
     case 'team':send({t:'team',team:+value});break
-    case 'copy':
-      navigator.clipboard?.writeText(room.code).then(()=>notice('Код скопирован')).catch(()=>notice('Код комнаты — '+room.code))
-      if(!navigator.clipboard)notice('Код комнаты — '+room.code)
+    case 'copy':{
+      const code=room.code,fallback=()=>notice('notice.code',{code})
+      if(navigator.clipboard)navigator.clipboard.writeText(code).then(()=>notice('notice.codeCopied')).catch(fallback)
+      else fallback()
       break
+    }
     case 'pick':
       if(performance.now()<waitUntil)return
       waitUntil=performance.now()+165
@@ -394,14 +422,12 @@ function handle(a,value,el){
       break
     case 'sound':mute=!mute;pref('mute',mute?'1':'0');volume();play('click');break
     case 'full':
-      (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>notice('Полный экран недоступен'))
+      (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>notice('notice.fullscreen'))
       break
-    case 'help':returnModal=modalName==='pause'?'pause':'';dialog('help',ui.help());break
-    case 'book':dialog('book',ui.library(+value||0));break
-    case 'pause':returnModal='';dialog('pause',ui.pause(room,!solo));break
-    case 'exit':
-      dialog('exit',ui.dialog('Покинуть комнату?',`<p>${mode==='lobby'?'Вернуться можно будет по коду, пока остальные в комнате.':'Вернуться в этот бой после выхода не получится.'}</p><footer>${ui.button('close','Остаться')}${ui.button('leave','Выйти','log-out','gold')}</footer>`))
-      break
+    case 'help':returnModal=modalName==='pause'?'pause':'';dialog('help',()=>modal.innerHTML=ui.help());break
+    case 'book':dialog('book',()=>modal.innerHTML=ui.library(+value||0));break
+    case 'pause':returnModal='';dialog('pause',()=>modal.innerHTML=ui.pause(room,!solo));break
+    case 'exit':dialog('exit',exitDialog);break
     case 'close':if(returnModal==='pause')handle('pause');else closeDialog();break
   }
 }
@@ -436,7 +462,6 @@ if(/^[A-Z2-9]{5}$/.test(invitation)){
   const accept=document.createElement('button')
   accept.className='btn gold'
   accept.dataset.a='accept'
-  accept.textContent='Войти в '+invitation
   const quick=$('[data-a="quick"]')
   quick.before(accept)
   quick.classList.remove('gold')
@@ -446,37 +471,67 @@ if(/^[A-Z2-9]{5}$/.test(invitation)){
   const observer=new MutationObserver(()=>{if(accept.hidden){goBack();observer.disconnect()}})
   observer.observe(accept,{attributes:true,attributeFilter:['hidden']})
 }
-drawUi()
+function translate(){
+  document.title=t('share.title')
+  for(const el of $$('[data-text]'))el.textContent=t(el.dataset.text)
+  for(const el of $$('[data-title]'))title(el,el.dataset.title)
+  canvas.setAttribute('aria-label',t('menu.arena'))
+  nameBox.placeholder=t('menu.name')
+  nameBox.setAttribute('aria-label',nameBox.placeholder)
+  if(defaultName)nameBox.value=t('name.default')
+  const accept=$('[data-a="accept"]')
+  if(accept)accept.textContent=t('menu.accept',{code:invitation})
+  if(!$('#toast').hidden)$('#toast').textContent=t(toastKey,toastParams)
+  title(nav('sound'),mute?'menu.unmute':'menu.mute')
+  fullscreen()
+  options()
+  chooseSkin(skin)
+  showConnection()
+  drawUi(true)
+  if(battle){
+    battle.translate()
+    if(!solo)$('#net').textContent=socket.quality()
+  }
+  if(renderDialog){
+    // Keep the open tab, scroll position and current draft of the outfit.
+    const scroll=modal.scrollTop,inner=$('.library,.loadout')?.scrollTop
+    renderDialog()
+    modal.scrollTop=scroll
+    if(inner)$('.library,.loadout').scrollTop=inner
+  }
+}
+translate()
+onLanguageChange(translate)
 
 // Let the loading animation advance between CPU-heavy batches. Each milestone
 // follows real work, and the prepared scene is handed directly to the first match.
 const nextFrame=()=>new Promise(requestAnimationFrame)
 export async function prepareGame(progress){
   const models=[],group=new T.Group()
-  progress(15,'Собираем магов…')
+  progress(15,'load.mages')
   for(let i=0;i<skins.length;i++){
     await nextFrame()
     show.prepareSkin(i,outfit)
     // Warm the saved look and one likely bot per other colour. Seat zero is human.
     models.push(mage(group,i,false,i===skin?outfit:botOutfit(i||skins.length)))
-    progress(15+Math.round(24*(i+1)/skins.length),'Собираем магов…')
+    progress(15+Math.round(24*(i+1)/skins.length),'load.mages')
   }
   await nextFrame()
   terrainMaps('arena')
-  progress(50,'Готовим эффекты…')
+  progress(50,'load.effects')
   await nextFrame()
   effectAtlas()
-  progress(60,'Готовим арену…')
+  progress(60,'load.arena')
   await nextFrame()
   await prepareArena(renderer,models)
   await renderer.compileAsync?.(show.scene,show.camera)
   const cards=Object.values(book)
   for(let i=0;i<cards.length;i+=12){
-    progress(75+Math.round(15*i/cards.length),'Рисуем заклинания…')
+    progress(75+Math.round(15*i/cards.length),'load.spells')
     await nextFrame()
     await prepareIllustrations(cards.slice(i,i+12))
   }
-  progress(90,'Загружаем ресурсы…')
+  progress(90,'load.assets')
   await prepareAudio()
 }
 

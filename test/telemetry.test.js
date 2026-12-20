@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Telemetry,startMetrica} from '../client/telemetry.js'
 import {book} from '../client/common.js'
 import {items} from '../client/catalog.js'
+import {setLanguage} from '../client/locale.js'
 const origin='https://spell-brawl.arcane-orbit-5779.chatgpt.site'
 const cards=['dash','rush','blink','solar','boots','watch','fang']
 const roster=[{id:'one',name:'SensitiveExample',team:0,bot:false,alive:true,kills:0},{id:'two',name:'HiddenExample',team:0,bot:false,alive:true,kills:0}]
@@ -57,6 +58,21 @@ test('Only Metrica receives sanitized visit parameters and the seven configured 
     ['sb_room','sb_pick','sb_round_start','sb_pvp','sb_round_end','sb_win','sb_exit'])
   assert.doesNotMatch(JSON.stringify({calls,init}),/S3CRT|SensitiveExample|HiddenExample/)
   assert.deepEqual(posts,[])
+})
+test('Card reports keep their historical labels when the UI switches to English',t=>{
+  const reports=[]
+  const a=new Telemetry((goal,data)=>reports.push(data))
+  a.room(room('draft'),'one',false)
+  setLanguage('en')
+  t.after(()=>setLanguage('ru'))
+  a.room(room('draft',1),'one',false)
+  a.room(room('play',7),'one',false)
+  a.frame({time:10,players:roster,winner:{id:'one'},events:[{owner:'one',kind:'cast',spell:'dash'}]})
+  const group=key=>reports.find(data=>data?.[key])[key]
+  assert.equal(group('Выбор карты')['Карта'],'Локтями!')
+  assert.equal(group('Выбрано')['Локтями!'],1)
+  assert.equal(group('Применения')['Локтями!'],1)
+  assert.equal(group('Победы с картой, %')['Локтями!'],100)
 })
 test('Reload resumes one participation and only confirmed impacts enter reports',t=>{
   const cache=new Map(),reports=[],goals=[]

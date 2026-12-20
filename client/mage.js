@@ -1,3 +1,5 @@
+import {t} from './i18n.js'
+import {onLanguageChange} from './locale.js'
 import {paint} from './surfaces.js'
 import {group,ball,bar,rings,bake,glow,star,gold,bronze,leather,boot} from './model-parts.js'
 import {normalizeOutfit,piece} from './outfit.js'
@@ -7,13 +9,19 @@ import {dressStaff,dressStone} from './staffs.js'
 
 export const skins = [
   // robe, lining, ribbon, crystal, title
-  ['#8953cc','#482b79','#fa792e','#5fe3ed','Аметист'],
-  ['#3675aa','#1c355f','#6ee6cc','#8ceffd','Ледоход'],
-  ['#c44151','#75223b','#ffcd57','#ff8b50','Искра'],
-  ['#25876c','#18524b','#ffab40','#7ceab0','Клевер'],
-  ['#e674aa','#79325e','#8457dc','#ee9fff','Сакура'],
-  ['#414155','#252339','#df4955','#ffca54','Сумрак'],
+  ['#8953cc','#482b79','#fa792e','#5fe3ed'],
+  ['#3675aa','#1c355f','#6ee6cc','#8ceffd'],
+  ['#c44151','#75223b','#ffcd57','#ff8b50'],
+  ['#25876c','#18524b','#ffab40','#7ceab0'],
+  ['#e674aa','#79325e','#8457dc','#ee9fff'],
+  ['#414155','#252339','#df4955','#ffca54'],
 ]
+function translateSkins(){
+  const names=t('skin.names')
+  skins.forEach((palette,i)=>palette[4]=names[i])
+}
+translateSkins()
+onLanguageChange(translateSkins)
 const tau=Math.PI*2
 export function mage(parent,skin,detail=false,outfit=0) {
   outfit=normalizeOutfit(outfit)

@@ -1,4 +1,4 @@
-import {basic,spells,ults,items} from './catalog.js'
+import {basic,spells,ults,items} from './card-data.js'
 
 const active=new Set([basic,...spells,...ults].map(c=>c.id))
 const deck=new Set([...active,...items.map(c=>c.id)])

@@ -1,3 +1,6 @@
+import {translator} from './locale.js'
+import ru from './locales/start.ru.js'
+import en from './locales/start.en.js'
 import {drawWizard} from './small-wizard.js'
 
 export function screenMode(width,height){
@@ -5,15 +8,12 @@ export function screenMode(width,height){
   return width>height?'play':'rotate'
 }
 
-const messages={
-  small:['Экран слишком','маленький','Откройте игру на компьютере','или планшете.','Минимум 768 × 600'],
-  rotate:['Поверните','планшет','Игра работает только','в горизонтальном режиме.','']
-}
-export const noticeLabel=mode=>messages[mode].join(' ').trim()
+export const startText=translator([ru],[en])
+export const noticeLabel=mode=>startText('screen.'+mode).join(' ').trim()
 
 // A single still frame. There is no render loop or 3D context on unsupported screens.
 export function drawNotice(ctx,w,h,mode,{sky,logo}){
-  const [first,second,line1,line2,minimum]=messages[mode]
+  const [first,second,line1,line2,minimum]=startText('screen.'+mode)
   const wide=w>h*1.25
   const ink='#20112f'
   const box=(x,y,width,height,color)=>{

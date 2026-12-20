@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#181137">
-  <title>Spell Brawl · Арена магов</title>
+  <title>Spell Brawl</title>
   <!-- share-meta -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23210f32' d='M6 1h5v1h2v3h-2v2h1v3h2v1h2v3h-3v1H3v-1H0v-3h2v-1h1V7h1V4h1V2h1z'/%3E%3Cpath fill='%238653ce' d='M6 3h1V2h4v1h1v1H9v2h1v2h1v3h2v1h2v1H1v-1h2v-1h1V7h1V5h1z'/%3E%3Cpath fill='%23ffcb3d' d='M4 9h7v2H4zM7 4h1v1h1v1H8v1H7V6H6V5h1z'/%3E%3C/svg%3E">
   <link rel="preload" href="fonts/spell-brawl-ui-regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <section id="loading" aria-label="Загрузка игры">
+  <section id="loading">
     <div class="summon">
       <svg class="summon-art" viewBox="0 0 120 84" shape-rendering="crispEdges" aria-hidden="true">
         <defs>
@@ -40,52 +40,53 @@
           <use class="twinkle" href="#glint" x="52" y="9"/>
         </g>
       </svg>
-      <div class="load-track" role="progressbar" aria-label="Загрузка" aria-valuenow="0"><div></div></div>
-      <div class="load-info"><span id="load-status" role="status">Загружаем игру…</span><span id="load-percent" aria-hidden="true"></span></div>
-      <a href="" id="load-retry">Загрузить снова</a>
+      <div class="load-track" role="progressbar" aria-valuenow="0"><div></div></div>
+      <div class="load-info"><span id="load-status" role="status"><!-- load.start --></span><span id="load-percent" aria-hidden="true"></span></div>
+      <a href="" id="load-retry"><!-- load.retry --></a>
     </div>
   </section>
   <canvas id="size-notice" hidden role="img"></canvas>
   <div id="game" hidden inert>
-    <div id="sky"></div><canvas id="world" aria-label="Трёхмерная арена магов"></canvas>
+    <div id="sky"></div><canvas id="world"></canvas>
     <div id="shade"></div>
     <main id="menu">
       <div class="stack">
         <img class="logo" src="title.webp" alt="Spell Brawl" draggable="false">
         <div class="username">
           <label for="name" data-icon="user-round"></label>
-          <input id="name" class="ym-disable-keys" placeholder="Имя мага" aria-label="Имя мага" autocomplete="off" maxlength="16" spellcheck="false">
-          <button data-a="dice" data-icon="dices" title="Случайное имя"></button>
+          <input id="name" class="ym-disable-keys" autocomplete="off" maxlength="16" spellcheck="false">
+          <button data-a="dice" data-icon="dices" data-title="menu.random"></button>
         </div>
-        <button class="btn gold" data-a="quick" title="Бой с 9 ботами"><i data-icon="play"></i>Быстрая игра</button>
-        <button class="btn" data-a="create"><i data-icon="plus"></i>Создать комнату</button>
-        <button class="btn" data-a="join"><i data-icon="log-in"></i>Войти по коду</button>
+        <button class="btn gold" data-a="quick" data-title="menu.quickHint"><i data-icon="play"></i><span data-text="menu.quick"></span></button>
+        <button class="btn" data-a="create"><i data-icon="plus"></i><span data-text="menu.create"></span></button>
+        <button class="btn" data-a="join"><i data-icon="log-in"></i><span data-text="menu.join"></span></button>
         <div id="play-options"></div>
       </div>
       <div id="palette">
         <div class="row colors">
-          <button data-a="prev" title="Предыдущий цвет" data-icon="chevron-left"></button>
+          <button data-a="prev" data-title="menu.previous" data-icon="chevron-left"></button>
           <div id="swatches"></div>
-          <button data-a="next" title="Следующий цвет" data-icon="chevron-right"></button>
+          <button data-a="next" data-title="menu.next" data-icon="chevron-right"></button>
         </div>
-        <button class="btn" data-a="customize" aria-haspopup="dialog"><i data-icon="sparkles"></i>Кастомизировать</button>
+        <button class="btn" data-a="customize" aria-haspopup="dialog"><i data-icon="sparkles"></i><span data-text="menu.customize"></span></button>
       </div>
-      <div class="foot"><span class="connection"><b></b><span id="status">Подключение</span></span><span id="ping"></span></div>
+      <div class="foot"><span class="connection"><b></b><span id="status"></span></span><span id="ping"></span></div>
       <div class="version">v0.6.1</div>
     </main>
     <div id="screen" hidden></div>
     <div id="hud" hidden></div>
-    <nav id="nav">
-      <button class="square" title="Книга заклинаний" data-a="book" data-icon="book-open"></button>
-      <button class="square" title="Как играть" data-a="help" data-icon="gamepad-2"></button>
-      <button class="square" title="Звук" data-a="sound" data-icon="volume-2"></button>
-      <button class="square" title="Полный экран" data-a="full" data-icon="maximize"></button>
-      <button class="square" title="Меню" data-a="pause" data-icon="menu" hidden></button>
-    </nav>
     <div id="modal" hidden></div>
     <div id="toast" role="status" hidden></div>
-    <div id="reconnecting" hidden>Восстанавливаем соединение…</div>
+    <div id="reconnecting" data-text="connection.reconnecting" hidden></div>
   </div>
+  <nav id="nav">
+    <button class="square" data-title="book.title" data-a="book" data-icon="book-open"></button>
+    <button class="square" data-title="help.title" data-a="help" data-icon="gamepad-2"></button>
+    <button class="square" data-a="sound" data-icon="volume-2"></button>
+    <button class="square" data-a="full" data-icon="maximize"></button>
+    <button class="square" data-title="menu.pause" data-a="pause" data-icon="menu" hidden></button>
+    <button id="language" class="square" type="button"><span lang="ru">RU</span>/<span lang="en">EN</span></button>
+  </nav>
   <script type="module" src="start.js"></script>
 </body>
 </html>

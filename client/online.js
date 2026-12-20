@@ -1,6 +1,7 @@
 import {Rendezvous} from './rendezvous.js'
 import {frameOf,readFrame} from './inputs.js'
 import {Prediction} from './prediction.js'
+import {t} from './i18n.js'
 const secret=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
 async function request(data){
   const abort=new AbortController()
@@ -83,8 +84,8 @@ export class Online {
     const {count,rtt}=this.links?.stats()||{count:0,rtt:0}
     const total=this.others.length
     if(!total)return ''
-    if(!count)return 'Через сервер'
-    return 'Напрямую'+(total>1?' '+count+'/'+total:'')+(rtt?' · '+rtt+' мс':'')
+    if(!count)return t('network.server')
+    return t('network.direct')+(total>1?' '+count+'/'+total:'')+(rtt?' · '+t('network.ms',{ms:rtt}):'')
   }
   // Request the next authoritative tick promptly, never send a client
   // verdict. Multiple hits in a burst share a single priority checkpoint.
@@ -143,7 +144,7 @@ export class Online {
       try{
         this.session=m.t==='resume'?JSON.parse(m.token):{key:secret(),code:m.code}
         if(!this.session?.key)throw Error()
-      }catch{this.reset();this.receive({t:'error',expired:true,message:'Сессия истекла'});return}
+      }catch{this.reset();this.receive({t:'error',expired:true,messageKey:'error.expired'});return}
       delete m.token
     }
     if(!this.session)return
@@ -195,7 +196,7 @@ export class Online {
       if(!live||this.failures>2)this.connected(false)
       if(this.failures>=3&&['join','create','leave'].includes(cmd.t)){
         this.reset()
-        this.receive(cmd.t==='leave'?{t:'left'}:{t:'error',message:'Сервер недоступен. Попробуйте ещё раз.'})
+        this.receive(cmd.t==='leave'?{t:'left'}:{t:'error',messageKey:'error.unavailable'})
         return
       }
       this.retryAt=now+Math.min(2800,(live?115:350)*this.failures)
@@ -210,7 +211,7 @@ export class Online {
     if(data.error){
       if(live&&cursor<this.lastSuccess){this.tick();return}
       if(initial||data.expired)this.reset()
-      this.receive({t:'error',message:data.error,expired:data.expired||cmd.t==='resume'})
+      this.receive({t:'error',message:data.error,messageKey:data.messageKey,expired:data.expired||cmd.t==='resume'})
     }else if(data.left){
       this.reset()
       this.receive({t:'left'})

@@ -11,13 +11,28 @@ import {Arena} from './arena.js'
 import {Effects} from './effects.js'
 import {play} from './sound.js'
 import {icon} from './icons.js'
-import {$,$$,book,keys,esc,clamp,clock} from './common.js'
+import {$,$$,book,keys,esc,clamp,clock,playerName} from './common.js'
+import {t,decimal} from './i18n.js'
 
 const {sin,cos,hypot}=Math
 const slots=['Mouse0','KeyQ','KeyE','KeyF','KeyR']
 const teamColor=(p,me)=>p.team===1?'#52ceff':p.team===2?'#ff6485':p.id===me?'#ffee64':'#ff6c5a'
 const point=new T.Vector3()
-const status={stun:'Оглушение',silence:'Немота',root:'Капкан',slow:'Замедление',rage:'Берсерк',reflect:'Отражение',phase:'Неуязвимость',ice:'Скользко!',haste:'Ускорение'}
+const status=['stun','silence','root','slow','rage','reflect','phase','ice','haste']
+
+function overview(state,living,me,focus){
+  $('#alive').innerHTML=me.team?`<b style="color:#6de3ff">${t('team.blue')} ${living.filter(p=>p.team===1).length}</b><b style="color:#ff7495">${living.filter(p=>p.team===2).length} ${t('team.red')}</b>`:icon('users',18)+' '+living.length+' / '+state.players.length
+  $('#zone').innerHTML=icon(state.time<90?'timer':'flame',18)+(state.time<90?t('battle.shrinkIn',{time:clock(90-state.time)}):t('battle.shrinking'))
+  $('#frags').innerHTML=icon('skull',18)+me.kills
+  $('#watch').textContent=me.alive?'':t('battle.spectating',{name:playerName(focus)})
+}
+function elimination(item,players){
+  const name=id=>{
+    const player=players.find(p=>p.id===id)
+    return player?esc(playerName(player)):t('battle.lava')
+  }
+  item.innerHTML=name(item.dataset.owner)+' '+icon('skull',16)+' '+name(item.dataset.target)
+}
 // Only the renderable scene is staged. Input, HUD and players belong to the match.
 function makeScene(software,map){
   const scene=new T.Scene()
@@ -101,7 +116,7 @@ export class Battle{
       <div id="target"></div><div id="contact"></div><div id="alert"></div><div id="watch"></div>
       <div class="bottom"><div class="health"><b id="hp"></b><span id="hptext"></span></div>
       <div id="bar"></div></div><div id="bag"></div>
-      <div id="joystick"><b></b></div><button id="jump" data-control="jump">↑</button>`
+      <div id="joystick"><b></b></div><button id="jump" data-control="jump" aria-label="${t('battle.jump')}">↑</button>`
     this.bind()
     this.lookMode(true)
     this.timer=setInterval(()=>this.input(),1000/30)
@@ -281,6 +296,24 @@ export class Battle{
     this.bars=[...$$('.skill')].map(b=>b.querySelector('strong'))
     this.hudPlayer=p.id
   }
+  translate(){
+    $('#jump').setAttribute('aria-label',t('battle.jump'))
+    if(!this.state)return
+    const {players}=this.state
+    for(const p of players){
+      const model=this.models.get(p.id)
+      model.displayName=playerName(p)
+      model.label.firstElementChild.textContent=model.displayName
+    }
+    for(const item of $$('#feed>div'))elimination(item,players)
+    for(const {text,e} of this.numbers){
+      if(e.kind==='hit'&&e.blocked>0&&e.damage===0)text.textContent=t('battle.shield')
+    }
+    const focus=players.find(p=>p.id===this.focus)||this.me
+    overview(this.state,players.filter(p=>p.alive),this.me,focus)
+    this.setupHud(focus)
+    this.updateHud(focus)
+  }
   ingest(state,prediction){
     this.prediction=prediction
     if(!this.state){
@@ -296,7 +329,8 @@ export class Battle{
         model.label=document.createElement('div')
         model.label.className='nametag'
         model.label.style.setProperty('--c',teamColor(p,this.id))
-        model.label.innerHTML='<span>'+esc(p.name)+'</span><div><b></b></div>'
+        model.displayName=playerName(p)
+        model.label.innerHTML='<span>'+esc(model.displayName)+'</span><div><b></b></div>'
         $('#names').appendChild(model.label)
         model.health=model.label.querySelector('b')
         model.g.rotation.y=Math.atan2(p.ax,p.az)
@@ -314,9 +348,10 @@ export class Battle{
     for(const e of events){
       const own=e.owner===this.id
       if(e.kind==='death'){
-        const name=id=>state.players.find(p=>p.id===id)?.name||'Лава'
         const item=document.createElement('div')
-        item.innerHTML=esc(name(e.owner))+' '+icon('skull',16)+' '+esc(name(e.target))
+        item.dataset.owner=e.owner||''
+        item.dataset.target=e.target
+        elimination(item,state.players)
         $('#feed').prepend(item)
         setTimeout(()=>item.remove(),4000)
         if(own||e.target===this.id)play('death')
@@ -326,26 +361,22 @@ export class Battle{
     if(!living.some(p=>p.id===this.focus)&&living.length){
       this.focus=(living.find(p=>this.me.team===p.team)||living[0]).id
     }
-    const teams=this.me.team
-    $('#alive').innerHTML=teams?`<b style="color:#6de3ff">Синие　${living.filter(p=>p.team===1).length}</b>　<b style="color:#ff7495">${living.filter(p=>p.team===2).length}　Красные</b>`:icon('users',18)+' '+living.length+' / '+state.players.length
-    $('#zone').innerHTML=icon(state.time<90?'timer':'flame',18)+(state.time<90?'До сужения '+clock(90-state.time):'Круг сужается')
-    $('#frags').innerHTML=icon('skull',18)+this.me.kills
-    $('#watch').textContent=this.me.alive?'':'Вы выбыли  ·  Наблюдаете за '+(state.players.find(p=>p.id===this.focus)?.name||'')
     const p=state.players.find(p=>p.id===this.focus)||this.me
+    overview(state,living,this.me,p)
     if(this.hudPlayer!==p.id)this.setupHud(p)
     if(!prediction||!this.enabled)this.updateHud(p)
   }
   updateHud(p){
     // Use the very same simulation step for the camera, health and cooldowns.
     // Avoid writes when only the physics and aim moved.
-    const hp=p.hp+' / '+p.maxHp+(p.shield?'   + '+p.shield+' щит':'')
+    const hp=p.hp+' / '+p.maxHp+(p.shield?'   + '+t('battle.shieldAmount',{value:p.shield}):'')
     const health=$('#hptext')
     if(health.textContent!==hp){
       health.textContent=hp
       $('#hp').style.width=100*p.hp/p.maxHp+'%'
     }
     const alert=$('#alert')
-    const label=p.outside?'Вернитесь в безопасную зону!':Object.entries(status).filter(([k])=>p[k]).map(([,v])=>v).join(' · ')
+    const label=p.outside?t('battle.outside'):status.filter(k=>p[k]).map(k=>t('status.'+k)).join(' · ')
     if(alert.textContent!==label)alert.textContent=label
     $('#hud').classList.toggle('burning',!!p.outside)
     this.cooldowns(p)
@@ -359,7 +390,7 @@ export class Battle{
       if((e.kind==='hit'||e.kind==='heal')&&own){
         const text=document.createElement('b')
         const absorbed=e.blocked>0&&e.damage===0
-        text.innerText=e.kind==='heal'?'+'+e.amount:absorbed?'Щит':'−'+e.damage
+        text.innerText=e.kind==='heal'?'+'+e.amount:absorbed?t('battle.shield'):'−'+e.damage
         text.style.color=e.kind==='heal'?'#86ff87':absorbed?'#7fdcff':'#fff496'
         $('#damage').append(text)
         this.numbers.push({text,e,start:performance.now()})
@@ -386,7 +417,7 @@ export class Battle{
   cooldowns(p){
     this.bars.forEach((b,i)=>{
       const value=p.cd[i]
-      const text=value>0?(value<1?value.toFixed(1):String(Math.ceil(value))):''
+      const text=value>0?(value<1?decimal(value.toFixed(1)):String(Math.ceil(value))):''
       if(b.textContent!==text)b.textContent=text
       b.parentElement.classList.toggle('cooling',value>0)
     })
@@ -491,7 +522,7 @@ export class Battle{
         const loc=this.project(p.x,p.y+2.18,p.z)
         m.label.hidden=!loc.ok
         if(loc.ok){
-          const width=Math.max(60,p.name.length*7+8)
+          const width=Math.max(60,m.displayName.length*7+8)
           for(const other of labels.sort((a,b)=>b.y-a.y)){
             if(Math.abs(loc.x-other.x)<(width+other.width)/2&&Math.abs(loc.y-other.y)<28)loc.y=other.y-28
           }

@@ -1,6 +1,6 @@
 import {Metrics} from './metrics.js'
-import {book} from './common.js'
-import {items} from './catalog.js'
+import {items} from './card-data.js'
+import cardsRu from './locales/cards.ru.js'
 
 const counter=115218575
 const revision='0.6.1'
@@ -60,14 +60,16 @@ function connection(r){
   return quality
 }
 
-const names=ids=>ids.map(id=>book[id].name)
+// Reports keep the same card labels regardless of the player's UI language.
+const cardName=id=>cardsRu['card.'+id+'.name']
+const names=ids=>ids.map(cardName)
 const passive=new Set(items.map(item=>item.id))
 // Keep the dashboard's original keys for spells and ultimates. Separate
 // passives before sending so even new items never enter the spell rankings.
 function counts(ids,spellLabel,itemLabel,value=1){
   const skills={},gear={}
   for(const id of ids){
-    const row=passive.has(id)?gear:skills,name=book[id].name
+    const row=passive.has(id)?gear:skills,name=cardName(id)
     row[name]=(row[name]||0)+value
   }
   return {[spellLabel]:skills,[itemLabel]:gear}
@@ -99,7 +101,7 @@ function battle(send,r){
     'За кругом':r.outside,'Выбито':r.kills,'Смертей':r.deaths,'Урон':r.damage,
     'Получено':r.taken,'Лава':r.lava,'Лечение':r.healing,'Отбрасываний':r.pushes,'Прыжки':r.jumps}
   const skills=Object.entries(r.skills)
-  const bySkill=key=>Object.fromEntries(skills.map(([id,s])=>[book[id].name,s[key]]))
+  const bySkill=key=>Object.fromEntries(skills.map(([id,s])=>[cardName(id),s[key]]))
   groups(send,{'Соединение':connection(r),'Бой':combat,
     'Применения':bySkill('casts'),'Попадания':bySkill('hits'),'Урон способностей':bySkill('damage'),
     'Убийства способностями':bySkill('kills'),'Отбрасывания':bySkill('pushes')})
@@ -149,7 +151,7 @@ export class Telemetry{
     for(let i=before;i<m.picks.length;i++){
       const choices=m.offers[i]
       if(!choices?.length)continue
-      this.goal('sb_pick',{'Выбор карты':{'Шаг':i+1,'Карта':book[m.picks[i]].name,
+      this.goal('sb_pick',{'Выбор карты':{'Шаг':i+1,'Карта':cardName(m.picks[i]),
         'Секунд':m.draft[i],'Варианты':names(choices).join(' · ')}})
     }
     if(!this.played&&r.phase==='play'){

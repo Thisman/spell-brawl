@@ -34,6 +34,16 @@ test('An invite keeps its room in the card and discards unrelated parameters',()
   assert.doesNotMatch(card,/tracking|discard/)
 })
 
+test('English cards keep the language and point to a matching room invite',()=>{
+  const card=tags('/?lang=en&room=m2xp9&tracking=discard')
+  assert.equal(field(card,'og:locale'),'en_US')
+  assert.equal(field(card,'og:url'),origin+'?room=M2XP9&amp;lang=en')
+  assert.match(field(card,'og:description'),/Join M2XP9/)
+  assert.doesNotMatch(card,/tracking|discard|[а-яё]/iu)
+  assert.equal(field(tags('/?lang=en'),'og:title'),'Spell Brawl · Mage Arena')
+  assert.equal(tags('/?lang=unknown'),tags('/'))
+})
+
 test('Invalid room codes cannot add text or tags to the game card',()=>{
   for(const code of ['','BAD','A01BC','ABCDEF','"><b>oops</b>','AB&CD']){
     assert.equal(tags('/?room='+encodeURIComponent(code)),tags('/'))
