@@ -59,11 +59,15 @@ test('All draft steps, book and 8 combat tiles use the same illustrations',t=>{
   assert.equal(images,59)
   assert.equal((bag.innerHTML.match(/tile passive/g)||[]).length,3)
   assert.equal((bar.innerHTML.match(/tile skill/g)||[]).length,5)
-  // The HUD may indicate syllable boundaries, but must keep the full names.
-  for(const id of Object.keys(book)){
-    Battle.prototype.setupHud.call({},{id:'p',picks:[id,...picks.slice(1)]})
-    const caption=[...bar.innerHTML.matchAll(/<small>(.*?)<\/small>/g)][1][1]
-    assert.equal(caption.replaceAll('\u00ad',''),book[id].name)
+  assert.doesNotMatch(bar.innerHTML,/<small>/)
+  assert.equal((bar.innerHTML.match(/<kbd>/g)||[]).length,5)
+  assert.equal((bar.innerHTML.match(/<strong><\/strong>/g)||[]).length,5)
+  for(const id of ['bolt',...picks.slice(0,4)]){
+    assert.ok(bar.innerHTML.includes('aria-label="'+book[id].name+' ('))
+  }
+  for(const card of items){
+    Battle.prototype.setupHud.call({},{id:'p',picks:[...picks.slice(0,4),card.id]})
+    assert.ok(bag.innerHTML.replaceAll('\u00ad','').includes('<small>'+card.name+'</small>'))
   }
   const panel=settings('teams')
   const room=lobby({host:'p',code:'AAAAA',players:[],map:'isles'},'p')

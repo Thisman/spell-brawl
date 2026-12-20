@@ -1,6 +1,7 @@
 import * as fs from 'node:fs/promises'
 import path from 'node:path'
 import {build} from 'esbuild'
+import {loaderArt} from './loader-art.mjs'
 const assets={}
 const mime={'.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.svg':'image/svg+xml','.js':'text/javascript;charset=utf-8','.txt':'text/plain;charset=utf-8','.mp3':'audio/mpeg','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'}
 async function add(filename){
@@ -9,6 +10,10 @@ async function add(filename){
  assets['/'+filename]=[mime[ext],await fs.readFile('client/'+filename,bin?'base64':'utf8'),bin]
 }
 for(const file of (await fs.readdir('client',{recursive:true})).sort())await add(file)
+// The first document paints without waiting for a stylesheet or an image.
+assets['/index.html'][1]=assets['/index.html'][1]
+  .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+assets['/style.css'][1]+'</style>')
+  .replace('<!-- loader-wizard -->',loaderArt())
 // Keep the viewport check separate so a phone never has to start WebGL or download the game.
 const js=await build({entryPoints:['client/start.js','client/main.js'],outdir:'client',outbase:'client',external:['./main.js'],bundle:true,minify:true,write:false,format:'esm',target:'es2022',legalComments:'inline'})
 for(const file of js.outputFiles)assets['/'+path.basename(file.path)]=[mime['.js'],file.text,false]

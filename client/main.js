@@ -4,11 +4,14 @@ import {Showcase} from './showcase.js'
 import {Raster} from './raster.js'
 import {Telemetry,startMetrica} from './telemetry.js'
 import {Online} from './online.js'
-import {Battle} from './battle.js'
-import {skins} from './mage.js'
-import {play,setVolume,unlock} from './sound.js'
+import {Battle,prepareArena} from './battle.js'
+import {prepareIllustrations} from './art.js'
+import {terrainMaps} from './terrain.js'
+import {atlas as effectAtlas} from './pixel-fx.js'
+import {skins,mage} from './mage.js'
+import {play,setVolume,unlock,prepareAudio} from './sound.js'
 import * as ui from './views.js'
-import {$,$$,clamp} from './common.js'
+import {$,$$,clamp,book} from './common.js'
 
 const telemetry=new Telemetry(startMetrica())
 let frames=0,netAt=0
@@ -75,7 +78,6 @@ function frame(ms){
     }
   }
 }
-requestAnimationFrame(frame)
 document.addEventListener('visibilitychange',()=>{
   active=!document.hidden
   frames=0;netAt=performance.now()
@@ -366,7 +368,7 @@ document.addEventListener('click',e=>{
   if(el&&!el.disabled)handle(el.dataset.a,el.dataset.id,el)
 })
 window.addEventListener('keydown',e=>{
-  if(game.hidden||e.repeat)return
+  if(game.hidden||game.inert||e.repeat)return
   if(e.code==='Escape'){
     if(modalName)handle('close')
     else if(mode==='play'||mode==='countdown'||mode==='draft')handle('pause')
@@ -392,4 +394,43 @@ if(/^[A-Z2-9]{5}$/.test(invitation)){
   observer.observe(accept,{attributes:true,attributeFilter:['hidden']})
 }
 drawUi()
-connect()
+
+// Let the loading animation advance between CPU-heavy batches. Each milestone
+// follows real work, and the prepared scene is handed directly to the first match.
+const nextFrame=()=>new Promise(requestAnimationFrame)
+export async function prepareGame(progress){
+  const models=[],group=new T.Group()
+  progress(15,'Собираем магов…')
+  for(let i=0;i<skins.length;i++){
+    await nextFrame()
+    show.prepareSkin(i)
+    models.push(mage(group,i))
+    progress(15+Math.round(24*(i+1)/skins.length),'Собираем магов…')
+  }
+  await nextFrame()
+  terrainMaps('arena')
+  progress(50,'Готовим эффекты…')
+  await nextFrame()
+  effectAtlas()
+  progress(60,'Готовим арену…')
+  await nextFrame()
+  await prepareArena(renderer,models)
+  await renderer.compileAsync?.(show.scene,show.camera)
+  const cards=Object.values(book)
+  for(let i=0;i<cards.length;i+=12){
+    progress(75+Math.round(15*i/cards.length),'Рисуем заклинания…')
+    await nextFrame()
+    await prepareIllustrations(cards.slice(i,i+12))
+  }
+  progress(90,'Загружаем ресурсы…')
+  await prepareAudio()
+}
+
+export async function firstFrame(){
+  let ms
+  do{ms=await nextFrame()}while(game.hidden||!active)
+  show.render(renderer,ms/1000,0)
+  previous=ms
+  connect()
+  requestAnimationFrame(frame)
+}

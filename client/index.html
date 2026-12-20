@@ -11,8 +11,41 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <section id="loading" aria-label="Загрузка игры">
+    <div class="summon">
+      <svg class="summon-art" viewBox="0 0 120 84" shape-rendering="crispEdges" aria-hidden="true">
+        <defs>
+          <path id="glint" fill="#ffda67" d="M-1 -4h2v3h3v2H1v3h-2V1h-3v-2h3z"/>
+          <g id="ember">
+            <path fill="#cd6629" d="M-2 -5h4v3h3v4H2v3h-4V2h-3v-4h3z"/>
+            <use href="#glint"/><path fill="#fffada" d="M-1 -1h2v2h-2z"/>
+          </g>
+          <path id="pool" d="M42 63h36v1h10v2h5v2h3v4h-3v2h-5v2H78v1H42v-1H32v-2h-5v-2h-3v-4h3v-2h5v-2h10z"/>
+        </defs>
+        <use href="#pool" y="2" fill="#120b27"/>
+        <use href="#pool" fill="#9362dd"/>
+        <use href="#pool" transform="translate(6 17.5) scale(.9 .75)" fill="#46266e"/>
+        <path fill="#caa0ff" d="M24 69h3v2h-3zm8 5h10v2H32zm52-10h4v2h-4zm-6 10h10v2H78zm-26 1h16v2H52z"/>
+        <path fill="#211332" d="M46 68h28v1h5v2h-5v1H46v-1h-5v-2h5z"/>
+        <g class="float">
+          <g transform="translate(40 19)"><!-- loader-wizard --></g>
+          <use class="twinkle" href="#ember" x="42" y="34"/>
+          <use class="twinkle late" href="#ember" x="78" y="34"/>
+        </g>
+        <g fill="#e1aeff">
+          <path d="M26 26h2v2h-2zM83 11h2v2h-2zM39 14h2v2h-2zM98 54h2v2h-2zM88 46h2v2h-2zM32 54h2v2h-2z"/>
+          <use class="twinkle" href="#glint" x="20" y="44"/>
+          <use class="twinkle late" href="#glint" x="94" y="23"/>
+          <use class="twinkle" href="#glint" x="52" y="9"/>
+        </g>
+      </svg>
+      <div class="load-track" role="progressbar" aria-label="Загрузка" aria-valuenow="0"><div></div></div>
+      <div class="load-info"><span id="load-status" role="status">Загружаем игру…</span><span id="load-percent" aria-hidden="true"></span></div>
+      <a href="" id="load-retry">Загрузить снова</a>
+    </div>
+  </section>
   <canvas id="size-notice" hidden role="img"></canvas>
-  <div id="game" hidden>
+  <div id="game" hidden inert>
     <div id="sky"></div><canvas id="world" aria-label="Трёхмерная арена магов"></canvas>
     <div id="shade"></div>
     <main id="menu">
@@ -34,7 +67,7 @@
         <button data-a="next" title="Следующий облик" data-icon="chevron-right"></button>
       </div>
       <div class="foot"><span class="connection"><b></b><span id="status">Подключение</span></span><span id="ping"></span></div>
-      <div class="version">v0.5.3</div>
+      <div class="version">v0.5.4</div>
     </main>
     <div id="screen" hidden></div>
     <div id="hud" hidden></div>

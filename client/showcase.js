@@ -1,6 +1,6 @@
 import * as T from './three.js'
 import {paint} from './surfaces.js'
-import {mage,group,mesh,bake,bar,ball,rings,glow,dispose} from './mage.js'
+import {mage,group,mesh,bake,bar,ball,rings,glow} from './mage.js'
 
 const {sin,cos,PI}=Math
 function platform(scene){
@@ -70,6 +70,7 @@ export class Showcase{
     a.position.set(.9,1.8,.93);scene.add(a)
     this.yaw=-.28
     this.turn=0
+    this.heroes=new Map()
     this.change(skin)
     this.sparks=[]
     for(let i=0;i<46;i++){
@@ -78,9 +79,18 @@ export class Showcase{
       this.sparks.push([o,r,Math.random()*6.28,Math.random()*3])
     }
   }
+  prepareSkin(skin){
+    if(!this.heroes.has(skin)){
+      const hero=mage(this.scene,skin,true)
+      hero.g.removeFromParent()
+      this.heroes.set(skin,hero)
+    }
+    return this.heroes.get(skin)
+  }
   change(skin){
-    if(this.hero)dispose(this.hero.g)
-    this.hero=mage(this.scene,skin,true)
+    this.hero?.g.removeFromParent()
+    this.hero=this.prepareSkin(skin)
+    this.scene.add(this.hero.g)
     this.turn=.65
     this.yaw=-.28
   }

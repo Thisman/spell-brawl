@@ -3,12 +3,36 @@
 const takes = { 'hi75-soft': 7, 'ps5-dull': 7, 'sd-resonant': 6 }
 const samples = {}
 const previous = {}
-const requests = Object.keys(takes).map(async key => {
+// Share the same downloads between the loader and the first user gesture.
+const requests = Object.keys(takes).map(loadSprite)
+
+async function loadSprite(key) {
+  const controller = new AbortController()
+  let timer
+  const deadline = new Promise(resolve => {
+    timer = setTimeout(() => {
+      controller.abort()
+      resolve()
+    }, 3800)
+  })
+  async function read() {
+    const url = new URL('./audio/' + key + '.mp3', import.meta.url)
+    const res = await fetch(url, { signal: controller.signal })
+    if (!res.ok) {
+      controller.abort()
+      return
+    }
+    return [key, await res.arrayBuffer()]
+  }
   try {
-    const res = await fetch(new URL('./audio/' + key + '.mp3', import.meta.url))
-    if (res.ok) return [key, await res.arrayBuffer()]
-  } catch { /* Synthesized fallback when offline. */ }
-})
+    return await Promise.race([read(), deadline])
+  } catch { /* button() synthesizes missing samples. */ }
+  finally { clearTimeout(timer) }
+}
+
+export async function prepareAudio() {
+  await Promise.all(requests)
+}
 
 let ctx, master, mix, hiss, volume = 0.6
 export function setVolume(value) {

@@ -16,25 +16,70 @@ const slots=['Mouse0','KeyQ','KeyE','KeyF','KeyR']
 const teamColor=(p,me)=>p.team===1?'#52ceff':p.team===2?'#ff6485':p.id===me?'#ffee64':'#ff6c5a'
 const point=new T.Vector3()
 // Allow a break at a syllable boundary only in the narrow combat captions.
-const tileNames={
-  veil:'Бесплот\u00adность',swap:'Роки\u00adровка',vortex:'Водо\u00adворот',
-  swarm:'Звёзд\u00adный рой',quake:'Земле\u00adтрясение',solar:'Сол\u00adнечная пушка',
-  shuffle:'Пере\u00adсадка',blizzard:'Лед\u00adниковый период',boots:'Сапоги-скоро\u00adходы',
+const itemNames={
+  boots:'Сапоги-скоро\u00adходы',
   anchor:'Кар\u00adманный якорь',potion:'Кар\u00adманное зелье',cloak:'Плащ стран\u00adника',
   plate:'Зер\u00adкальная броня'
 }
 const status={stun:'Оглушение',silence:'Немота',root:'Капкан',slow:'Замедление',rage:'Берсерк',reflect:'Отражение',phase:'Неуязвимость',ice:'Скользко!',haste:'Ускорение'}
+// Only the renderable scene is staged. Input, HUD and players belong to the match.
+function makeScene(software,map){
+  const scene=new T.Scene()
+  scene.userData.arena=true
+  const camera=new T.PerspectiveCamera(56,1,.1,330)
+  const arena=new (software?LowArena:Arena)(scene,map)
+  const environment=new MapProps(scene,map,software)
+  const fx=new (software?LowEffects:Effects)(scene)
+  const reticle=new T.Group()
+  for(const [r,s,c] of [[.62,.11,0x211144],[.68,.055,0xffffda],[.11,.1,0xffffda]]){
+    const o=new T.Mesh(new T.RingGeometry(r-s,r+s,36),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.91,depthWrite:false,side:T.DoubleSide}))
+    o.rotation.x=-Math.PI*.5;o.position.y=.045+reticle.children.length*.009
+    reticle.add(o)
+  }
+  scene.add(reticle)
+  return {scene,camera,arena,environment,fx,reticle}
+}
+function releaseScene({scene,arena,environment,fx}){
+  fx.dispose()
+  environment.dispose()
+  arena.dispose()
+  dispose(scene)
+}
+const prepared=new Map()
+async function warm(renderer,{scene,camera,arena,fx}){
+  if(renderer.software)return
+  const {sky,grass,fire}=arena.uniforms
+  for(const texture of [sky.value,grass.value,fire.value,fx.sheet])renderer.initTexture?.(texture)
+  await renderer.compileAsync?.(scene,camera)
+}
+export async function prepareArena(renderer,models=[]){
+  const software=!!renderer.software
+  if(prepared.has(software))return prepared.get(software).ready
+  const world=makeScene(software,'arena')
+  // Render parts can be compiled now. Player ids and duplicate skins arrive later.
+  world.standby=models
+  for(const model of models)world.scene.add(model.g)
+  const slot={world,ready:warm(renderer,world)}
+  prepared.set(software,slot)
+  try{
+    await slot.ready
+  }catch(error){
+    if(prepared.get(software)===slot){
+      prepared.delete(software)
+      releaseScene(world)
+    }
+    throw error
+  }
+}
 export class Battle{
   constructor(id,send,software,map='arena'){
     this.map=map
     this.id=id
     this.send=send
-    this.scene=new T.Scene()
-    this.camera=new T.PerspectiveCamera(56,innerWidth/innerHeight,.1,330)
-    this.scene.userData.arena=true
-    this.arena=new (software?LowArena:Arena)(this.scene,map)
-    this.environment=new MapProps(this.scene,map,software)
-    this.fx=new (software?LowEffects:Effects)(this.scene)
+    const slot=map==='arena'&&prepared.get(!!software)
+    if(slot)prepared.delete(!!software)
+    Object.assign(this,slot?slot.world:makeScene(software,map))
+    this.resize()
     this.keys=new Set()
     this.models=new Map()
     this.yaw=0
@@ -45,7 +90,6 @@ export class Battle{
     this.clock=0
     this.enabled=false
     this.touches=new Map()
-    this.aim={x:innerWidth*.5,y:innerHeight*.41}
     this.moveX=this.moveY=0
     this.numbers=[]
     this.shake=0
@@ -53,13 +97,6 @@ export class Battle{
     this.world=$('#world')
     this.look=true
     this.edge=0
-    this.reticle=new T.Group()
-    for(const [r,s,c] of [[.62,.11,0x211144],[.68,.055,0xffffda],[.11,.1,0xffffda]]){
-      const o=new T.Mesh(new T.RingGeometry(r-s,r+s,36),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.91,depthWrite:false,side:T.DoubleSide}))
-      o.rotation.x=-Math.PI*.5;o.position.y=.045+this.reticle.children.length*.009
-      this.reticle.add(o)
-    }
-    this.scene.add(this.reticle)
     $('#hud').innerHTML=`<div id="vignette"></div>
       <div id="names"></div><div id="damage"></div>
       <div class="topbar"><span id="alive"></span><span id="zone"></span><span id="frags"></span></div>
@@ -243,8 +280,8 @@ export class Battle{
     this.send({t:'input',x,z,ax,az,d,jump,cast:cast<0&&this.keys.has('Mouse0')?0:cast})
   }
   setupHud(p){
-    $('#bar').innerHTML=['bolt',...p.picks.slice(0,4)].map((s,i)=>`<button class="tile skill" data-control="${i}" style="--c:${book[s].color}" title="${book[s].name} — ${book[s].desc}">${illustration(book[s])}<strong></strong><kbd>${keys[i]}</kbd><small>${tileNames[s]||book[s].name}</small></button>`).join('')
-    $('#bag').innerHTML=p.picks.slice(4).map(s=>`<div class="tile passive" style="--c:${book[s].color}" title="${book[s].name} — ${book[s].desc}">${illustration(book[s])}<small>${tileNames[s]||book[s].name}</small></div>`).join('')
+    $('#bar').innerHTML=['bolt',...p.picks.slice(0,4)].map((s,i)=>`<button class="tile skill" data-control="${i}" style="--c:${book[s].color}" aria-label="${book[s].name} (${keys[i]})" title="${book[s].desc}">${illustration(book[s])}<strong></strong><kbd>${keys[i]}</kbd></button>`).join('')
+    $('#bag').innerHTML=p.picks.slice(4).map(s=>`<div class="tile passive" style="--c:${book[s].color}" title="${book[s].name} — ${book[s].desc}">${illustration(book[s])}<small>${itemNames[s]||book[s].name}</small></div>`).join('')
     this.bars=[...$$('.skill')].map(b=>b.querySelector('strong'))
     this.hudPlayer=p.id
   }
@@ -255,7 +292,8 @@ export class Battle{
       const me=state.players.find(p=>p.id===this.id)
       this.yaw=Math.atan2(-me.x,me.z)
       for(const p of state.players){
-        const model=mage(this.scene,p.skin)
+        const model=this.standby?.[p.skin]||mage(this.scene,p.skin)
+        if(this.standby)this.standby[p.skin]=null
         model.shadow=glow(this.scene,p.x,.03,p.z,'#0b0925',2.55,.76,true)
         model.label=document.createElement('div')
         model.label.className='nametag'
@@ -266,6 +304,8 @@ export class Battle{
         model.g.rotation.y=Math.atan2(p.ax,p.az)
         this.models.set(p.id,model)
       }
+      for(const spare of this.standby||[])if(spare)dispose(spare.g)
+      this.standby=null
     }
     this.previous=this.state
     this.state=state;this.lastTime=performance.now()
@@ -480,8 +520,8 @@ export class Battle{
     clearInterval(this.timer)
     this.unlock()
     this.world.classList.remove('aiming')
-    this.controller.abort();this.fx.dispose();this.environment.dispose();this.arena.dispose()
-    dispose(this.scene)
+    this.controller.abort()
+    releaseScene(this)
     $('#hud').innerHTML=''
     $('#hud').className=''
   }

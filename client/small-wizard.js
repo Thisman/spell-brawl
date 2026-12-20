@@ -13,13 +13,18 @@ export function drawWizard(ctx,x,y,p){
   const Y=j=>Math.round(transform.f+(y+j*p)*transform.d)
   ctx.save()
   ctx.resetTransform()
+  wizardPixels((u,v,n,color)=>{
+    ctx.fillStyle=color
+    ctx.fillRect(X(u),Y(v),X(u+n)-X(u),Y(v+1)-Y(v))
+  })
+  ctx.restore()
+}
+
+export function wizardPixels(run){
   function stamp(left,top,rows){
     rows.forEach((row,j)=>{
-      for(const run of row.matchAll(/([A-Z])\1*/g)){
-        ctx.fillStyle=colors[run[1]]
-        const u=left+run.index,v=top+j
-        ctx.fillRect(X(u),Y(v),X(u+run[0].length)-X(u),Y(v+1)-Y(v))
-      }
+      for(const match of row.matchAll(/([A-Z])\1*/g))
+        run(left+match.index,top+j,match[0].length,colors[match[1]])
     })
   }
   // Boots and outstretched sleeves.
@@ -123,5 +128,4 @@ export function drawWizard(ctx,x,y,p){
     '.OYOOOYO.',
     '.OO...OO.'
   ])
-  ctx.restore()
 }

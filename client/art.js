@@ -17,8 +17,16 @@ function sprite(id,w,h,paint) {
   }
   return cache.get(id)
 }
+function source(id){
+  return sprite(id,48,48,passive.has(id)?drawItem:drawSpell)
+}
+export async function prepareIllustrations(cards){
+  await Promise.all(cards.map(card=>{
+    const img=new Image()
+    img.src=source(card.id)
+    return img.decode()
+  }))
+}
 export function illustration(card){
-  const id=card.id
-  const src=sprite(id,48,48,passive.has(id)?drawItem:drawSpell)
-  return `<img class="pixel-icon" alt="" draggable="false" src="${src}">`
+  return `<img class="pixel-icon" alt="" draggable="false" src="${source(card.id)}">`
 }
