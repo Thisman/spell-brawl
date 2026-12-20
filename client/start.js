@@ -24,7 +24,7 @@ function update(){
     art={}
     Promise.all([
       loadImage('./dusk.webp'), loadImage('./title.webp'),
-      ...[500,700].map(w=>document.fonts.load(w+' 24px "Brawl Pixel"').catch(()=>{}))
+      ...[400,700].map(w=>document.fonts.load(w+' 24px "Spell Brawl UI"').catch(()=>{}))
     ]).then(([sky,logo])=>{art={sky,logo}; if(game.hidden)update()})
   }
   const scale=Math.min(2,devicePixelRatio||1)

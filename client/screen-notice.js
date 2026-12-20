@@ -30,8 +30,8 @@ export function drawNotice(ctx,w,h,mode,{sky,logo}){
   ctx.translate(Math.round(w/2),Math.round(h/2))
   const zoom=wide?Math.min(w/744,h/396,1.4):Math.min(w/390,h/680,1.42)
   ctx.scale(zoom,zoom)
-  function label(text,y,size,color,weight=500,shadow='#170d2a'){
-    ctx.font=weight+' '+size+'px "Brawl Pixel", sans-serif'
+  function label(text,y,size,color,weight=400,shadow='#170d2a'){
+    ctx.font=weight+' '+size+'px "Spell Brawl UI", sans-serif'
     ctx.textAlign='center'
     ctx.textBaseline='middle'
     ctx.fillStyle=shadow
@@ -76,12 +76,13 @@ export function drawNotice(ctx,w,h,mode,{sky,logo}){
     drawWizard(ctx,-80,base-157,4)
   }
   for(const x of [-150,150])star(x,base+25,2)
-  label(first,base+49,36,'#fff3d4',700,'#803e44')
-  label(second,base+86,36,'#ffd458',700,'#a04c2d')
+  const headingSize=mode==='small'?29:34
+  label(first,base+49,headingSize,'#fff3d4',700,'#803e44')
+  label(second,base+86,headingSize,'#ffd458',700,'#a04c2d')
   for(const x of [-112,16])box(x,base+117,96,3,'#765080')
   star(0,base+118,2)
-  label(line1,base+151,19,'#fff2e4')
-  label(line2,base+175,19,'#fff2e4')
-  if(minimum)label(minimum,base+215,16,'#d7bdea')
+  label(line1,base+151,18,'#fff2e4')
+  label(line2,base+175,18,'#fff2e4')
+  if(minimum)label(minimum,base+215,17,'#d7bdea')
   ctx.restore()
 }

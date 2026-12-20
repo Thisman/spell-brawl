@@ -47,6 +47,6 @@ npm run dev
 
 ## Ресурсы
 
-Пиксельные текстуры и иконки заклинаний и предметов создаются кодом игры. Для фона и заголовка меню использовалась генерация изображений. Сторонние компоненты — Three.js, шрифт [Pixelify Sans](https://github.com/google/fonts/tree/main/ofl/pixelifysans) и звуки [Button Sounds](https://buttons.joshwcomeau.com/) Джоша Комо. Тексты лицензий приложены в [client/fonts](client/fonts/).
+Пиксельные текстуры и иконки заклинаний и предметов создаются кодом игры. Для фона и заголовка меню использовалась генерация изображений. Сторонние компоненты — Three.js, шрифт [Pixeloid Sans](https://www.fontspace.com/pixeloid-font-f69232) от GGBotNet и звуки [Button Sounds](https://buttons.joshwcomeau.com/) Джоша Комо. Тексты лицензий приложены в [client/fonts](client/fonts/).
 
-Игра загружает локальную версию шрифта Brawl Pixel по лицензии SIL OFL 1.1. В ней заглавные «О» и «П» используют уже имеющиеся в Pixelify Sans глифы «Ο» и «Π». [Скрипт сборки шрифта](scripts/pixel-font.py) принимает путь к исходному TTF и требует пакет `fonttools[woff]`. Готовый WOFF2 входит в репозиторий.
+В игру входят оба начертания Pixeloid Sans по лицензии SIL OFL 1.1. Для веб-версии шрифты упакованы в WOFF2 под именем Spell Brawl UI с сохранением исходных глифов и метрик. [Скрипт упаковки](scripts/pixel-font.py) принимает путь к каталогу с исходными TTF и требует пакет `fonttools[woff]`. Для запуска игры достаточно готовых файлов из репозитория.

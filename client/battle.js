@@ -16,7 +16,13 @@ const slots=['Mouse0','KeyQ','KeyE','KeyF','KeyR']
 const teamColor=(p,me)=>p.team===1?'#52ceff':p.team===2?'#ff6485':p.id===me?'#ffee64':'#ff6c5a'
 const point=new T.Vector3()
 // Allow a break at a syllable boundary only in the narrow combat captions.
-const tileNames={veil:'Бес\u00adплотность',quake:'Земле\u00adтрясение'}
+const tileNames={
+  veil:'Бесплот\u00adность',swap:'Роки\u00adровка',vortex:'Водо\u00adворот',
+  swarm:'Звёзд\u00adный рой',quake:'Земле\u00adтрясение',solar:'Сол\u00adнечная пушка',
+  shuffle:'Пере\u00adсадка',blizzard:'Лед\u00adниковый период',boots:'Сапоги-скоро\u00adходы',
+  anchor:'Кар\u00adманный якорь',potion:'Кар\u00adманное зелье',cloak:'Плащ стран\u00adника',
+  plate:'Зер\u00adкальная броня'
+}
 const status={stun:'Оглушение',silence:'Немота',root:'Капкан',slow:'Замедление',rage:'Берсерк',reflect:'Отражение',phase:'Неуязвимость',ice:'Скользко!',haste:'Ускорение'}
 export class Battle{
   constructor(id,send,software,map='arena'){

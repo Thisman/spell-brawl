@@ -59,6 +59,12 @@ test('All draft steps, book and 8 combat tiles use the same illustrations',t=>{
   assert.equal(images,59)
   assert.equal((bag.innerHTML.match(/tile passive/g)||[]).length,3)
   assert.equal((bar.innerHTML.match(/tile skill/g)||[]).length,5)
+  // The HUD may indicate syllable boundaries, but must keep the full names.
+  for(const id of Object.keys(book)){
+    Battle.prototype.setupHud.call({},{id:'p',picks:[id,...picks.slice(1)]})
+    const caption=[...bar.innerHTML.matchAll(/<small>(.*?)<\/small>/g)][1][1]
+    assert.equal(caption.replaceAll('\u00ad',''),book[id].name)
+  }
   const panel=settings('teams')
   const room=lobby({host:'p',code:'AAAAA',players:[],map:'isles'},'p')
   for(const screen of [panel,room]){
