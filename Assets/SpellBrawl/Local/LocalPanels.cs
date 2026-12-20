@@ -5,6 +5,48 @@ using static UnityEngine.Mathf;
 
 namespace SpellBrawl
 {
+    internal readonly struct MainMenuLayout
+    {
+        public readonly Rect Logo, Name, Dice, Primary, Palette, Customize;
+        readonly bool touch;
+
+        public MainMenuLayout(float width, float height, bool touch, bool resume)
+        {
+            this.touch = touch;
+            float x = width*.27f, y = height*.49f;
+            float right = width*.73f, bottom = height*.96f;
+            if (touch)
+            {
+                // Fit another full-size row by making the logo shorter.
+                Name = new Rect(x-207,y-(resume ? 121 : 65),330,72);
+                Logo = new Rect(x-198.5f,y-297,397,Name.y-(y-297)-12);
+                Dice = new Rect(Name.xMax+12,Name.y,72,72);
+                Primary = new Rect(Name.x,Name.yMax+12,414,80);
+                Palette = new Rect(right-207,height-178,414,74);
+                Customize = new Rect(right-156,height-92,312,72);
+            }
+            else
+            {
+                Logo = new Rect(x-198.5f,y-297,397,264.6f);
+                Name = new Rect(x-155,y-27,310,49);
+                Dice = new Rect(x+108,y-23,41,41);
+                Primary = new Rect(x-155,y+41,310,63);
+                Palette = new Rect(right-108,bottom-101,216,46.5f);
+                Customize = new Rect(right-123,bottom-45,246,45);
+            }
+        }
+
+        public Rect Secondary(int row) => new Rect(Primary.x,Primary.yMax+
+            (touch ? 12+86*row : 18+65*row),Primary.width,touch ? 74 : 51);
+
+        public Rect Swatch(int index, int skin)
+        {
+            if (touch) return new Rect(Palette.x+9+index*66,Palette.y,66,Palette.height);
+            float x = Palette.x+14+index*31.35f+(index==skin ? 3.7f : index>skin ? 7.4f : 0);
+            return new Rect(x,Palette.y+11,24,24);
+        }
+    }
+
     public sealed partial class LocalGame
     {
         readonly string[] palette = { "#915cff", "#418be9", "#ff5353", "#39d390", "#ff80ba", "#4a4661" };
@@ -29,20 +71,22 @@ namespace SpellBrawl
             if (ui.ScreenNotice(english)) { ui.End(); return; }
             GUI.enabled = !overlay && popup == Popup.None && !leaving && !ui.SettingsVisible;
             if (frame == null && customization == null) ui.HomeShade();
+            Rect panel = default;
             if (customization != null)
             {
                 var result = customization.Draw(english,skin,ref previewOutfit);
                 if (result == OutfitEditor.Result.Save) outfit = previewOutfit;
                 if (result != OutfitEditor.Result.None) CloseCustomization();
             }
-            else if (Room == null) Menu();
-            else if (scores != null) Results();
-            else if (Room.phase == "lobby") Lobby();
+            else if (Room == null) panel = Menu();
+            else if (scores != null) panel = Results();
+            else if (Room.phase == "lobby") panel = Lobby();
             else if (Room.phase == "draft") Draft();
-            else if (frame == null) Connecting();
+            else if (frame == null) panel = Connecting();
             else Hud();
             GUI.enabled = !ui.SettingsVisible;
-            RoomMessages();
+            if (popup != Popup.None) Dialog(out panel);
+            RoomMessages(panel);
             if (!overlay && !ui.SettingsVisible) Navigation();
             if (overlay && popup==Popup.None && !ui.SettingsVisible && !leaving)
             {
@@ -113,94 +157,102 @@ namespace SpellBrawl
         static string RandomEntry(string[] entries) => entries[UnityEngine.Random.Range(0,entries.Length)];
         bool editingName;
 
-        void Menu()
+        Rect Menu()
         {
-            float x=W*.27f,y=H*.49f;
-            Rect Box(float dx,float dy,float width,float height) => new Rect(x+dx,y+dy,width,height);
-            var logo=Box(-198.5f,-297,397,264.6f);
+            bool touch=ShowTouchHud,resume=RoomClient.CanResume;
+            var layout=new MainMenuLayout(W,H,touch,resume);
+            var logo=layout.Logo;
             var shadow=logo;
             shadow.y+=5;
             GUI.color=Hex("#200f4973");
             GUI.DrawTexture(shadow,title,ScaleMode.ScaleToFit);
             GUI.color=Color.white;
             GUI.DrawTexture(logo,title,ScaleMode.ScaleToFit);
-            var field=Box(-155,-27,310,49);
+            var field=layout.Name;
             string edited=ui.Field(field,playerName,16,"MageName");
             editingName=ui.Focused("MageName");
             if(edited!=playerName)SetName(edited);
             if(!editingName && playerName.Length==0)
-                ui.Plain(Box(-105,-27,200,49),T("Имя мага","Mage name"),17,Pale,TextAnchor.MiddleLeft);
-            ui.Stamp(Box(-138,-13,20,20),Icon.UserRound,Hex("#cfc6fb"));
-            var dice=Box(108,-23,41,41);
-            ui.Stamp(Box(118,-13,21,21),Icon.Dices,Hex("#cfc6fb"));
-            ui.Hint(dice,T("Случайное имя","Random name"));
-            if(ui.Hit(dice))
+                ui.Plain(new Rect(field.x+50,field.y,200,field.height),T("Имя мага","Mage name"),
+                    touch?22:17,Pale,TextAnchor.MiddleLeft);
+            float avatar=touch?26:20;
+            ui.Stamp(new Rect(field.x+17,field.center.y-avatar/2,avatar,avatar),Icon.UserRound,Hex("#cfc6fb"));
+            var dice=layout.Dice;
+            if(!touch)
+            {
+                ui.Stamp(new Rect(dice.x+10,dice.y+10,21,21),Icon.Dices,Hex("#cfc6fb"));
+                ui.Hint(dice,T("Случайное имя","Random name"));
+            }
+            if(touch ? ui.Button(dice,"",24,sound:null,icon:Icon.Dices) : ui.Hit(dice))
             {
                 audioFx.Play("click");
                 SetName(RandomEntry(english ? titlesEn : titlesRu)+" "+RandomEntry(english ? wordsEn : wordsRu));
             }
             bool invited=!string.IsNullOrEmpty(invitation);
-            if(invited && ui.Button(Box(-155,41,310,63),T("ВОЙТИ В ","JOIN ")+invitation,22,true,icon:Icon.LogIn))
+            int titleSize=touch?28:22,buttonSize=touch?24:18;
+            if(invited && ui.Button(layout.Primary,T("ВОЙТИ В ","JOIN ")+invitation,titleSize,true,icon:Icon.LogIn))
             {
                 roomCode=invitation;
                 Connect("join");
             }
-            if(ui.Button(Box(-155,invited?122:41,310,invited?51:63),T("Быстрая игра","Quick Play"),
-                invited?18:22,!invited,icon:Icon.Play,hint:T("Бой с 9 ботами","Battle 9 bots")))StartRound();
-            if(ui.Button(Box(-155,invited?187:122,310,51),T("Создать комнату","Create Room"),18,icon:Icon.Plus))
+            if(ui.Button(invited?layout.Secondary(0):layout.Primary,T("Быстрая игра","Quick Play"),
+                invited?buttonSize:titleSize,!invited,icon:Icon.Play,hint:T("Бой с 9 ботами","Battle 9 bots")))StartRound();
+            if(ui.Button(layout.Secondary(invited?1:0),T("Создать комнату","Create Room"),buttonSize,icon:Icon.Plus))
                 Connect("create");
-            if(!invited && ui.Button(Box(-155,187,310,51),T("Войти по коду","Join by Code"),18,icon:Icon.LogIn))
+            if(!invited && ui.Button(layout.Secondary(1),T("Войти по коду","Join by Code"),buttonSize,icon:Icon.LogIn))
             {
                 roomCode="";
                 popup=Popup.Join;
                 focusField=true;
             }
-            string mode=teams?T("5 на 5","5v5"):T("Каждый за себя","Free-for-All");
-            float modeWidth=ui.TextWidth(mode,16,false)+60;
-            if(ui.Button(Box(-modeWidth/2,254,modeWidth,43),mode,16,icon:teams?Icon.Users:Icon.Swords,
-                hint:T("Выбрать режим игры","Choose a game mode"),compact:true,plain:true,iconColor:Hex("#ffd681")))
-                popup=Popup.Options;
+            if(resume && ui.Button(layout.Secondary(2),T("Вернуться в комнату","Reconnect"),buttonSize,icon:Icon.RotateCw))
+                Connect("resume");
             if(GUI.enabled && !RelayPlay.Enabled && Application.platform!=RuntimePlatform.WebGLPlayer && GameInput.Down(UnityEngine.InputSystem.Key.F8))
             {
                 server=RoomClient.Endpoint;
                 popup=Popup.Server;
                 focusField=true;
             }
-            if(RoomClient.CanResume && ui.Button(Box(-138,304,276,40),T("Вернуться в комнату","Reconnect"),16))Connect("resume");
 
-            float c=W*.73f,bottom=H*.96f;
-            x=c;y=bottom;
-            ui.Panel(Box(-108,-101,216,46.5f),Hex("#88669d"),Hex("#241835"));
-            if(ui.Arrow(Box(-152,-101,34,46),Icon.ChevronLeft,29))ChangeSkin(skin-1);
-            if(ui.Arrow(Box(118,-101,34,46),Icon.ChevronRight,29))ChangeSkin(skin+1);
+            var colors=layout.Palette;
+            ui.Panel(colors,Hex("#88669d"),Hex("#241835"));
+            if(!touch)
+            {
+                if(ui.Arrow(new Rect(colors.x-44,colors.y,34,46),Icon.ChevronLeft,29))ChangeSkin(skin-1);
+                if(ui.Arrow(new Rect(colors.xMax+10,colors.y,34,46),Icon.ChevronRight,29))ChangeSkin(skin+1);
+            }
             for(int i=0;i<6;i++)
             {
-                float dx=-94+i*31.35f+(i==skin?3.7f:i>skin?7.4f:0);
-                var cell=Box(dx,-90,24,24);
-                if(skin==i)ui.Frame(Box(dx-4,-94,32,32),Hex("#fff7dc"));
-                ui.Fill(Box(dx,-88,24,24),Ink);
+                var hit=layout.Swatch(i,skin);
+                var cell=touch?new Rect(hit.x+9,hit.y+13,48,48):hit;
+                if(skin==i)ui.Frame(new Rect(cell.x-4,cell.y-4,cell.width+8,cell.height+8),Hex("#fff7dc"));
+                ui.Fill(Shift(cell,0,2),Ink);
                 ui.Fill(cell,Hex(palette[i]));
-                ui.Fill(Box(dx,-90,24,3),Hex("#ffffff69"));
-                ui.Fill(Box(dx,-69,24,3),Hex("#16073156"));
+                ui.Fill(new Rect(cell.x,cell.y,cell.width,3),Hex("#ffffff69"));
+                ui.Fill(new Rect(cell.x,cell.yMax-3,cell.width,3),Hex("#16073156"));
                 if(skin==i)
                 {
-                    ui.Stamp(Box(dx+5,-83,15,15),Icon.Check,Ink);
-                    ui.Stamp(Box(dx+4,-85,15,15),Icon.Check);
+                    float side=touch?30:15;
+                    var mark=new Rect(cell.center.x-side/2,cell.center.y-side/2,side,side);
+                    ui.Stamp(Shift(mark,1,2),Icon.Check,Ink);
+                    ui.Stamp(mark,Icon.Check);
                 }
-                ui.Hint(cell,(english ? skinEn : skinRu)[i]);
-                if(ui.Hit(cell)){audioFx.Play("click");ChangeSkin(i);}
+                ui.Hint(hit,(english ? skinEn : skinRu)[i]);
+                if(ui.Hit(hit)){audioFx.Play("click");ChangeSkin(i);}
             }
-            if(ui.Button(Box(-123,-45,246,45),T("Кастомизировать","Customize"),16,
+            if(ui.Button(layout.Customize,T("Кастомизировать","Customize"),touch?21:16,
                 icon:Icon.Sparkles,iconColor:Gold)) OpenCustomization();
             ConnectionStatus();
-            const float gap=32;
-            ui.Plain(new Rect(W-gap-106,H-gap-18,106,18),"v"+Application.version,
+            float gap=touch?18:32,versionWidth=touch?78:106;
+            ui.Plain(new Rect(W-gap-versionWidth,H-gap-18,versionWidth,18),"v"+Application.version,
                 14,Hex("#e8dfffde"),TextAnchor.MiddleRight);
+            return logo;
         }
 
         void Draft()
         {
             var room=Room;
+            bool mobile=ShowTouchHud;
             ui.Fill(new Rect(0,0,W,H),Hex("#1b12365a"));
             float x=W*.5f,y=H*.5f;
             float unit=Min(1,W*.93f/877,H/670);
@@ -238,8 +290,8 @@ namespace SpellBrawl
                     ui.Fill(Box(dx+j,-319+shift,5,2),dash);ui.Fill(Box(dx+j,-271+shift,5,2),dash);
                     ui.Fill(Box(dx,-319+shift+j,2,5),dash);ui.Fill(Box(dx+48,-319+shift+j,2,5),dash);
                 }
-                if(i<4)ui.Label(tile,KeyLabel(i+1),Size(15),textColor);
-                else ui.Stamp(Box(dx+15,-304+shift,20,20),Icon.Gem,textColor);
+                if(i<4 && !mobile)ui.Label(tile,KeyLabel(i+1),Size(15),textColor);
+                else ui.Stamp(Box(dx+15,-304+shift,20,20),i<3?Icon.Sparkles:i==3?Icon.Star:Icon.Gem,textColor);
             }
             string header=ready?T("Ваш маг готов!","Your mage is ready!"):room.step==3?T("Выберите ульту","Choose an ultimate"):
                 room.step>3?T("Выберите предмет","Choose an item"):T("Выберите заклинание","Choose a spell");
@@ -255,35 +307,44 @@ namespace SpellBrawl
             string step=T("Шаг ","Step ")+(room.step+1)+T(" из 7"," of 7");
             ui.Plain(Box(-270,-186,540,20),step,Size(15),Ink);
             ui.Plain(Box(-270,-188,540,20),step,Size(15),Hex("#f4eaff"));
-            const float cardTop=-138, cardHeight=376;
+            const float cardTop=-138;
+            float cardHeight=mobile?410:376;
+            float cardWidth=mobile?Min(408,(W-86)/3):281;
+            float body=cardWidth-40;
+            int caption=Size(mobile?19:15);
             for(int i=0;i<3;i++)
             {
                 Card card=Cards.Get(room.choices[i]);
                 Color color=Hex(card.color);
-                float left=-438.5f+297.9f*i;
-                var bounds=Box(left,cardTop,281,cardHeight);
+                float left=(i-1)*(cardWidth+16.9f)-cardWidth*.5f;
+                float art=left+cardWidth*.5f-65;
+                var bounds=Box(left,cardTop,cardWidth,cardHeight);
                 bool over=GUI.enabled && bounds.Contains(ui.Pointer);
                 float top=cardTop+(over?(GameInput.Holding?2:-6):0);
-                ui.Choice(Box(left,top,281,cardHeight),over?color:Color.Lerp(Hex("#231838"),color,.72f));
-                ui.Plain(Box(left+20,top+14,241,20),T(card.typeRu,card.typeEn).ToUpperInvariant(),Size(13),color);
+                ui.Choice(Box(left,top,cardWidth,cardHeight),over?color:Color.Lerp(Hex("#231838"),color,.72f));
+                ui.Plain(Box(left+20,top+14,body,20),T(card.typeRu,card.typeEn).ToUpperInvariant(),Size(mobile?17:13),color);
                 Color backdrop=Color.Lerp(Hex("#282044"),color,.18f);
                 for(int j=0;j<10;j++)
                 {
                     float inset=Min(4,4-j>0?4-j:Max(0,j-5))*13;
-                    var strip=Box(left+75.5f+inset,top+42+13*j,130-2*inset,13);
+                    var strip=Box(art+inset,top+42+13*j,130-2*inset,13);
                     ui.Fill(strip,j<2?Color.Lerp(backdrop,Color.white,.13f):j>=8?Color.Lerp(backdrop,Ink,.26f):backdrop);
                 }
-                ui.Art(Box(left+75.5f,top+(over?40:42),130,130),card.id);
-                ui.Label(Box(left+20,top+182,241,30),T(card.nameRu,card.nameEn),Size(17),Color.white);
-                ui.Paragraph(Box(left+20,top+216,241,94),T(card.descRu,card.descEn),Size(16),Hex("#f2ecff"),center:true,line:1.46f);
-                ui.Stamp(Box(left+20,top+335,18,18),card.cd>0?Icon.Timer:Icon.Sparkles,color);
-                ui.Plain(Box(left+44,top+329,170,30),card.cd>0?Seconds(card.cd):T("Постоянно","Permanent"),
-                    Size(15),color,TextAnchor.MiddleLeft);
-                ui.Keycap(Box(left+231,top+330,30,28),(i+1).ToString(),Size(15));
+                ui.Art(Box(art,top+(over?40:42),130,130),card.id);
+                string title=T(card.nameRu,card.nameEn);
+                int size=Size(mobile?23:17);
+                while(size>16 && ui.TextWidth(title,size)>body*unit)size--;
+                ui.Label(Box(left+20,top+182,body,30),title,size,Color.white);
+                ui.Paragraph(Box(left+20,top+216,body,cardHeight-271),T(card.descRu,card.descEn),
+                    Size(mobile?(body>315?21:18):16),Hex("#f2ecff"),center:true,line:mobile?1.32f:1.46f);
+                ui.Stamp(Box(left+20,top+cardHeight-41,18,18),card.cd>0?Icon.Timer:Icon.Sparkles,color);
+                ui.Plain(Box(left+44,top+cardHeight-47,170,30),card.cd>0?Seconds(card.cd):T("Постоянно","Permanent"),
+                    caption,color,TextAnchor.MiddleLeft);
+                if(!mobile)ui.Keycap(Box(left+231,top+330,30,28),(i+1).ToString(),Size(15));
                 if(ui.Hit(bounds)){UiPick(i);return;}
             }
             float remaining=(float)Remaining;
-            const float timer=cardTop+cardHeight+35;
+            float timer=cardTop+cardHeight+(mobile?16:35);
             ui.Stamp(Box(-140,timer+5,20,20),Icon.Timer,Cream);
             ui.Plain(Box(-115,timer,43,30),Seconds(CeilToInt(remaining)),Size(15));
             ui.Fill(Box(-68,timer+8,210,15),Ink);
@@ -293,7 +354,7 @@ namespace SpellBrawl
             ui.Fill(Box(-66,timer+10,progress,3),Hex("#ffeb8e"));
         }
 
-        void Results()
+        Rect Results()
         {
             const float row=34.6625f, width=501;
             float height=263.28f+row*scores.Length;
@@ -352,6 +413,7 @@ namespace SpellBrawl
             }
             else if(!online.IsHost)ui.Plain(action,T("Ждём хоста…","Waiting for the host…"),16,Pale,TextAnchor.MiddleRight);
             else if(ui.Button(action,T("В комнату","Back to room"),16,true,icon:Icon.Users) && !online.Busy)online.Lobby();
+            return panel;
         }
     }
 }

@@ -1,6 +1,14 @@
 {
   "dependencies": {
     "com.unity.inputsystem": "6.7.0",
+    "com.unity.nuget.newtonsoft-json": "3.2.2",
+    "com.unity.render-pipelines.universal": "17.7.0",
+    "com.unity.sdk.linux-arm64": "1.1.1",
+    "com.unity.sdk.linux-x86_64": "1.1.1",
+    "com.unity.services.multiplayer": "2.6.0",
+    "com.unity.test-framework": "1.9.0",
+    "com.unity.toolchain.macos-arm64-linux": "1.1.1",
+    "com.unity.transport": "6.7.0",
     "com.unity.modules.audio": "1.0.0",
     "com.unity.modules.imageconversion": "1.0.0",
     "com.unity.modules.imgui": "1.0.0",
@@ -8,11 +16,6 @@
     "com.unity.modules.physics": "1.0.0",
     "com.unity.modules.screencapture": "1.0.0",
     "com.unity.modules.ui": "1.0.0",
-    "com.unity.modules.unitywebrequest": "1.0.0",
-    "com.unity.nuget.newtonsoft-json": "3.2.2",
-    "com.unity.render-pipelines.universal": "17.7.0",
-    "com.unity.services.multiplayer": "2.6.0",
-    "com.unity.test-framework": "1.9.0",
-    "com.unity.transport": "6.7.0"
+    "com.unity.modules.unitywebrequest": "1.0.0"
   }
 }

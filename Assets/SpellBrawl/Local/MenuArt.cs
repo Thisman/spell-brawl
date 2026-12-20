@@ -43,21 +43,33 @@ namespace SpellBrawl
 
         internal Rect LanguageRect(bool inRoom)
         {
+            if (TouchMode)
+            {
+                float sizeMobile = Mathf.Clamp((Width-730)/28,17,23);
+                return new Rect(Width-16-6.7f*sizeMobile,14,6.7f*sizeMobile,2.85f*sizeMobile);
+            }
             float size = inRoom ? 13 : 17;
             float right = inRoom ? 1.6f*size : 38;
             return new Rect(Width-right-6.7f*size,(inRoom ? 1.4f : 1.65f)*size,6.7f*size,2.85f*size);
         }
 
         public enum Viewport { Play, Rotate, Small }
-        public static Viewport ScreenMode(int width, int height)
+        public static Viewport ScreenMode(int width, int height, bool mobile=false)
         {
-            if (Mathf.Min(width,height) < 600 || Mathf.Max(width,height) < 768) return Viewport.Small;
+            if (!mobile && (Mathf.Min(width,height) < 600 || Mathf.Max(width,height) < 768)) return Viewport.Small;
             return width > height ? Viewport.Play : Viewport.Rotate;
         }
 
-#if UNITY_WEBGL && !UNITY_EDITOR
+#if UNITY_EDITOR
+        public static bool Mobile => false;
+#elif UNITY_WEBGL
         [System.Runtime.InteropServices.DllImport("__Internal")]
         static extern void SpellBrawl_GetViewport(out int width,out int height);
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern int SpellBrawl_IsMobile();
+        public static bool Mobile => SpellBrawl_IsMobile()!=0;
+#else
+        public static bool Mobile => Application.isMobilePlatform;
 #endif
 
         public static Viewport Mode
@@ -67,9 +79,9 @@ namespace SpellBrawl
 #if UNITY_WEBGL && !UNITY_EDITOR
                 // Changing the framebuffer must not trigger the small-window notice.
                 SpellBrawl_GetViewport(out int width,out int height);
-                return ScreenMode(width,height);
+                return ScreenMode(width,height,Mobile);
 #else
-                return Viewport.Play;
+                return Mobile ? ScreenMode(Screen.width,Screen.height,true) : Viewport.Play;
 #endif
             }
         }
@@ -98,9 +110,9 @@ namespace SpellBrawl
             Label(new Rect(x-162,y+27,324,44),small ? english ? "Screen too" : "Экран слишком" :
                 english ? "Rotate your" : "Поверните",29);
             Label(new Rect(x-162,y+65,324,44),small ? english ? "small" : "маленький" :
-                english ? "tablet" : "планшет",29,Gold);
+                english ? "device" : "устройство",29,Gold);
             Label(new Rect(x-155,y+130,310,65),small ?
-                english ? "Open the game on a computer or tablet." : "Откройте игру на компьютере или планшете." :
+                english ? "Enlarge the window or switch to full screen." : "Увеличьте окно игры или откройте её на весь экран." :
                 english ? "The game only works in landscape mode." : "Игра работает только в горизонтальном режиме.",17);
             if (small) Label(new Rect(x-160,y+196,320,36),english ? "Minimum size 768 × 600" : "Минимум 768 × 600",16,Pale);
             return true;

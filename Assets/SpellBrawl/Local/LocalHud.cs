@@ -10,11 +10,15 @@ namespace SpellBrawl
         // Logical UI units shared by the HUD, its hit targets and tooltips.
         const float HudEm = 15.12f;
 
-        static Rect SpellTile(int i, float width, float height, bool touch)
+        static Rect DesktopTile(int i, float width, float height)
         {
             const float em = HudEm;
-            float x = width*.5f+(-12.6f+i*5.15f+(i == 4 ? .45f : 0))*em;
-            return new Rect(x,height-(touch ? 6.15f : 6.7f)*em,4.15f*em,4.15f*em);
+            const float size = 4.15f*em;
+            float edge = width<=1080 ? 1.15f : 1.55f;
+            float x = i<5
+                ? width*.5f+(-12.6f+i*5.15f+(i==4 ? .45f : 0))*em
+                : width-(edge+4.15f+(7-i)*5.15f)*em;
+            return new Rect(x,height-6.7f*em,size,size);
         }
 
         static Rect Shift(Rect r,float x,float y) => new Rect(r.x+x,r.y+y,r.width,r.height);
@@ -22,7 +26,9 @@ namespace SpellBrawl
         void Hud()
         {
             if (frame == null) return;
-            float w = W, h = H, em = HudEm;
+            bool mobile = ShowTouchHud;
+            float w = W, h = H, em = mobile ? Min(20,w/60) : HudEm;
+            var layout = new TouchLayout(w,h);
             if (Dying)
             {
                 Defeat(w,h,em,DeathProgress);
@@ -31,10 +37,9 @@ namespace SpellBrawl
             var player = Actor;
             if (player.outside || Time.unscaledTime-hurtAt < .24f)
                 Vignette(w,h,player.outside ? .68f : .55f*(1-(Time.unscaledTime-hurtAt)/.24f));
-            WorldLabels(w,h,Max(14,em));
+            WorldLabels(w,Max(14,em));
             Overview(w,em);
-            Radar(em);
-            Notices(w,em);
+            KillFeed(w,em);
 
             if (Room.phase == "countdown" && count > 0)
             {
@@ -47,17 +52,22 @@ namespace SpellBrawl
                 ui.Label(Shift(rect,0,4*scale),digits,size,Hex("#d76124"));
                 ui.Label(rect,digits,size,Hex("#ffda46"));
             }
-            if (look && Me.alive) Target(w*.5f,h*.41f);
+            if ((look || mobile) && Me.alive)
+            {
+                var cursor = ui.ScreenToUi(AimCursor);
+                Target(cursor.x,cursor.y);
+            }
             float impact = (Time.unscaledTime-hitAt)/.19f;
-            if (impact < 1) Contact(new Vector2(contact.x,Screen.height-contact.y)/ui.Scale,impact);
+            if (impact < 1) Contact(ui.ScreenToUi(contact),impact);
             string danger = Status(player);
             if (danger.Length > 0)
             {
                 float font = 1.12f*em;
                 float textWidth = ui.TextWidth(danger,RoundToInt(font),false);
-                float width = Min(w-2*em,textWidth+1.44f*font);
+                float width = Min(mobile ? layout.Health.width : w-2*em,textWidth+1.44f*font);
                 float height = textWidth > width ? 3.4f*font : 1.96f*font;
-                var rect = new Rect((w-width)*.5f,h-11.2f*font-height,width,height);
+                float bottom = mobile ? layout.Health.y-12 : h-11.2f*font;
+                var rect = new Rect((w-width)*.5f,bottom-height,width,height);
                 ui.Bevel(rect,3,Hex(player.outside ? "#bd343aea" : "#2c173dc9"));
                 HudText(rect,danger,font,Hex("#ffeab3"));
             }
@@ -70,9 +80,9 @@ namespace SpellBrawl
                 ui.Bevel(rect,3,Hex("#140b31ad"));
                 HudText(rect,text,font,Cream);
             }
-            bool touch = ShowTouchHud;
-            Equipment(player,w,h,em,touch);
-            if (touch) ShowTouchControls(w,h);
+            Equipment(player,w,h,em,mobile,layout);
+            if (mobile && Me.alive && !overlay && !leaving && popup==Popup.None && !ui.SettingsVisible)
+                ShowTouchControls(layout);
         }
 
         void Defeat(float w,float h,float em,float progress)
@@ -179,11 +189,11 @@ namespace SpellBrawl
             ui.Plain(rect,text,font);
         }
 
-        void Equipment(PlayerState player,float w,float h,float em,bool touch)
+        void Equipment(PlayerState player,float w,float h,float em,bool mobile,TouchLayout layout)
         {
-            float y = SpellTile(0,w,h,touch).y;
+            float y = DesktopTile(0,w,h).y;
             float width = 25.2f*.93f*em;
-            var hp = new Rect((w-width)*.5f,y-2.81f*em,width,1.85f*em);
+            var hp = mobile ? layout.Health : new Rect((w-width)*.5f,y-2.81f*em,width,1.85f*em);
             ui.Bevel(hp,3,Hex("#221336"));
             var fill = new Rect(hp.x+3,hp.y+3,hp.width-6,hp.height-6);
             ui.Fill(fill,Hex("#2c1c44"));
@@ -196,15 +206,15 @@ namespace SpellBrawl
             string health = player.hp+" / "+player.maxHp+(player.shield > 0 ? " + "+player.shield+T(" щит"," shield") : "");
             Outline(hp,health,Max(14,em),Hex("#092729"),false);
 
-            float edge = touch ? 1.6f : w <= 1080 ? 1.15f : 1.55f;
             for (int i=0; i<8; ++i)
             {
                 bool skill = i < 5;
-                var tile = skill ? SpellTile(i,w,h,touch) :
-                    new Rect(w-(edge+4.15f+(7-i)*5.15f)*em,y,4.15f*em,4.15f*em);
+                var tile = mobile ? layout.Tile(i) : DesktopTile(i,w,h);
                 var card = Cards.Get(i == 0 ? "bolt" : player.picks[i-1]);
-                if (!touch && Cursor.visible)
+                if (!mobile && Cursor.visible)
                     ui.Hint(tile,T(card.descRu,card.descEn),above:hp.y);
+                if (mobile && skill && (touch.Cast==i || (i==0 && touch.Firing)))
+                    ui.Bevel(new Rect(tile.x-4,tile.y-4,tile.width+8,tile.height+11),7,Gold);
                 double cd = skill ? player.cd[i] : 0;
                 Color color = Hex(card.color);
                 bool ult = i == 4;
@@ -228,7 +238,7 @@ namespace SpellBrawl
                         .Replace('.',english ? '.' : ',') : Math.Ceiling(cd).ToString();
                     HudText(inside,time,1.48f*em,Color.white,true);
                 }
-                if (skill && !touch)
+                if (skill && !mobile)
                 {
                     float font = Clamp(.84f*em,12,16);
                     string key = KeyLabel(i);
@@ -239,12 +249,13 @@ namespace SpellBrawl
             }
         }
 
-        void WorldLabels(float w,float h,float em)
+        void WorldLabels(float w,float em)
         {
             Vector3 Project(Vector3 point)
             {
-                var v = view.WorldToViewportPoint(point);
-                return new Vector3(v.x*w,(1-v.y)*h,v.z);
+                var v = view.WorldToScreenPoint(point);
+                var pos = ui.ScreenToUi(v);
+                return new Vector3(pos.x,pos.y,v.z);
             }
             foreach (var q in frame.players)
             {
@@ -329,23 +340,10 @@ namespace SpellBrawl
             Stat(x+zone+gap,frags,Icon.Skull,kills,Cream);
         }
 
-        void Notices(float w,float em)
+        void KillFeed(float w,float em)
         {
-            if (online != null && online.PeerTotal>0)
-            {
-                bool direct = online.PeerCount>0;
-                string label = RelayPlay.Enabled ? "Unity Relay" : direct ? T("Ускорено","Fast relay")+(online.PeerTotal>1 ?
-                    " "+online.PeerCount+"/"+online.PeerTotal : "") : T("Обычный режим","Standard");
-                if (!RelayPlay.Enabled && online.Rtt>0) label += " · "+online.Rtt+T(" мс"," ms");
-                float size = ui.TextWidth(label,RoundToInt(em),false);
-                var rect = new Rect(1.55f*em,10.65f*em,size+2.27f*em,2*em);
-                ui.Bevel(rect,3,Hex("#1a1038d9"));
-                var dot = new Rect(rect.x+.62f*em,rect.center.y-.275f*em,.55f*em,.55f*em);
-                if (direct) ui.Fill(Shift(dot,0,2),Hex("#195748"));
-                ui.Fill(dot,direct ? Hex("#75f5c5") : Hex("#ffcf52"));
-                HudText(new Rect(rect.x+1.65f*em,rect.y,size,rect.height),label,em,Hex("#eee9ff"));
-            }
-            for (int i=0; i<feed.Count; ++i)
+            int count = ShowTouchHud ? Min(feed.Count,2) : feed.Count;
+            for (int i=0; i<count; ++i)
             {
                 var e = feed[feed.Count-1-i].death;
                 string from = PlayerName(Array.Find(frame.players,q=>q.id == e.owner));
@@ -381,85 +379,5 @@ namespace SpellBrawl
             return label;
         }
 
-        void TextOnShade(Rect r, string text, Color color)
-        {
-            ui.Fill(r,shade);
-            ui.Label(r,text,15,color);
-        }
-
-        // Match the 80x80 pixel canvas while retaining the arena's original
-        // 300-unit projection. Rasterizing here keeps each minimap to one draw.
-        const int RadarSize = 80;
-        const float MapStep = 300f/RadarSize;
-        const float MapScale = 5.34f;
-        readonly Color32[] radarPixels = new Color32[RadarSize*RadarSize];
-        Texture2D radar;
-
-        void Radar(float em)
-        {
-            if (!radar) radar = new Texture2D(RadarSize,RadarSize,TextureFormat.RGBA32,false)
-                { name = "Combat radar", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            float c = Cos(yaw), s = Sin(yaw);
-            float radius = MapScale*(float)frame.radius;
-            bool islands = frame.map == "isles", ruins = frame.map == "ruins";
-            Color floor = Hex(islands ? "#271f48" : "#594c90"), outline = Hex("#ffda65");
-            Color pillar = Hex("#b9afd0"), land = Hex("#527b73"), bridge = Hex("#cfa77d");
-            for (int y=0; y<RadarSize; ++y)
-            for (int x=0; x<RadarSize; ++x)
-            {
-                int index = (RadarSize-1-y)*RadarSize+x;
-                float a = (x+.5f)*MapStep-150, b = (y+.5f)*MapStep-150;
-                float d = Sqrt(a*a+b*b)-radius;
-                if (d>=2+.5f*MapStep) { radarPixels[index] = default; continue; }
-                Color pixel = Color.Lerp(floor,outline,.5f+(d+2)/MapStep);
-                pixel.a = Clamp01(.5f+(2-d)/MapStep);
-                if (d<0 && (islands || ruins))
-                {
-                    float u = (a*c-b*s)/MapScale, v = (b*c+a*s)/MapScale;
-                    if (islands)
-                    {
-                        float major = Max(Abs(u),Abs(v)), minor = Min(Abs(u),Abs(v));
-                        if (minor<2 && major<16) pixel = bridge;
-                        float dist = Min(Sqrt(u*u+v*v)-12,Sqrt((major-19.5f)*(major-19.5f)+minor*minor)-4.5f);
-                        if (dist<0) pixel = land;
-                        pixel = Color.Lerp(pixel,outline,.5f+(1-Abs(dist)*MapScale)/MapStep);
-                    }
-                    else
-                    {
-                        foreach (var wall in Maps.pillars)
-                            if (Abs(u-(float)wall.x)<wall.r && Abs(v-(float)wall.z)<wall.r) { pixel = pillar; break; }
-                    }
-                }
-                radarPixels[index] = pixel;
-            }
-            Color edge = Hex("#221744");
-            foreach (var p in frame.players)
-            {
-                if (!p.alive) continue;
-                var pos = Vector2.ClampMagnitude(new Vector2((float)p.x,(float)p.z)*MapScale,138);
-                float rx = 150+pos.x*c+pos.y*s, ry = 150+pos.y*c-pos.x*s;
-                bool actor = p == Actor;
-                Color ink = actor ? Color.white : PlayerColor(p);
-                int r = actor ? 6 : 4;
-                int cx = FloorToInt(rx/MapStep), cy = FloorToInt(ry/MapStep);
-                for (int y=Max(0,cy-r); y<=Min(RadarSize-1,cy+r); ++y)
-                for (int x=Max(0,cx-r); x<=Min(RadarSize-1,cx+r); ++x)
-                {
-                    float dx = Abs((x+.5f)*MapStep-rx), dy = (y+.5f)*MapStep-ry;
-                    float dist = actor ? Max((30*dx-13*(dy+18))/32.7f,(13*(dy-7)-5*dx)/13.93f)
-                        : Sqrt(dx*dx+dy*dy)-9;
-                    int index = (RadarSize-1-y)*RadarSize+x;
-                    Color dot = Color.Lerp(ink,edge,.5f+(dist+1)/MapStep);
-                    radarPixels[index] = Color.Lerp(radarPixels[index],dot,.5f+(1-dist)/MapStep);
-                }
-            }
-            radar.SetPixels32(radarPixels);
-            radar.Apply(false);
-            var box = new Rect(1.55f*em,1.55f*em,8.6f*em,8.6f*em);
-            HudPanel(box,Hex("#1c102d"),Color.clear,3);
-            ui.Frame(new Rect(box.x+3,box.y+3,box.width-6,box.height-6),Hex("#9274b5"));
-            ui.Fill(new Rect(box.x+5,box.y+5,box.width-10,box.height-10),Hex("#241937de"));
-            GUI.DrawTexture(box,radar);
-        }
     }
 }

@@ -8,7 +8,7 @@ namespace SpellBrawl
     // Server rooms share all in-match controls and visuals with quick play.
     public sealed partial class LocalGame
     {
-        enum Popup { None, Join, Server, Exit, Link, Options }
+        enum Popup { None, Join, Server, Exit, Link }
         Popup popup;
         RoomClient online;
         SoloRoom Room => online?.Room ?? session?.Room;
@@ -138,7 +138,7 @@ namespace SpellBrawl
             online.Error += NetworkError;
             if (action == "resume") online.Resume();
             else if (action == "join") online.Join(roomCode, playerName.Trim(), skin, outfit);
-            else online.Create(playerName.Trim(), skin, outfit, teams ? "teams" : "ffa");
+            else online.Create(playerName.Trim(), skin, outfit, "ffa");
         }
 
         void RoomChanged(SoloRoom room)
@@ -213,51 +213,50 @@ namespace SpellBrawl
             });
         }
 
-        void RoomMessages()
+        internal static Rect NoticeAbove(float width, Rect panel)
         {
-            switch (popup)
-            {
-                case Popup.None: break;
-                case Popup.Options: Options(); break;
-                default: Dialog(); break;
-            }
-            if (leaving)
-            {
-                var rect = new Rect(W*.5f-210,81,420,48);
-                ui.Panel(rect,Gold,Ink);
-                ui.Label(rect,T("Выход из комнаты…", "Leaving room…"),16,Pale);
-            }
-            else if (online?.Reconnecting == true)
-            {
-                var rect = new Rect(W*.5f-246,81,492,48);
-                ui.Panel(rect,Gold,Ink);
-                ui.Label(new Rect(rect.x+8,rect.y+4,307,40),T("Восстанавливаем соединение…", "Reconnecting…"),16,Pale);
-                if (ui.Button(new Rect(rect.x+318,rect.y+5,168,36),T("В меню", "Main menu"),14, sound:"back")) Home();
-            }
-            if (notice != null && Now < noticeUntil)
-            {
-                float width = Mathf.Min(.9f*W,ui.TextWidth(notice,16,false)+49);
-                var rect = new Rect((W-width)*.5f,H*.035f,width,54);
-                ui.Fill(new Rect(rect.x,rect.y+4,width,54),Hex("#180e2f"));
-                ui.Fill(rect,Hex("#201637f5"));
-                ui.Frame(rect,Hex("#aa93ed"));
-                ui.Plain(new Rect(rect.x+16,rect.y,width-32,54),notice);
-            }
+            // Leave room for two lines and keep clear of the top-right controls.
+            float center = panel.center.x;
+            float h = Mathf.Min(46,panel.y-8);
+            float top = panel.y-h-6;
+            float right = width-(top<80 ? 262 : 16);
+            float half = Mathf.Min(345,Mathf.Min(center-16,right-center));
+            return new Rect(center-half,top,2*half,h);
         }
 
-        void Connecting()
+        string RoomMessage => leaving ? T("Выход из комнаты…", "Leaving room…") :
+            notice != null && Now < noticeUntil ? notice :
+            online?.Reconnecting == true ? T("Восстанавливаем соединение…", "Reconnecting…") : null;
+
+        void RoomMessages(Rect panel)
+        {
+            string text = RoomMessage;
+            if (string.IsNullOrEmpty(text)) return;
+            // The draft and the battle have no enclosing panel.
+            if (panel == default)
+                panel = new Rect(0,frame == null ? 41 : Me.alive ? (ShowTouchHud ? 150 : 128) : 174,W,0);
+            var rect = NoticeAbove(W,panel);
+            int size = ShowTouchHud && ui.TextWidth(text,20,false)<=rect.width ? 20 : 16;
+            ui.Plain(Shift(rect,0,2),text,size,Ink);
+            ui.Plain(rect,text,size,Cream);
+        }
+
+        Rect Connecting()
         {
             ui.Fill(new Rect(0,0,W,H),shade);
-            ui.Label(new Rect(W*.5f-250,H*.5f-60,500,56),T("Подключение…", "Connecting…"),26,Gold);
-            if (ui.Button(new Rect(W*.5f-120,H*.5f+20,240,54),T("Отменить", "Cancel"), sound:"back")) Home();
+            if (RoomMessage == null)
+                ui.Label(new Rect(W*.5f-250,H*.5f-60,500,56),T("Подключение…", "Connecting…"),26,Gold);
+            var cancel = new Rect(W*.5f-120,H*.5f+20,240,54);
+            if (ui.Button(cancel,T("Отменить", "Cancel"), sound:"back")) Home();
+            return cancel;
         }
 
-        void Dialog()
+        void Dialog(out Rect panel)
         {
             bool join = popup == Popup.Join, edit = popup == Popup.Server, link = popup == Popup.Link;
             float w = join && !RelayPlay.Enabled ? 386 : 514;
             float h = join ? 313 : edit ? 292 : link ? 222 : 246;
-            var panel = ModalRect(w,h);
+            panel = ModalRect(w,h);
             string heading = join ? T("Войти по коду","Join by Code") : edit ? T("Сервер игры", "Game server") :
                 link ? T("Ссылка на комнату","Room Link") : T("Покинуть комнату?", "Leave the room?");
             if (!DialogFrame(panel,heading)) return;
@@ -326,6 +325,7 @@ namespace SpellBrawl
         bool RoomToggle(Rect r, bool value, string label, bool enabled)
         {
             float y = r.y;
+            if (ShowTouchHud) { r.y-=7; r.height+=14; }
             if (enabled && GUI.enabled && r.Contains(ui.Pointer)) y += GameInput.Holding ? 2 : -2;
             ui.Bevel(new Rect(r.x,y,40,22),2,Hex(value ? "#bc91ed" : "#9187be"));
             ui.Fill(new Rect(r.x+2,y+2,36,18),Hex(value ? "#8650c5" : "#160f31"));
@@ -333,7 +333,7 @@ namespace SpellBrawl
             ui.Fill(new Rect(x,y+3,16,16),Hex(value ? "#ffda61" : "#e8ddff"));
             ui.Fill(new Rect(x,y+3,16,2),Hex(value ? "#fff3ae" : "#ffffff"));
             ui.Fill(new Rect(x,y+16,16,3),Hex(value ? "#dd7323" : "#baa6de"));
-            ui.Plain(new Rect(r.x+53,y-1,r.width-53,22),label,16,Cream,TextAnchor.MiddleLeft);
+            ui.Plain(new Rect(r.x+53,y-1,r.width-53,22),label,ShowTouchHud ? 18 : 16,Cream,TextAnchor.MiddleLeft);
             if (!enabled || !ui.Hit(r)) return false;
             audioFx.Play("click");
             return true;
@@ -408,16 +408,22 @@ namespace SpellBrawl
             if (!player.online) ui.Stamp(new Rect(right+10,r.center.y-9,18,18),Icon.WifiOff,yellow);
         }
 
-        void Lobby()
+        internal static Rect LobbyPanel(float width, float height, bool teamMode, bool canDirect)
+        {
+            float h = 617+(teamMode ? 34 : 0)-(canDirect ? 0 : 60);
+            float top = Mathf.Min(height-h-6,Mathf.Max(75,(height-h)*.5f+21.6f));
+            return new Rect((width-690)*.5f,top,690,h);
+        }
+
+        Rect Lobby()
         {
             bool host = online.IsHost, editable = !online.Busy && host;
             bool teamMode = Room.mode == "teams";
             float teamsHeight = teamMode ? 34 : 0;
-            float height = 617+teamsHeight-(online.CanDirect ? 0 : 60);
-            float top = Mathf.Min(H-height-6,Mathf.Max(75,(H-height)*.5f+21.6f));
-            float left = W*.5f-315;
+            var panel = LobbyPanel(W,H,teamMode,online.CanDirect);
+            float top = panel.y, left = panel.x+30;
             ui.Fill(new Rect(0,0,W,H),Hex("#10092998"));
-            ui.Panel(new Rect(left-30,top,690,height));
+            ui.Panel(panel);
             string title = T("Комната","Room");
             ui.Heading(new Rect(left,top+35,170,32),title,26);
             string count = Room.players.Length+" / 10";
@@ -462,6 +468,7 @@ namespace SpellBrawl
                     ui.Label(new Rect(codeX,codeBox.y,size,27),digit,20,warm,TextAnchor.MiddleLeft);
                 }
             }
+            if (ShowTouchHud) codeBox.yMin-=25;
             if (ui.Hit(codeBox)) { audioFx.Play("click"); CopyInvitation(false); }
 
             for (int col = 0; col < 2; ++col)
@@ -481,6 +488,7 @@ namespace SpellBrawl
                     Color color = Hex(col==0 ? "#7edfff" : "#ff8498");
                     ui.Label(new Rect(x,top+152,154,22),col==0 ? T("Синие","Blue") : T("Красные","Red"),17,color,TextAnchor.MiddleLeft);
                     var cell = new Rect(x+154,top+148,154,30);
+                    if (ShowTouchHud) { cell.y-=6; cell.height+=12; }
                     var text = cell;
                     if (!mine) text.width-=19;
                     ui.Plain(text,mine ? T("Вы здесь","Your team") : T("Перейти","Switch"),15,
@@ -514,7 +522,7 @@ namespace SpellBrawl
                 ui.Plain(new Rect(left+56,options+63,574,19),T("Быстрый обмен командами. Играйте с теми, кому доверяете.",
                     "Send inputs faster. Only play with people you trust."),15,Hex("#d9cef3"),TextAnchor.MiddleLeft);
             }
-            float bottom = top+height-81;
+            float bottom = panel.yMax-81;
             if (ui.Button(new Rect(left,bottom,123,49),T("Выйти","Leave"),16,sound:"back",icon:Icon.LogOut)) ExitRoom();
             if (host)
             {
@@ -523,6 +531,7 @@ namespace SpellBrawl
             }
             else ui.Plain(new Rect(left+140,bottom,490,49),T("Ждём старта от хоста…","Waiting for the host to start…"),
                 16,Hex("#d3c7ef"),TextAnchor.MiddleRight);
+            return panel;
         }
     }
 }

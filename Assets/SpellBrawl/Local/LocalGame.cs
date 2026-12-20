@@ -28,7 +28,7 @@ namespace SpellBrawl
         PlayerState Actor => frame.players[watch];
         int skin, outfit, watch, serial, count;
         string playerName;
-        bool teams, english, overlay, look, locked, defaultName, preferencesDirty;
+        bool english, overlay, look, locked, defaultName, preferencesDirty;
         float yaw, pitch, zoom, turn, shake, clock;
         Vector3 aim;
         readonly List<(Point subject, Vector3 from, Vector3 to)> tweens = new List<(Point, Vector3, Vector3)>();
@@ -64,7 +64,6 @@ namespace SpellBrawl
             skin = Clamp(PlayerPrefs.GetInt(Pref+"skin"), 0, 5);
             outfit = Clamp(PlayerPrefs.GetInt(Pref+"outfit"), 0, 63);
             english = PlayerPrefs.GetString(Pref+"language") == "en";
-            teams = PlayerPrefs.GetString(Pref+"mode") == "teams";
             playerName = PlayerPrefs.GetString(Pref+"name");
             defaultName = string.IsNullOrWhiteSpace(playerName);
             if (defaultName) playerName = T("Магистр Бум", "Master Boom");
@@ -160,7 +159,7 @@ namespace SpellBrawl
             }
             Home();
             Store();
-            session = new SoloSession(playerName.Trim(), skin, outfit, teams ? "teams" : "ffa");
+            session = new SoloSession(playerName.Trim(), skin, outfit, "ffa");
             audioFx.Play("join");
             session.RoomChanged += ReportRoom;
             session.Frame += Receive;
@@ -169,7 +168,7 @@ namespace SpellBrawl
 
         void MouseMode(bool request = false)
         {
-            bool capture = request && look && !overlay && scores == null && !leaving && !GameInput.Touching;
+            bool capture = request && look && !overlay && scores == null && !leaving && !ShowTouchHud && !GameInput.Touching;
             if (!capture) hadLock = false;
             Cursor.lockState = capture ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !capture;
@@ -188,6 +187,11 @@ namespace SpellBrawl
             if (!focused && frame != null && !overlay && scores == null) ToggleMenu();
         }
 
+        void OnApplicationPause(bool paused)
+        {
+            if (paused) OnApplicationFocus(false);
+        }
+
         void UpdateMenuModel(float t, float dt)
         {
             turn *= Exp(-dt*9);
@@ -197,6 +201,7 @@ namespace SpellBrawl
         void Update()
         {
             float dt = Min(.12f, Time.unscaledDeltaTime), t = Time.unscaledTime;
+            UpdateInputMode();
             online?.Update(Now);
             display?.SetVisible(Room == null || Room.phase == "connecting");
             ReportSample();
@@ -505,7 +510,7 @@ namespace SpellBrawl
             check?.Dispose();
             ui.Dispose();
             ui = null;
-            if (radar) Destroy(radar);
+            if (stickTrack) Destroy(stickTrack);
             Destroy(title);
         }
     }

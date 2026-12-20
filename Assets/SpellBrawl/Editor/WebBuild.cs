@@ -38,20 +38,29 @@ namespace SpellBrawl.Editor
             // Inline the sprite so its reduced-motion query follows the page.
             // Keep it behind the canvas and retire its animations when Unity starts.
             string summon=File.ReadAllText("Assets/SpellBrawl/Editor/Summon.svg.bytes");
-            const string fit="<style>body{height:100vh;overflow:hidden;"+
+            const string fit="<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">"+
+                "<style>html,body{overflow:hidden;overscroll-behavior:none}"+
+                "html{box-sizing:border-box;height:100vh;height:100dvh;"+
+                "padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}"+
+                "body{position:relative;height:100%;"+
                 "background:radial-gradient(ellipse at 50% 46%,#502f77 0,#29194b 38%,#17102e 80%)}"+
                 "#summon{position:absolute;pointer-events:none;left:50%;transform:translate(-50%,-50%);"+
                 "--art:min(78vw,54vh,396px);--caption:clamp(14px,2.25vh,18px);width:var(--art);"+
                 "top:calc(50% - .025 * var(--art) - 11px - 1.275 * var(--caption))}"+
-                "canvas{position:relative;display:block;width:100vw!important;height:100vh!important;"+
-                "background:transparent!important;touch-action:none;outline:0}</style>";
+                "canvas{position:relative;display:block;width:100%!important;height:100%!important;"+
+                "background:transparent!important;touch-action:none;outline:0;"+
+                "-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}</style>";
             const string canvas = "<canvas ";
             const string config = "arguments: [],";
             const string ready = ".then((unityInstance) => {";
-            if (!html.Contains(canvas) || !html.Contains(config) || !html.Contains(ready))
+            // The Minimal template injects a second viewport tag and fixes the
+            // canvas to the window on phones, bypassing the safe-area padding.
+            int mobile=html.IndexOf("if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent))",System.StringComparison.Ordinal);
+            int launch=html.IndexOf("createUnityInstance(",System.StringComparison.Ordinal);
+            if (mobile<0 || launch<=mobile || !html.Contains(canvas) || !html.Contains(config) || !html.Contains(ready))
                 throw new BuildFailedException("Unexpected Unity Web template.");
-            // WebResolution.jslib owns the render target size. CSS still fills the viewport.
-            html=html.Replace("</head>",fit+"</head>").Replace("Unity Web Player | ","")
+            html=html.Remove(mobile,launch-mobile)
+                .Replace("</head>",fit+"</head>").Replace("Unity Web Player | ","")
                 .Replace(canvas,summon+"\n    "+canvas)
                 .Replace(config,config+"\n        matchWebGLToCanvasSize: false,")
                 .Replace(ready,ready+"\n        document.getElementById('summon').remove();");

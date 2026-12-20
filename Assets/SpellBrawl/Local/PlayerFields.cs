@@ -14,6 +14,7 @@ namespace SpellBrawl
         readonly Queue<(bool down,Vector2 point)> edges = new Queue<(bool,Vector2)>();
         Vector2 downAt, upAt;
         bool pressedHere, pressedNow, click, handled;
+        internal bool PointerBusy => pressedHere || edges.Count!=0;
         string focus;
         bool selectAll;
         int caret;
@@ -35,8 +36,6 @@ namespace SpellBrawl
             if(context.control.device is UnityEngine.InputSystem.Pointer device)
                 edges.Enqueue((context.ReadValueAsButton(),device.position.ReadValue()));
         }
-
-        Vector2 ScreenToUi(Vector2 point) => new Vector2(point.x,Screen.height-point.y)/Scale;
 
         void ReadPointer()
         {
@@ -169,9 +168,11 @@ namespace SpellBrawl
                 return text;
             }
             Panel(r,editing?Gold:Hex("#9270ab"),Hex("#201534"));
-            float inset=isName ? 50 : 12;
-            Rect line=new Rect(r.x+inset, r.y+5,r.width-2*inset,r.height-10);
-            const int size=17;
+            // The tall name field places its random-name button outside the text box.
+            bool largeName=isName && r.height>=70;
+            float leftInset=isName ? 50 : 12, rightInset=largeName ? 12 : leftInset;
+            Rect line=new Rect(r.x+leftInset, r.y+5,r.width-leftInset-rightInset,r.height-10);
+            int size=largeName ? 22 : 17;
             float offset=editing ? TextWidth(text.Substring(0,Mathf.Clamp(caret,0,text.Length)),size,false) : 0;
             float shift=Mathf.Max(0,offset-line.width+3);
             GUI.BeginGroup(line);

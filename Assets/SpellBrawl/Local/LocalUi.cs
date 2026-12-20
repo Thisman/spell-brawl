@@ -21,11 +21,28 @@ namespace SpellBrawl
 
         public float Width { get; private set; }
         public float Height { get; private set; }
+        internal bool TouchMode { get; set; } = Mobile;
         // Fit the same logical layout to every render target, including native
         // resolution. Drawing and pointer input both use this transform.
-        public float Scale => DisplayScale(Screen.width,Screen.height);
+        // The Web player already insets its canvas with CSS. Native phones
+        // report their usable area in bottom-left screen coordinates.
+        internal static Rect ScreenArea
+        {
+            get
+            {
+#if (UNITY_IOS || UNITY_ANDROID) && !UNITY_EDITOR
+                return Screen.safeArea;
+#else
+                return new Rect(0,0,Screen.width,Screen.height);
+#endif
+            }
+        }
+        public float Scale => DisplayScale(ScreenArea.width,ScreenArea.height);
         internal static float DisplayScale(float width,float height) =>
             Mathf.Min(width/980f,height/720f);
+        internal static Vector2 ScreenToUi(Vector2 point,Rect area,float scale) =>
+            new Vector2(point.x-area.x,area.yMax-point.y)/scale;
+        internal Vector2 ScreenToUi(Vector2 point) => ScreenToUi(point,ScreenArea,Scale);
 
         internal LocalAudio Audio { get; }
         public GameSettings Settings { get; } = new GameSettings();
@@ -64,15 +81,17 @@ namespace SpellBrawl
             tooltipAbove = null;
             ReadPointer();
             previous = GUI.matrix;
-            float scale = Scale;
-            Width = Screen.width / scale;
-            Height = Screen.height / scale;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
+            Rect area = ScreenArea;
+            float scale = DisplayScale(area.width,area.height);
+            Width = area.width / scale;
+            Height = area.height / scale;
+            GUI.matrix = Matrix4x4.TRS(new Vector3(area.x,Screen.height-area.yMax),Quaternion.identity,
+                new Vector3(scale,scale,1));
         }
 
         public void End()
         {
-            if (tooltip != null && Event.current.type == EventType.Repaint)
+            if (tooltip != null && !TouchMode && Event.current.type == EventType.Repaint)
             {
                 var mouse=Pointer;
                 type.font=heavy;
