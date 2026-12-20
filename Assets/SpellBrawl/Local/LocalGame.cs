@@ -68,6 +68,9 @@ namespace SpellBrawl
             defaultName = string.IsNullOrWhiteSpace(playerName);
             if (defaultName) playerName = T("Магистр Бум", "Master Boom");
             Home();
+#if UNITY_WEBGL && !UNITY_EDITOR
+            metrica = RelayPlay.Enabled && SpellBrawl_StartMetrica(Application.version)!=0;
+#endif
             if (GameEntry.Testing) Debug.Log("SB_TEST ready");
             invitation = RoomClient.InviteCode(Application.absoluteURL);
             if (RoomClient.CanResume)

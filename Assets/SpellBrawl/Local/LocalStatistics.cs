@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -20,9 +21,44 @@ namespace SpellBrawl
             public string role;
         }
 
-        static void SendMetric(object value)
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern int SpellBrawl_StartMetrica(string version);
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern void SpellBrawl_MetricaEvent(string goal,string json);
+
+        bool metrica;
+        static void SendMetrica(string goal,JObject data) =>
+            SpellBrawl_MetricaEvent(goal ?? "",data?.ToString(Newtonsoft.Json.Formatting.None) ?? "");
+#endif
+
+        void SendMetric(object value)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
+            if (metrica)
+            {
+                switch (value)
+                {
+                    case Goal {goal:"sb_room"} room:
+                        SendMetrica("sb_room",new JObject { ["Комната"]=new JObject {
+                            ["Роль"]=room.role=="host" ? "Хост" : "Гость"
+                        }});
+                        break;
+                    case Goal {goal:"sb_reconnect"}:
+                        SendMetrica(null,new JObject { ["Соединение"]=new JObject { ["Переподключение"]="Да" } });
+                        break;
+                    case Goal {goal:"sb_pvp"}:
+                        SendMetrica("sb_pvp",null);
+                        break;
+                    case DraftChoice pick:
+                        MetricaReport.Pick(pick,SendMetrica);
+                        break;
+                    case RoundReport report:
+                        MetricaReport.Round(report,roundStarted,Application.version,SendMetrica);
+                        break;
+                }
+                return;
+            }
             if (RelayPlay.Enabled || !Uri.TryCreate(Application.absoluteURL, UriKind.Absolute, out var address)) return;
             var url = new Uri(address,"/metrics");
             var request = new UnityWebRequest(url,"POST") {
