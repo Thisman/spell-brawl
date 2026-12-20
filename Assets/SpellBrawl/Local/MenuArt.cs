@@ -55,8 +55,24 @@ namespace SpellBrawl
             return width > height ? Viewport.Play : Viewport.Rotate;
         }
 
-        public static Viewport Mode => Application.platform == RuntimePlatform.WebGLPlayer ?
-            ScreenMode(Screen.width,Screen.height) : Viewport.Play;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern void SpellBrawl_GetViewport(out int width,out int height);
+#endif
+
+        public static Viewport Mode
+        {
+            get
+            {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                // Changing the framebuffer must not trigger the small-window notice.
+                SpellBrawl_GetViewport(out int width,out int height);
+                return ScreenMode(width,height);
+#else
+                return Viewport.Play;
+#endif
+            }
+        }
 
         public bool ScreenNotice(bool english)
         {

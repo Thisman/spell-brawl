@@ -104,7 +104,7 @@ namespace SpellBrawl.PlayTests
             get
             {
                 var middle = new Vector2(Screen.width,Screen.height)/ui.Scale*.5f;
-                float height = Mathf.Min(middle.y*2-60,Mathf.Clamp(Screen.height-64,440,520));
+                float height = Mathf.Min(middle.y*2-60,520);
                 return new Rect(middle.x-240,middle.y-height*.5f+149,480,height-248);
             }
         }
@@ -206,10 +206,13 @@ namespace SpellBrawl.PlayTests
             yield return Press(Key.Escape);
             yield return Tap(SettingsWindow.position+new Vector2(240,-43));
             Assert.AreEqual(720,ui.Settings.ResolutionHeight);
-            yield return Tap(SettingsWindow.center+Vector2.right*216);
+            var original = SettingsWindow;
+            yield return Tap(original.center+Vector2.right*216);
             Assert.AreEqual(900,new GameSettings().ResolutionHeight);
-            yield return Tap(SettingsWindow.center+Vector2.left*216);
+            Assert.AreEqual(original,SettingsWindow);
+            yield return Tap(original.center+Vector2.left*216);
             Assert.AreEqual(720,new GameSettings().ResolutionHeight);
+            Assert.AreEqual(original,SettingsWindow);
             Assert.IsTrue(ui.SettingsVisible);
             yield return Press(Key.Escape);
         }

@@ -16,20 +16,35 @@ namespace SpellBrawl.Tests
         public void SupportedScreens(int width, int height, Viewport expected)
             => Assert.AreEqual(expected,ScreenMode(width,height));
 
-        [TestCase(1280,720,720,1f)]
-        [TestCase(2560,1440,720,2f)]
-        [TestCase(1920,1080,900,1.2f)]
-        [TestCase(1920,1080,0,1f)]
-        [TestCase(1280,720,1440,.5f)]
-        public void ResolutionScalesEverySlotAroundTheSameAnchor(int w,int h,int target,float factor)
+        [TestCase(1280,720)]
+        [TestCase(1600,900)]
+        [TestCase(1920,1080)]
+        [TestCase(2560,1440)]
+        [TestCase(3840,2160)]
+        public void ResolutionKeepsTheSameLayoutAndHitTargets(int w,int h)
         {
-            float scale = DisplayScale(w,h,target);
-            Assert.AreEqual(factor,scale,.0001f);
+            float scale = DisplayScale(w,h);
+            Assert.AreEqual(1280,w/scale,.001f);
+            Assert.AreEqual(720,h/scale,.001f);
+            var panel = SettingsPanelRect(w/scale,h/scale);
+            Assert.AreEqual(540f/1280,panel.width*scale/w,.0001f);
+            Assert.AreEqual(520f/720,panel.height*scale/h,.0001f);
             for (int i=0;i<5;i++)
             {
-                var screen = new Vector2(w*.5f+(i-2)*78*factor,h-70*factor);
+                var screen = new Vector2(w*(.5f+(i-2)*78f/1280),h*650f/720);
                 Assert.AreEqual(i,LocalGame.ControlAt(screen/scale,w/scale,h/scale,false));
             }
+        }
+
+        [TestCase(960,720)]
+        [TestCase(1280,800)]
+        [TestCase(1680,720)]
+        public void ScaleTracksPixelDensityAtOtherAspectRatios(int w,int h)
+        {
+            float scale = DisplayScale(w,h);
+            Assert.AreEqual(2*scale,DisplayScale(2*w,2*h),.0001f);
+            Assert.GreaterOrEqual(w/scale,980f-.001f);
+            Assert.GreaterOrEqual(h/scale,720f-.001f);
         }
 
         [Test]
@@ -59,7 +74,7 @@ namespace SpellBrawl.Tests
         [TestCase(768,600,258,542,0)]
         public void SpellHotspotsFollowTheVisibleCombatBar(float width,float height,float x,float y,int slot)
         {
-            float scale = DisplayScale(width,height,720);
+            float scale = DisplayScale(width,height);
             Assert.AreEqual(slot,LocalGame.ControlAt(new Vector2(x,y)/scale,width/scale,height/scale,false));
         }
 

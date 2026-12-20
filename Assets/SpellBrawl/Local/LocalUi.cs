@@ -21,15 +21,11 @@ namespace SpellBrawl
 
         public float Width { get; private set; }
         public float Height { get; private set; }
-        // One coordinate system for all menus, combat, and pointer input. The
-        // Editor keeps its Game view size and previews the selected resolution.
-        public float Scale => DisplayScale(Screen.width,Screen.height,Settings.ResolutionHeight);
-        internal static float DisplayScale(float width,float height,int resolutionHeight)
-        {
-            float target = resolutionHeight==0 ? height : resolutionHeight;
-            float fit = Mathf.Min(width/980f,height/720f);
-            return Mathf.Min(fit,height/Mathf.Max(1,target));
-        }
+        // Fit the same logical layout to every render target, including native
+        // resolution. Drawing and pointer input both use this transform.
+        public float Scale => DisplayScale(Screen.width,Screen.height);
+        internal static float DisplayScale(float width,float height) =>
+            Mathf.Min(width/980f,height/720f);
 
         internal LocalAudio Audio { get; }
         public GameSettings Settings { get; } = new GameSettings();

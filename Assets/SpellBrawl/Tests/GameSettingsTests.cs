@@ -162,8 +162,8 @@ namespace SpellBrawl.Tests
             Assert.AreEqual(100,motion.Step(82,100,0,99,true,1f/60));
             Assert.AreEqual(0,motion.Step(100,100,0,-200,true,1f/60));
             Assert.AreEqual(0,motion.Step(0,100,0,0,false,1f/60));
-            var compact = LocalUi.SettingsPanelRect(980,720,480);
-            var desktop = LocalUi.SettingsPanelRect(1280,720,720);
+            var compact = LocalUi.SettingsPanelRect(980,540);
+            var desktop = LocalUi.SettingsPanelRect(1280,720);
             Assert.Less(compact.height,desktop.height);
             Assert.AreEqual(new Vector2(640,360),desktop.center);
         }

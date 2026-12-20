@@ -496,9 +496,14 @@ namespace SpellBrawl.Editor
             string graphics = await host.Region(400,285,480,200);
             await host.Screenshot("settings-graphics");
             await host.Click(856,385,700);
-            Check(graphics!=await host.Region(400,285,480,200),"Resolution did not change");
-            // At 900p the entire UI uses the same 720/900 scale.
-            await host.Click(467,380,700);
+            string at900 = await host.Region(400,285,480,200);
+            Check(graphics!=at900,"Resolution did not change");
+            // Both arrows must stay at the same viewport coordinates at 900p and 1080p.
+            await host.Click(856,385,700);
+            Check(at900!=await host.Region(400,285,480,200),"Resolution did not change to 1080p");
+            await host.Click(424,385,700);
+            Check(at900==await host.Region(400,285,480,200),"Resolution did not return to 900p");
+            await host.Click(424,385,700);
             Check(graphics==await host.Region(400,285,480,200),"Resolution did not return to 720p");
 
             await host.Click(804,206);

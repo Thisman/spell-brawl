@@ -1,4 +1,9 @@
 mergeInto(LibraryManager.library, {
+  SpellBrawl_GetViewport: function (width, height) {
+    HEAP32[width >> 2] = Module.canvas.clientWidth;
+    HEAP32[height >> 2] = Module.canvas.clientHeight;
+  },
+
   SpellBrawl_SetResolution: function (height) {
     // Keep Unity's CSS-to-input mapping. The framebuffer follows the current
     // aspect ratio even when itch.io switches the player to fullscreen.

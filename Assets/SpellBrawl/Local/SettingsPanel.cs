@@ -40,10 +40,9 @@ namespace SpellBrawl
             activeSlider = Slider.None;
         }
 
-        internal static Rect SettingsPanelRect(float width,float height,float screenHeight)
+        internal static Rect SettingsPanelRect(float width,float height)
         {
-            // Reserve enough room for all three volume tracks and the mute switch.
-            float h = Min(height-60,Clamp(screenHeight-64,440,520));
+            float h = Min(height-60,520);
             return new Rect((width-540)*.5f,(height-h)*.5f,540,h);
         }
 
@@ -51,7 +50,7 @@ namespace SpellBrawl
         {
             if (!SettingsVisible) return;
             string T(string ru,string en) => english ? en : ru;
-            var panel = SettingsPanelRect(Width,Height,Screen.height);
+            var panel = SettingsPanelRect(Width,Height);
             float x = panel.x+30, y = panel.y, width = panel.width-60;
             tooltip = null;
             Fill(new Rect(0,0,Width,Height),Hex("#0e0924c7"));
@@ -103,10 +102,10 @@ namespace SpellBrawl
             string value = size.x+" × "+size.y;
             if (Settings.ResolutionHeight==0) value = T("Как у экрана","Native")+" · "+value;
             Panel(display,Purple,Hex("#1b1333"));
-            Label(display,value,Settings.ResolutionHeight==0 ? 16 : 18,Gold);
+            Label(display,value,18,Gold);
             Paragraph(new Rect(window.x,center+43,window.width,48),
-                T("Чем ниже разрешение, тем крупнее весь интерфейс.",
-                  "Lower resolutions make the entire interface larger."),16,Pale,center:true);
+                T("Разрешение меняет чёткость картинки. Размер интерфейса сохраняется.",
+                  "Resolution changes image sharpness. The interface stays the same size."),16,Pale,center:true);
         }
 
         void DrawSliders(Rect window,bool english)
