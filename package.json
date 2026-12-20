@@ -1,0 +1,5 @@
+{
+  "name":"spell-brawl-mage-arena","version":"1.0.0","type":"module","private":true,
+  "scripts":{"build":"node scripts/build.mjs","test":"node --test","dev":"node scripts/preview.mjs"},
+  "devDependencies":{"esbuild":"0.28.2"}
+}
