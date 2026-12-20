@@ -5,45 +5,49 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#181137">
   <title>Spell Brawl · Арена магов</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%237740de' d='M1 22L8 16 15 0 21 3 19 5 24 16 31 22 17 26Z'/%3E%3Cpath fill='gold' d='M7 16h18v3H7z'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23210f32' d='M6 1h5v1h2v3h-2v2h1v3h2v1h2v3h-3v1H3v-1H0v-3h2v-1h1V7h1V4h1V2h1z'/%3E%3Cpath fill='%238653ce' d='M6 3h1V2h4v1h1v1H9v2h1v2h1v3h2v1h2v1H1v-1h2v-1h1V7h1V5h1z'/%3E%3Cpath fill='%23ffcb3d' d='M4 9h7v2H4zM7 4h1v1h1v1H8v1H7V6H6V5h1z'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/brawl-pixel.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="sky"></div><canvas id="world" aria-label="Трёхмерная арена магов"></canvas>
-  <div id="shade"></div>
-  <main id="menu">
-    <div class="stack">
-      <img class="logo" src="title.webp" alt="Spell Brawl" draggable="false">
-      <div class="username">
-        <label for="name" data-icon="user-round"></label>
-        <input id="name" class="ym-disable-keys" placeholder="Имя мага" aria-label="Имя мага" autocomplete="off" maxlength="16" spellcheck="false">
-        <button data-a="dice" data-icon="dices" title="Случайное имя"></button>
+  <canvas id="size-notice" hidden role="img"></canvas>
+  <div id="game" hidden>
+    <div id="sky"></div><canvas id="world" aria-label="Трёхмерная арена магов"></canvas>
+    <div id="shade"></div>
+    <main id="menu">
+      <div class="stack">
+        <img class="logo" src="title.webp" alt="Spell Brawl" draggable="false">
+        <div class="username">
+          <label for="name" data-icon="user-round"></label>
+          <input id="name" class="ym-disable-keys" placeholder="Имя мага" aria-label="Имя мага" autocomplete="off" maxlength="16" spellcheck="false">
+          <button data-a="dice" data-icon="dices" title="Случайное имя"></button>
+        </div>
+        <button class="btn gold" data-a="quick" title="Бой с 9 ботами"><i data-icon="play"></i>Быстрая игра</button>
+        <button class="btn" data-a="create"><i data-icon="plus"></i>Создать комнату</button>
+        <button class="btn" data-a="join"><i data-icon="log-in"></i>Войти по коду</button>
+        <div id="play-options"></div>
       </div>
-      <button class="btn gold" data-a="quick" title="Бой с 9 ботами"><i data-icon="play"></i>Быстрая игра</button>
-      <button class="btn" data-a="create"><i data-icon="plus"></i>Создать комнату</button>
-      <button class="btn" data-a="join"><i data-icon="log-in"></i>Войти по коду</button>
-      <div id="play-options"></div>
-    </div>
-    <div id="palette">
-      <button data-a="prev" title="Предыдущий облик" data-icon="chevron-left"></button>
-      <div id="swatches"></div>
-      <button data-a="next" title="Следующий облик" data-icon="chevron-right"></button>
-    </div>
-    <div class="foot"><span class="connection"><b></b><span id="status">Подключение</span></span><span id="ping"></span></div>
-    <div class="version">v0.5.1</div>
-  </main>
-  <div id="screen" hidden></div>
-  <div id="hud" hidden></div>
-  <nav id="nav">
-    <button class="square" title="Книга заклинаний" data-a="book" data-icon="book-open"></button>
-    <button class="square" title="Как играть" data-a="help" data-icon="gamepad-2"></button>
-    <button class="square" title="Звук" data-a="sound" data-icon="volume-2"></button>
-    <button class="square" title="Полный экран" data-a="full" data-icon="maximize"></button>
-    <button class="square" title="Меню" data-a="pause" data-icon="menu" hidden></button>
-  </nav>
-  <div id="modal" hidden></div>
-  <div id="toast" role="status" hidden></div>
-  <div id="reconnecting" hidden>Восстанавливаем соединение…</div>
-  <script type="module" src="main.js"></script>
+      <div id="palette">
+        <button data-a="prev" title="Предыдущий облик" data-icon="chevron-left"></button>
+        <div id="swatches"></div>
+        <button data-a="next" title="Следующий облик" data-icon="chevron-right"></button>
+      </div>
+      <div class="foot"><span class="connection"><b></b><span id="status">Подключение</span></span><span id="ping"></span></div>
+      <div class="version">v0.5.2</div>
+    </main>
+    <div id="screen" hidden></div>
+    <div id="hud" hidden></div>
+    <nav id="nav">
+      <button class="square" title="Книга заклинаний" data-a="book" data-icon="book-open"></button>
+      <button class="square" title="Как играть" data-a="help" data-icon="gamepad-2"></button>
+      <button class="square" title="Звук" data-a="sound" data-icon="volume-2"></button>
+      <button class="square" title="Полный экран" data-a="full" data-icon="maximize"></button>
+      <button class="square" title="Меню" data-a="pause" data-icon="menu" hidden></button>
+    </nav>
+    <div id="modal" hidden></div>
+    <div id="toast" role="status" hidden></div>
+    <div id="reconnecting" hidden>Восстанавливаем соединение…</div>
+  </div>
+  <script type="module" src="start.js"></script>
 </body>
 </html>

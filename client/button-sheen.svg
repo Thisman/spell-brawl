@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 20" preserveAspectRatio="none" shape-rendering="crispEdges">
+  <!-- A stepped light band, interrupted highlights and a few darker clusters at the foot. -->
+  <path fill="#fff" opacity=".14" d="M0 0H96V5H81V4H72V5H52V6H38V5H28V6H13V7H0Z"/>
+  <path fill="#fff" opacity=".18" d="M0 0H96V3H86V2H67V3H57V2H24V3H16V2H8V4H0Z"/>
+  <path fill="#fffce1" opacity=".44" d="M3 1H9V2H5V3H3ZM11 1H13V2H11ZM81 1H91V2H86V3H81Z"/>
+  <path fill="#6c1634" opacity=".1" d="M0 14H12V15H22V14H39V15H61V14H74V13H83V14H96V20H0Z"/>
+  <path fill="#59132d" opacity=".13" d="M0 16H6V17H28V16H36V17H56V18H75V17H89V16H96V20H0Z"/>
+</svg>

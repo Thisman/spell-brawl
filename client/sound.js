@@ -103,7 +103,7 @@ function button(when, key, level, rate, release = false) {
 }
 
 const last = new Map()
-const cooldown = { hover: 72, hurt: 160, hit: 75, zone: 1300, shoot: 68, death: 190, ult: 170 }
+const cooldown = { hurt: 160, hit: 75, zone: 1300, shoot: 68, death: 190, ult: 170 }
 
 export function play(name) {
   if (!ctx || !volume || document.hidden) return
@@ -113,9 +113,6 @@ export function play(name) {
   const t = ctx.currentTime
   const pitch = 0.95 + Math.random() * 0.1
   switch (name) {
-    case 'hover':
-      button(t, 'ps5-dull', 0.17, 1.23)
-      break
     case 'click':
       button(t, 'hi75-soft', 0.42, 0.91)
       button(t + 0.056, 'hi75-soft', 0.24, 1.05, true)

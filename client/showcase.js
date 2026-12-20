@@ -85,8 +85,8 @@ export class Showcase{
     this.yaw=-.28
   }
   resize(w,h){
-    const slim=w/h<.91, cam=this.camera, scale=slim?Math.min(h*.51,w*.88):Math.min(h*.91,w*.739)
-    const x=slim?.5:.704,y=slim?.265:.49
+    const cam=this.camera, scale=Math.min(h*.91,w*.739)
+    const x=.704,y=.49
     cam.setViewOffset(scale,scale,scale*.5-w*x,scale*.5-h*y,w,h)
     cam.updateProjectionMatrix()
   }

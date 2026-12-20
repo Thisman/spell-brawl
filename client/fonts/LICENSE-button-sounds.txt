@@ -1,6 +1,6 @@
 # Звуки игры
 
-Щелчки при наведении, нажатии и выборе карт записал Джош Комо (Josh Comeau). Файлы `hi75-soft.mp3`, `ps5-dull.mp3` и `sd-resonant.mp3` взяты из [Button Sounds](https://buttons.joshwcomeau.com/), [пакет версии 1.0.2](https://www.npmjs.com/package/button-sounds/v/1.0.2). Игра использует локальные копии и чередует несколько вариантов каждой записи.
+Щелчки при нажатии и выборе карт записал Джош Комо (Josh Comeau). Файлы `hi75-soft.mp3`, `ps5-dull.mp3` и `sd-resonant.mp3` взяты из [Button Sounds](https://buttons.joshwcomeau.com/), [пакет версии 1.0.2](https://www.npmjs.com/package/button-sounds/v/1.0.2). Игра использует локальные копии и чередует несколько вариантов каждой записи.
 
 Боевые эффекты, сигналы лобби и мелодии победы и поражения игра синтезирует через Web Audio API. Все звуки управляются одной настройкой громкости.
 

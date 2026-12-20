@@ -22,7 +22,7 @@ function pref(key,value){
     else store.setItem('spellbrawl.'+key,value)
   }catch{}
 }
-const menu=$('#menu'),screen=$('#screen'),modal=$('#modal'),hud=$('#hud'),canvas=$('#world'),nameBox=$('#name')
+const game=$('#game'),menu=$('#menu'),screen=$('#screen'),modal=$('#modal'),hud=$('#hud'),canvas=$('#world'),nameBox=$('#name')
 const nav=a=>$('#nav [data-a="'+a+'"]')
 let skin=clamp(parseInt(pref('skin'))||0,0,5),mute=pref('mute')==='1'
 let room=null,id=null,battle=null,lastState=null,solo=null,socket=null,again=false,waitUntil=0,mode=''
@@ -32,8 +32,10 @@ let renderer
 const config={alpha:true,antialias:true,powerPreference:'high-performance'}
 const context=canvas.getContext('webgl2',config)
 renderer=context?new T.WebGLRenderer({canvas,context,...config}):new Raster(canvas)
+let spin
 let quality=1,previous=0,sample=0,sampleCount=0,speed=0
 function resize(keepAim=false){
+  if(game.hidden){battle?.clear();spin=null;return}
   const target=battle?Math.min(devicePixelRatio,1.45):Math.min(devicePixelRatio,1.65)
   const ratio=quality*Math.min(target,Math.sqrt(2950000/(innerWidth*innerHeight)))
   renderer.setPixelRatio(ratio)
@@ -48,7 +50,7 @@ function frame(ms){
   requestAnimationFrame(frame)
   const dt=clamp((ms-previous)/1000,0,.12)
   previous=ms
-  if(!active)return
+  if(!active||game.hidden)return
   if(!battle){
     if(!menu.hidden&&modal.hidden)show.render(renderer,ms/1000,dt)
     return
@@ -85,7 +87,6 @@ function options(){
   $('#play-options').innerHTML=`<button data-a="options" title="Выбрать режим игры" aria-label="Режим игры. ${label}">${icon('settings',17)} ${label}</button>`
 }
 options()
-let spin
 canvas.addEventListener('pointerdown',e=>{
   if(menu.hidden)return
   spin=e.clientX
@@ -115,10 +116,6 @@ function volume(){
 }
 volume()
 for(const event of ['pointerdown','keydown'])window.addEventListener(event,unlock,{capture:true})
-document.addEventListener('pointerover',e=>{
-  const b=e.target.closest('button:not(:disabled)')
-  if(!battle&&b&&!b.contains(e.relatedTarget)&&e.pointerType!=='touch')play('hover')
-})
 document.addEventListener('fullscreenchange',()=>nav('full').innerHTML=icon(document.fullscreenElement?'minimize':'maximize'))
 nav('full').hidden=!document.fullscreenEnabled
 let toastTimer
@@ -369,7 +366,7 @@ document.addEventListener('click',e=>{
   if(el&&!el.disabled)handle(el.dataset.a,el.dataset.id,el)
 })
 window.addEventListener('keydown',e=>{
-  if(e.repeat)return
+  if(game.hidden||e.repeat)return
   if(e.code==='Escape'){
     if(modalName)handle('close')
     else if(mode==='play'||mode==='countdown'||mode==='draft')handle('pause')

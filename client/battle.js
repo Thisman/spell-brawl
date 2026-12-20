@@ -15,6 +15,8 @@ const {sin,cos,hypot}=Math
 const slots=['Mouse0','KeyQ','KeyE','KeyF','KeyR']
 const teamColor=(p,me)=>p.team===1?'#52ceff':p.team===2?'#ff6485':p.id===me?'#ffee64':'#ff6c5a'
 const point=new T.Vector3()
+// Allow a break at a syllable boundary only in the narrow combat captions.
+const tileNames={veil:'Бес\u00adплотность',quake:'Земле\u00adтрясение'}
 const status={stun:'Оглушение',silence:'Немота',root:'Капкан',slow:'Замедление',rage:'Берсерк',reflect:'Отражение',phase:'Неуязвимость',ice:'Скользко!',haste:'Ускорение'}
 export class Battle{
   constructor(id,send,software,map='arena'){
@@ -55,7 +57,7 @@ export class Battle{
     $('#hud').innerHTML=`<div id="vignette"></div>
       <div id="names"></div><div id="damage"></div>
       <div class="topbar"><span id="alive"></span><span id="zone"></span><span id="frags"></span></div>
-      <canvas id="radar" width="300" height="300"></canvas><div id="net"></div>
+      <canvas id="radar" width="80" height="80"></canvas><div id="net"></div>
       <div id="feed"></div><div id="count"></div>
       <div id="target"></div><div id="contact"></div><div id="alert"></div><div id="watch"></div>
       <div class="bottom"><div class="health"><b id="hp"></b><span id="hptext"></span></div>
@@ -108,7 +110,7 @@ export class Battle{
   bind(){
     const controller=this.controller=new AbortController()
     const on=(n,fn)=>window.addEventListener(n,fn,{signal:controller.signal})
-    const camera=()=>$('#modal').hidden&&!$('#hud').hidden&&!!this.state
+    const camera=()=>!$('#game').hidden&&$('#modal').hidden&&!$('#hud').hidden&&!!this.state
     on('blur',()=>this.clear())
     document.addEventListener('pointerlockchange',()=>{
       if(document.pointerLockElement===this.world){
@@ -228,15 +230,15 @@ export class Battle{
     return {ax,az,d,lock}
   }
   input(cast=-1,jump=false){
-    if(!this.enabled||!this.actor||!this.me?.alive||!$('#modal').hidden)return
+    if(!this.enabled||!this.actor||!this.me?.alive||$('#game').hidden||!$('#modal').hidden)return
     const key=k=>Number(this.keys.has('Key'+k)), right=key('D')-key('A')+this.moveX,forward=key('W')-key('S')-this.moveY
     const x=right*cos(this.yaw)+forward*sin(this.yaw),z=right*sin(this.yaw)-forward*cos(this.yaw)
     const {ax,az,d}=this.aimPoint()
     this.send({t:'input',x,z,ax,az,d,jump,cast:cast<0&&this.keys.has('Mouse0')?0:cast})
   }
   setupHud(p){
-    $('#bar').innerHTML=['bolt',...p.picks.slice(0,4)].map((s,i)=>`<button class="tile skill" data-control="${i}" style="--c:${book[s].color}" title="${book[s].name} — ${book[s].desc}">${illustration(book[s])}<strong></strong><kbd>${keys[i]}</kbd><small>${book[s].name}</small></button>`).join('')
-    $('#bag').innerHTML=p.picks.slice(4).map(s=>`<div class="tile passive" style="--c:${book[s].color}" title="${book[s].name} — ${book[s].desc}">${illustration(book[s])}<small>${book[s].name}</small></div>`).join('')
+    $('#bar').innerHTML=['bolt',...p.picks.slice(0,4)].map((s,i)=>`<button class="tile skill" data-control="${i}" style="--c:${book[s].color}" title="${book[s].name} — ${book[s].desc}">${illustration(book[s])}<strong></strong><kbd>${keys[i]}</kbd><small>${tileNames[s]||book[s].name}</small></button>`).join('')
+    $('#bag').innerHTML=p.picks.slice(4).map(s=>`<div class="tile passive" style="--c:${book[s].color}" title="${book[s].name} — ${book[s].desc}">${illustration(book[s])}<small>${tileNames[s]||book[s].name}</small></div>`).join('')
     this.bars=[...$$('.skill')].map(b=>b.querySelector('strong'))
     this.hudPlayer=p.id
   }
@@ -355,7 +357,10 @@ export class Battle{
     }
   }
   drawMap(){
-    const g=$('#radar').getContext('2d')
+    const radar=$('#radar')
+    const g=radar.getContext('2d')
+    // Keep projection and edge clamping in the original 300-unit coordinate system.
+    g.setTransform(radar.width/300,0,0,radar.height/300,0,0)
     const s=5.34
     g.clearRect(0,0,300,300)
     g.save();g.translate(150,150);g.rotate(-this.yaw)
