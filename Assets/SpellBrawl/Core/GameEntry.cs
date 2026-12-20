@@ -1,11 +1,8 @@
 using System;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace SpellBrawl
 {
-    // All platforms run the same game. Consume the incoming scene link once
-    // so that returning to Main from a gallery cannot open it again.
     [RequireComponent(typeof(Camera))]
 #if UNITY_6000_7_OR_NEWER
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -30,13 +27,6 @@ namespace SpellBrawl
             return null;
         }
 
-        public static string SceneFor(string address) => Parameter(address, "scene") switch
-        {
-            "spells" => "Spells",
-            "models" => "Customization",
-            _ => "Main"
-        };
-
         void Awake()
         {
             Application.runInBackground = true;
@@ -48,12 +38,6 @@ namespace SpellBrawl
                 string language = Parameter(url, "lang");
                 if (!PlayerPrefs.HasKey("spellbrawl.language") && (language == "en" || language == "ru"))
                     PlayerPrefs.SetString("spellbrawl.language", language);
-                string scene = SceneFor(url);
-                if (scene != "Main")
-                {
-                    SceneManager.LoadScene(scene);
-                    return;
-                }
             }
             gameObject.AddComponent<LocalGame>();
         }

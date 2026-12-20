@@ -74,12 +74,7 @@ namespace SpellBrawl.PlayTests
 
         protected IEnumerator Open(string name)
         {
-            string path = "Assets/SpellBrawl/Scenes/"+name+".unity";
-            if (SceneUtility.GetBuildIndexByScenePath(path)<0)
-                yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
-                    path,new LoadSceneParameters(LoadSceneMode.Additive));
-            else
-                yield return SceneManager.LoadSceneAsync(name,LoadSceneMode.Additive);
+            yield return TestScenes.Load(name,LoadSceneMode.Additive);
             scene = SceneManager.GetSceneAt(SceneManager.sceneCount-1);
             Assert.AreEqual(name,scene.name);
             SceneManager.SetActiveScene(scene);

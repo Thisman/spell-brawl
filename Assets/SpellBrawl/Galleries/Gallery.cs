@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
@@ -25,25 +26,18 @@ namespace SpellBrawl
                 outfit = Mathf.Clamp(PlayerPrefs.GetInt("spellbrawl.outfit"), 0, 63);
                 english = PlayerPrefs.GetString("spellbrawl.language") == "en";
             }
-#if UNITY_EDITOR
             UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += Release;
             GameInput.Enable();
-#endif
             ui = new LocalUi(gameObject);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             CreateView();
-            if(GameEntry.Testing)Debug.Log("SB_TEST gallery");
         }
 
-        protected void Go(string scene) => SceneManager.LoadScene(scene);
-
-        protected void Home() => Go("Main");
+        protected void Home() => SceneManager.LoadScene("Main");
         protected void OnDestroy()
         {
-#if UNITY_EDITOR
             UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= Release;
-#endif
             Release();
         }
 
@@ -112,3 +106,4 @@ namespace SpellBrawl
         }
     }
 }
+#endif

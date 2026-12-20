@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -192,11 +193,22 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
-        public void MainAndBothGalleriesAreInBuild()
+        public void MainIsTheOnlyEnabledPlayerScene()
         {
-            int i=0;
-            foreach (var scene in new[] {"Main", "Spells", "Customization"})
-                Assert.AreEqual(i++, SceneUtility.GetBuildIndexByScenePath("Assets/SpellBrawl/Scenes/" + scene + ".unity"));
+            const string main = "Assets/SpellBrawl/Scenes/Main.unity";
+            CollectionAssert.AreEqual(new[] { main },
+                EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path));
+            Assert.AreEqual(0, SceneUtility.GetBuildIndexByScenePath(main));
+        }
+
+        [TestCase("Spells")]
+        [TestCase("Customization")]
+        [TestCase("Effects")]
+        public void InspectionSceneExistsOutsideThePlayerBuild(string name)
+        {
+            string path = "Assets/SpellBrawl/Scenes/" + name + ".unity";
+            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>(path), path);
+            Assert.AreEqual(-1, SceneUtility.GetBuildIndexByScenePath(path), path);
         }
     }
 }

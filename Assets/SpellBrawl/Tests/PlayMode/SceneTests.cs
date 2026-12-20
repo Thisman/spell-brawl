@@ -1,16 +1,29 @@
+#if UNITY_EDITOR
 using System.Collections;
 using NUnit.Framework;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace SpellBrawl.PlayTests
 {
+    internal static class TestScenes
+    {
+        public static AsyncOperation Load(string name, LoadSceneMode mode)
+        {
+            if (name == "Main") return SceneManager.LoadSceneAsync(name,mode);
+            // Inspection scenes are available as assets only in the Editor.
+            string path = "Assets/SpellBrawl/Scenes/"+name+".unity";
+            return EditorSceneManager.LoadSceneAsyncInPlayMode(path,new LoadSceneParameters(mode));
+        }
+    }
+
     public sealed class SceneTests
     {
         static IEnumerator Open(string scene)
         {
-            yield return SceneManager.LoadSceneAsync(scene);
+            yield return TestScenes.Load(scene,LoadSceneMode.Single);
             yield return null;
             yield return null;
             Assert.AreEqual(scene, SceneManager.GetActiveScene().name);
@@ -37,7 +50,6 @@ namespace SpellBrawl.PlayTests
             LogAssert.NoUnexpectedReceived();
         }
 
-#if UNITY_EDITOR
         [UnityTest]
         public IEnumerator QuickPlayCanDraftAndReturnToMain()
         {
@@ -63,6 +75,6 @@ namespace SpellBrawl.PlayTests
             Assert.AreEqual(1, Object.FindObjectsByType<MageModel>().Length);
             LogAssert.NoUnexpectedReceived();
         }
-#endif
     }
 }
+#endif

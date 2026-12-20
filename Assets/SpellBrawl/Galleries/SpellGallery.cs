@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using UnityEngine.InputSystem;
 using UnityEngine;
 using static SpellBrawl.LocalUi;
@@ -126,3 +127,4 @@ namespace SpellBrawl
         protected override void ReleaseView() => world?.Dispose();
     }
 }
+#endif

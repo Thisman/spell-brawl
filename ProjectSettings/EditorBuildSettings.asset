@@ -8,10 +8,4 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/SpellBrawl/Scenes/Main.unity
     guid: dcd7297b0224f443184af21ee64ec073
-  - enabled: 1
-    path: Assets/SpellBrawl/Scenes/Spells.unity
-    guid: ee8182c5e347d419d981a782bc067fa2
-  - enabled: 1
-    path: Assets/SpellBrawl/Scenes/Customization.unity
-    guid: beb8c00a3d917409983da3611a8428c0
   m_configObjects: {}

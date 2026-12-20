@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using UnityEngine.InputSystem;
 using UnityEngine;
 using static SpellBrawl.LocalUi;
@@ -79,3 +80,4 @@ namespace SpellBrawl
         }
     }
 }
+#endif

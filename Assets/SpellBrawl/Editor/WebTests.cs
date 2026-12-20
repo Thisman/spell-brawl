@@ -270,7 +270,7 @@ namespace SpellBrawl.Editor
                 int begin=msg.IndexOf(marker,StringComparison.Ordinal);
                 if (begin<0) return;
                 var line=msg.Substring(begin+marker.Length).Split('\n')[0].Trim();
-                if (line=="ready" || line=="gallery") ready=true;
+                if (line=="ready") ready=true;
                 else if (line=="solo-play") SoloPlay=true;
                 else if (line.StartsWith("{",StringComparison.Ordinal))
                 {
@@ -414,11 +414,11 @@ namespace SpellBrawl.Editor
                 await Task.Delay(pause);
             }
 
-            public async Task VisitGallery()
+            public async Task CheckLegacySceneLink(string scene)
             {
                 ready=wasm=data=false;
-                await Call("Page.navigate",new { url=Url+"?scene=spells&testing=1&seat="+label });
-                await Wait("spell gallery",()=>ready && wasm && data,60);
+                await Call("Page.navigate",new { url=Url+"?scene="+scene+"&testing=1&seat="+label });
+                await Wait("main menu for old scene link "+scene,()=>ready && wasm && data,60);
                 await Task.Delay(750);
             }
 
@@ -542,22 +542,8 @@ namespace SpellBrawl.Editor
             await host.Click(340,562,400);
             await host.Screenshot("join");
             await host.Key("Escape","Escape",27);
-            await host.VisitGallery();
-            await host.Screenshot("spells");
-            string spell=await host.Region(167,518,353,115);
-            await host.Click(346,120);
-            await host.Click(254,182);
-            await host.Click(995,651,950);
-            await host.Screenshot("ultimate");
-            string ultimate=await host.Region(167,518,353,115);
-            Check(spell!=ultimate,"Ultimate selection did not change");
-            await host.Click(466,116);
-            await host.Click(312,182,550);
-            await host.Screenshot("item");
-            Check(ultimate!=await host.Region(167,518,353,115),"Item selection did not change");
-            await host.Key("Escape","Escape",27);
-            await host.Screenshot("spells-menu");
-            await host.Click(640,458,850);
+            await host.CheckLegacySceneLink("spells");
+            await host.CheckLegacySceneLink("models");
             await host.Click(342,420,400);
             await host.Screenshot("solo-draft");
             for (int i=0;i<7;i++) await host.Click(650,377,245);

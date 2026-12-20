@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System;
 
 namespace SpellBrawl
@@ -114,3 +115,4 @@ namespace SpellBrawl
         }
     }
 }
+#endif

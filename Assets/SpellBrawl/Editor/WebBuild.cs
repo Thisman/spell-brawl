@@ -1,5 +1,4 @@
 using System.IO;
-using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -19,7 +18,8 @@ namespace SpellBrawl.Editor
                 throw new BuildFailedException("Install Web Build Support for this Editor.");
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
                 target = BuildTarget.WebGL, locationPathName = "Builds/Web",
-                scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray(),
+                // Inspection scenes must stay in the Editor even if added to Build Settings.
+                scenes = new[] { Paths + "Main.unity" },
                 options = BuildOptions.None
             });
             if (report.summary.result != BuildResult.Succeeded)

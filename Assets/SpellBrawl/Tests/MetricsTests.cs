@@ -167,11 +167,5 @@ namespace SpellBrawl.Tests
             Assert.IsNull(RoundMetrics.Restore(m.Save().Replace("ray","private-name")));
             Assert.NotNull(RoundMetrics.Restore(m.Save()));
         }
-
-        [TestCase("https://example.test/?scene=spells&lang=ru","Spells")]
-        [TestCase("https://example.test/?room=ABC23&scene=models","Customization")]
-        [TestCase("https://example.test/?scene=other","Main")]
-        [TestCase("","Main")]
-        public void DirectSceneEntry(string address,string expected) => Assert.AreEqual(expected,GameEntry.SceneFor(address));
     }
 }
