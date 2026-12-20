@@ -1,3 +1,4 @@
+import { DEFAULT_MAP } from './maps.js'
 import { Match } from './match.js'
 import { spells, ults, items } from './catalog.js'
 
@@ -14,7 +15,7 @@ function offer(picks) {
 
 // Local fallback for quick play only. Emit the same events as the room server,
 // and run the very same fixed-step Match implementation as multiplayer.
-export async function solo(name, skin, receive, mode = 'ffa', map = 'arena') {
+export async function solo(name, skin, receive, mode = 'ffa') {
   const id = 'local', code = 'SOLO'
   const players = [name, ...bots].map((label, index) => {
     const picks = []
@@ -61,7 +62,7 @@ export async function solo(name, skin, receive, mode = 'ffa', map = 'arena') {
   function room(time) {
     updateAt = time + (phase === 'draft' ? 1 : .25)
     receive({
-      t:'room', phase, code, host:id, mode, map, fill:true, quick:true,
+      t:'room', phase, code, host:id, mode, map:DEFAULT_MAP, fill:true, quick:true,
       players:players.map(({ picks, ...p }) => ({ ...p, online:true, ready:picks.length })),
       picks:[...picks], choices:[...choices], step:picks.length, left:Math.max(0, deadline - time)
     })
@@ -83,7 +84,7 @@ export async function solo(name, skin, receive, mode = 'ffa', map = 'arena') {
       deadline = time + 20
       room(time)
     } else {
-      match = new Match(players, mode, Math.random, map)
+      match = new Match(players, mode)
       phase = 'countdown'
       deadline = time + 3
       room(time)

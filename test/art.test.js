@@ -30,7 +30,7 @@ test('Every skill, ultimate and item has its own bounded pixel painting',()=>{
   assert.equal(signatures.size,59)
 })
 
-test('All draft steps, maps, book and 8 combat tiles use the same illustrations',t=>{
+test('All draft steps, book and 8 combat tiles use the same illustrations',t=>{
   const bar={},bag={}
   let images=0
   global.document={
@@ -59,7 +59,13 @@ test('All draft steps, maps, book and 8 combat tiles use the same illustrations'
   assert.equal(images,59)
   assert.equal((bag.innerHTML.match(/tile passive/g)||[]).length,3)
   assert.equal((bar.innerHTML.match(/tile skill/g)||[]).length,5)
-  assert.match(settings('ruins','teams'),/data-id="ruins" aria-pressed="true"/)
-  assert.match(lobby({host:'p',code:'AAAAA',players:[],map:'isles'},'p'),/data-a="map" data-id="isles"/)
-  assert.equal(images,62)
+  const panel=settings('teams')
+  const room=lobby({host:'p',code:'AAAAA',players:[],map:'isles'},'p')
+  for(const screen of [panel,room]){
+    assert.doesNotMatch(screen,/data-a="(local-)?map"|Острова|Руины|Карта и режим/)
+    assert.match(screen,/Каждый за себя/)
+    assert.match(screen,/5 на 5/)
+  }
+  assert.match(panel,/data-id="teams" aria-pressed="true"/)
+  assert.equal(images,59)
 })

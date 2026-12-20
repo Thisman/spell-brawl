@@ -1,4 +1,4 @@
-import {islandDistance, islandSpawn, resolvePillars, wallRange, steerMap} from './maps.js'
+import {DEFAULT_MAP, islandDistance, islandSpawn, resolvePillars, wallRange, steerMap} from './maps.js'
 import { basic, spells, ults } from './catalog.js'
 
 const skills = Object.fromEntries([basic, ...spells, ...ults].map(s => [s.id, s]))
@@ -22,7 +22,7 @@ const edgeColor = '#ff465d'
 // Time is measured exclusively by server ticks. No client can supply positions,
 // damage, cooldowns or timestamps. Bots and humans use the same action path.
 export class Match {
-  constructor(players, mode = 'ffa', random = Math.random, map = 'arena') {
+  constructor(players, mode = 'ffa', random = Math.random, map = DEFAULT_MAP) {
     this.map = map
     this.mode = mode
     this.random = random

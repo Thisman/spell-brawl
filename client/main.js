@@ -1,4 +1,3 @@
-import {maps,isMap} from './maps.js'
 import * as T from './three.js'
 import {icon} from './icons.js'
 import {Showcase} from './showcase.js'
@@ -81,10 +80,9 @@ document.addEventListener('visibilitychange',()=>{
   if(active&&socket?.readyState===1)ping()
 })
 let localMode=pref('mode')==='teams'?'teams':'ffa'
-let localMap=isMap(pref('map'))?pref('map'):'arena'
 function options(){
-  const m=maps.find(m=>m.id===localMap)
-  $('#play-options').innerHTML=`<button data-a="options" title="Выбрать карту и режим" aria-label="Карта и режим. ${m.name}, ${localMode==='ffa'?'каждый за себя':'5 на 5'}">${icon('settings',17)} ${m.name}<span>·</span>${localMode==='ffa'?'Каждый за себя':'5 на 5'}</button>`
+  const label=localMode==='ffa'?'Каждый за себя':'5 на 5'
+  $('#play-options').innerHTML=`<button data-a="options" title="Выбрать режим игры" aria-label="Режим игры. ${label}">${icon('settings',17)} ${label}</button>`
 }
 options()
 let spin
@@ -283,24 +281,17 @@ async function enter(t,code){
     pending=true
     try{
       const {solo:start}=await import('./offline.js')
-      solo=await start(name,skin,receive,localMode,localMap)
+      solo=await start(name,skin,receive,localMode)
 
     }catch{pending=false;notice('Не удалось загрузить локальную игру')}
     return
   }
-  pending=send({t,name,skin,mode:localMode,map:localMap,fill:true,code})
+  pending=send({t,name,skin,mode:localMode,fill:true,code})
 }
 function handle(a,value,el){
   if(a!=='sound')play(['back','close','exit','leave'].includes(a)?'back':a==='pick'?'pick':'click')
   switch(a){
-    case 'options':dialog('options',ui.settings(localMap,localMode));break
-    case 'map':send({t:'settings',map:value});break
-    case 'local-map':
-      if(!isMap(value))break
-      localMap=value;pref('map',value);options()
-      for(const b of $$('.map-list button'))b.setAttribute('aria-pressed',b.dataset.id===value)
-      $('#map-hint').textContent=maps.find(m=>m.id===value).hint
-      break
+    case 'options':dialog('options',ui.settings(localMode));break
     case 'local':
       localMode=value;pref('mode',value);options()
       for(const b of $$('.solo-mode button')){

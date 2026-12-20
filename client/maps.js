@@ -1,10 +1,7 @@
 // Geometry shared by the authoritative simulation, client prediction and art.
-export const maps = [
-  {id:'arena', name:'Арена', hint:'Открытая площадка над лавой'},
-  {id:'ruins', name:'Руины', hint:'Колонны укрывают от снарядов и лучей'},
-  {id:'isles', name:'Острова', hint:'Держитесь на островах и мостах. В тумане вы теряете здоровье'}
-]
-export const isMap = key => maps.some(m => m.id === key)
+// New rounds always use this map. Keep the other layouts available to
+// finish simulations that were already running when the release changed.
+export const DEFAULT_MAP = 'arena'
 
 export function islandDistance(x,z) {
   const u=Math.max(Math.abs(x),Math.abs(z)), v=Math.min(Math.abs(x),Math.abs(z))

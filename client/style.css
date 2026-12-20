@@ -163,7 +163,7 @@ article small{font-weight:500;color:var(--c)}
 .choice{padding:1.4em;flex-direction:column;gap:0;border-radius:1.36em;color:var(--c);border:2px solid color-mix(in srgb,var(--c) 69%,#21153a);background:radial-gradient(ellipse farthest-side at 50% 20%,color-mix(in srgb,var(--c) 17%,#322557),transparent),linear-gradient(145deg,#2c2451 0%,#1a1434 85%);box-shadow:inset 0 0 0 4px #191038bb,0 .39em 0 #120b26,0 .92em 1.8em #0c081e57;animation:pop .18s ease-out}
 .choice:not(:disabled):hover{transform:translateY(-.55em);border-color:var(--c);box-shadow:0 0 1.1em color-mix(in srgb,var(--c) 45%,transparent),0 .3em #110c24}
 .choice small{font-size:.74em;font-weight:700;text-transform:uppercase;letter-spacing:.14em}
-.pixel-icon,.landscape{display:block;image-rendering:pixelated;pointer-events:none}
+.pixel-icon{display:block;image-rendering:pixelated;pointer-events:none}
 .pixel-icon{width:87%;height:auto;aspect-ratio:1;object-fit:contain}
 .art{position:relative;display:grid;place-items:center;width:100%;flex:none;--art:min(10em,18vh);padding-block:20px;isolation:isolate}
 .art:before{box-sizing:border-box;content:'';position:absolute;z-index:-1;width:calc(var(--art)*.74);aspect-ratio:1;border:2px solid color-mix(in srgb,var(--c) 75%,#3b2d53);box-shadow:0 0 0 .35em #1d15344d,0 0 2em color-mix(in srgb,var(--c) 30%,transparent);border-radius:1.2em;background:linear-gradient(145deg,#191531,color-mix(in srgb,var(--c) 23%,#1b153d));transform:rotate(45deg)}
@@ -355,26 +355,15 @@ nav.short{top:1.4em;right:1.6em;font-size:clamp(12px,1vw,16px)}
  #net{left:1em;top:8.7em}
  .direct-option small{font-size:1em;padding-left:3.32em}
 }
-/* One-click play keeps its own map and team settings. */
+/* Keep the preferred combat mode one click away. */
 #play-options{display:flex;justify-content:center;margin-top:.14em}
 #play-options button{background:#211b3ccf;color:#f4efff;border:1px solid #bca3d175;border-radius:1.6em;gap:.56em;font-size:.91em;padding:.57em 1.05em;box-shadow:0 2px 3px #20113255}
 #play-options svg{color:#ffd681}
-.game-settings{width:min(42em,93vw)}
-.map-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9em}
-.map-list button{flex-direction:column;overflow:hidden;border:2px solid #8174ab;box-shadow:0 4px #18102e;background:#261b42;border-radius:1em}
-.map-list button[aria-pressed=true]{border-color:#ffcf61;color:#ffdd79;box-shadow:0 4px #18102e,0 0 1.2em #ffaf4422}
-.map-list img{width:100%}
-.map-list b{padding:.69em 0}
-#map-hint{text-align:center;min-height:2.7em}
-.maps .tab{font-size:.96em;gap:.55em;padding:.33em .6em}
-.maps .landscape{width:3.2em;height:1.76em;border-radius:.33em}
+.game-settings{width:min(30em,93vw)}
 .lobby{gap:1em}
 #screen:has(.draft){padding:1em;background:linear-gradient(#1b12363b,#1d153b75)}
 @media(max-aspect-ratio:91/100),(max-width:720px){
  #screen:has(.draft){padding:4.4em .5em 1em}
- .map-list{gap:.42em}
- .maps .tab{padding:.42em .3em;gap:.3em}
- .maps .landscape{width:2.2em;height:1.4em}
  .loadout article{font-size:1em}
 }
 @media(max-height:710px) and (min-aspect-ratio:13/10){

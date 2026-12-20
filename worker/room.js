@@ -1,4 +1,4 @@
-import { isMap } from '../client/maps.js'
+import { DEFAULT_MAP } from '../client/maps.js'
 import { Match } from '../client/match.js'
 import { spells, ults, items } from '../client/catalog.js'
 import { save, restore } from './codec.js'
@@ -13,7 +13,7 @@ const requireRule = (valid, message) => { if (!valid) throw new Error(message) }
 // All times are authoritative Unix seconds. The returned object is directly
 // JSON-serializable. The transport owns authentication, locking and event replay.
 export function create(code, now) {
-  return { code, now, phase:'lobby', host:null, mode:'ffa', map:'arena', fill:true,
+  return { code, now, phase:'lobby', host:null, mode:'ffa', map:DEFAULT_MAP, fill:true,
     players:[], startAt:0, tickAt:0, match:null, last:null }
 }
 
@@ -77,7 +77,9 @@ function snapshot(room, match) {
 
 function ready(room, now) {
   if (room.players.some(p => p.picks.length !== decks.length)) return
-  const match = new Match(room.players, room.mode, Math.random, room.map)
+  // A draft stored by a previous release can still carry an old map choice.
+  room.map = DEFAULT_MAP
+  const match = new Match(room.players, room.mode)
   match.seed = Math.floor(Math.random()*4294967296)
   for (const p of room.players) if (!p.online) match.setBot(p.id, true)
   room.phase = 'countdown'
@@ -116,7 +118,6 @@ export function apply(room, id, m, now) {
       room.host = id
       room.mode = modes.includes(m.mode) ? m.mode : 'ffa'
       room.fill = m.fill !== false
-      if (isMap(m.map)) room.map = m.map
     }
     const skin = Number.isInteger(m.skin) ? Math.min(5, Math.max(0, m.skin)) : 0
     add(room, id, name, skin, false, now)
@@ -146,8 +147,7 @@ export function apply(room, id, m, now) {
       requireRule(lobby, 'Настройки доступны только в лобби')
       requireRule(m.mode === undefined || modes.includes(m.mode), 'Неизвестный режим')
       requireRule(m.fill === undefined || typeof m.fill === 'boolean', 'Некорректная настройка ботов')
-      requireRule(m.map === undefined || isMap(m.map), 'Неизвестная карта')
-      if (m.map !== undefined) room.map = m.map
+      requireRule(m.map === undefined || m.map === DEFAULT_MAP, 'Сейчас доступна только Арена')
       if (m.fill !== undefined) room.fill = m.fill
       if (m.mode && m.mode !== room.mode) {
         room.mode = m.mode
@@ -174,6 +174,7 @@ export function apply(room, id, m, now) {
       room.players = room.players.filter(q => !q.bot)
       for (const q of room.players) { q.picks=[]; q.choices=[]; q.deadline=0 }
       room.phase = 'lobby'
+      room.map = DEFAULT_MAP
       room.match = room.last = null
       room.startAt = room.tickAt = 0
       break
@@ -275,7 +276,7 @@ export function view(room, id, now = room.now) {
   requireRule(me, 'Сессия истекла. Зайдите в комнату заново.')
   const { code, phase, host, mode, fill } = room
   const deadline = phase === 'draft' ? me.deadline : phase === 'countdown' ? room.startAt : 0
-  return { t:'room', code, phase, host, mode, fill, map:room.map||'arena', quick:false,
+  return { t:'room', code, phase, host, mode, fill, map:room.match?.map ?? room.last?.map ?? DEFAULT_MAP, quick:false,
     players:room.players.map(({id,name,skin,team,online,bot,picks,direct}) =>
       ({id,name,skin,team,online,bot,direct:!!direct,ready:picks.length})),
     picks:[...me.picks], choices:[...me.choices], step:me.picks.length, left:Math.max(0, deadline - now) }

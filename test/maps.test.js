@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {solo} from '../client/offline.js'
 import {Match} from '../client/match.js'
 import {pillars,islandDistance} from '../client/maps.js'
 import {save,restore} from '../worker/codec.js'
@@ -57,24 +58,64 @@ test('Ruins stop movement, dash, beams and fast projectiles but allow teleportat
   for(const w of pillars)assert.ok(Math.hypot(a.x-w.x,a.z-w.z)>=w.r+.529)
 })
 
-test('Only host chooses a known map before the draft. Room and checkpoints agree after reconnect',()=>{
+test('New and previously saved rooms always draft into the original arena',()=>{
   const r=create('ABC12',0)
   for(const id of ['a','b'])apply(r,id,{t:'join',name:id,fill:false,map:'ruins'},0)
-  assert.equal(view(r,'a').map,'ruins')
+  assert.equal(r.map,'arena')
   assert.throws(()=>apply(r,'b',{t:'settings',map:'arena'},0),/хост/)
-  assert.throws(()=>apply(r,'a',{t:'settings',map:'missing'},0),/Неизвестная/)
-  apply(r,'a',{t:'settings',map:'isles'},0)
-  assert.equal(view(r,'b').map,'isles')
+  assert.throws(()=>apply(r,'a',{t:'settings',map:'isles'},0),/только Арена/)
+  r.map='ruins' // Lobby saved by an older release.
+  assert.equal(view(r,'b').map,'arena')
   apply(r,'a',{t:'start'},0)
+  r.map='isles'
+  assert.equal(view(r,'a').map,'arena')
   assert.throws(()=>apply(r,'a',{t:'settings',map:'ruins'},0),/лобби/)
   for(let step=0;step<7;step++)for(const id of ['a','b']){
     apply(r,id,{t:'pick',step,id:view(r,id).choices[0]},step+1)
   }
   assert.equal(r.phase,'countdown')
-  assert.equal(r.last.map,'isles')
-  assert.equal(restore(r.match).map,'isles')
+  assert.equal(r.map,'arena')
+  assert.equal(r.last.map,'arena')
+  assert.equal(restore(r.match).map,'arena')
   delete r.match.map
   assert.equal(restore(r.match).map,'arena')
+})
+
+test('Reconnecting keeps an active map in sync until the host returns to the lobby',()=>{
+  const r=create('DEST1',0)
+  for(const id of ['a','b'])apply(r,id,{t:'join',name:id},0)
+  r.phase='play'
+  r.map='ruins'
+  r.match=save(new Match(roster(2),'ffa',()=>.5,'ruins'))
+  r.last=restore(r.match).snapshot()
+  assert.equal(view(r,'a').map,'ruins')
+  r.phase='results'
+  r.match=null
+  assert.equal(view(r,'b').map,'ruins')
+  apply(r,'a',{t:'lobby'},11)
+  assert.equal(view(r,'a').map,'arena')
+  assert.equal(r.map,'arena')
+})
+
+test('Quick play in both modes ignores a legacy fifth map argument', {timeout:3000}, async ()=>{
+  for(const mode of ['ffa','teams']){
+    let socket,finish
+    const firstFrame=new Promise(resolve=>{finish=resolve})
+    const rooms=[]
+    socket=await solo('Mage',0,m=>{
+      if(m.t==='room'){
+        rooms.push(m)
+        if(m.choices.length)socket.send(JSON.stringify({t:'pick',step:m.step,id:m.choices[0]}))
+      }
+      if(m.t==='state')finish(m)
+    },mode,'isles')
+    try{
+      const state=await firstFrame
+      assert.equal(state.map,'arena')
+      assert.equal(state.players.length,10)
+      assert.ok(rooms.length>=8 && rooms.every(r=>r.map==='arena'&&r.mode===mode))
+    }finally{socket.close()}
+  }
 })
 
 test('10 bots finish matches on both new maps, including checkpoint replay',()=>{

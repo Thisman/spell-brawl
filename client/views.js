@@ -1,5 +1,4 @@
-import {illustration,landscape} from './art.js'
-import {maps} from './maps.js'
+import {illustration} from './art.js'
 import {icon} from './icons.js'
 import {skins} from './mage.js'
 import {book,keys,esc,clock} from './common.js'
@@ -9,11 +8,8 @@ export const button=(a,label,ic,style='')=>`<button class="btn ${style}" data-a=
 export const small=(a,ic,title)=>`<button class="square" title="${title}" aria-label="${title}" data-a="${a}">${icon(ic)}</button>`
 export const dialog=(title,body,style='')=>`<section class="panel ${style}" role="dialog" aria-modal="true" aria-label="${title}"><header><h2>${title}</h2>${small('close','x','Закрыть')}</header>${body}</section>`
 
-export function settings(map,mode) {
-  return dialog('Карта и режим',`
-    <div class="map-list">${maps.map(m=>`<button data-a="local-map" data-id="${m.id}" aria-pressed="${map===m.id}">
-      ${landscape(m.id)}<b>${m.name}</b></button>`).join('')}</div>
-    <p id="map-hint">${maps.find(m=>m.id===map).hint}</p>
+export function settings(mode) {
+  return dialog('Режим игры',`
     <div class="row switches solo-mode">
       ${[['ffa','Каждый за себя','swords'],['teams','5 на 5','users']].map(([key,title,ic])=>`<button class="tab ${mode===key?'on':''}" data-a="local" data-id="${key}" aria-pressed="${mode===key}">${icon(ic,19)}${title}</button>`).join('')}
     </div>
@@ -32,7 +28,6 @@ export function lobby(room,id){
   <button class="share" data-a="share">${icon("link-2",18)}Скопировать ссылку</button>
   <div class="roomcode"><small>Код комнаты</small><button data-a="copy" title="Скопировать код">${room.code} ${icon('copy',18)}</button></div></header>
   <div class="row switches">${[['ffa','Каждый за себя','swords'],['teams','5 на 5','users']].map(([key,title,ic])=>`<button class="tab ${room.mode===key?'on':''}" data-a="mode" data-id="${key}" ${host?'':'disabled'}>${icon(ic,19)}${title}</button>`).join('')}</div>
-  <div class="row switches maps" aria-label="Карта">${maps.map(m=>`<button class="tab ${m.id===(room.map||'arena')?'on':''}" data-a="map" data-id="${m.id}" title="${m.hint}" ${host?'':'disabled'}>${landscape(m.id)}${m.name}</button>`).join('')}</div>
   <div class="columns">${teams?[1,2].map(n=>side(room.players.filter(p=>p.team===n),n)).join(''):side(room.players.slice(0,5))+side(room.players.slice(5))}</div>
   <div class="room-options"><button class="toggle" role="switch" aria-checked="${room.fill}" data-a="fill" ${host?'':'disabled'}><span></span>Заполнить свободные места ботами</button>
   ${typeof RTCPeerConnection==='function'?`<div class="direct-option"><button class="toggle" role="switch" aria-checked="${!!room.players.find(p=>p.id===id)?.direct}" data-a="direct" aria-describedby="direct-note"><span></span>Прямая связь с игроками</button><small id="direct-note">Быстрый обмен командами. Играйте с теми, кому доверяете.</small></div>`:''}</div>
@@ -46,7 +41,7 @@ export function library(tab=0){
 }
 export function help(){
   return dialog('Как играть',`
-    <p>Останьтесь последним магом или последней командой на арене. Через 90 секунд круг начнёт сужаться. Лава за его пределами отнимает здоровье. На островах держитесь мостов или перепрыгивайте через туман. В руинах за колоннами можно спрятаться от снарядов и лучей.</p>
+    <p>Останьтесь последним магом или последней командой на арене. Через 90 секунд круг начнёт сужаться. Лава за его пределами отнимает здоровье.</p>
     <div class="instructions">${[['W A S D','Бежать'],['Пробел','Прыгнуть'],['Мышь','Осматриваться и наводить прицел. Клик по арене закрепляет мышь в игре'],['ЛКМ','Стрелять искрами, можно удерживать'],['Q E F','Применить заклинание'],['R','Применить ульту'],['V','Переключаться между обзором мышью и свободным курсором'],['ПКМ','В режиме курсора удерживать для поворота камеры'],['← ↑ ↓ →','Поворачивать камеру с клавиатуры'],['Колесо','Приблизить или отдалить камеру'],['C','Повернуть камеру к центру круга'],['Esc','Меню и описание способностей']].map(([k,v])=>'<div><kbd>'+k+'</kbd><span>'+v+'</span></div>').join('')}</div>
     <p class="note">На сенсорном экране ведите пальцем слева для движения и справа для поворота камеры. Касайтесь кнопок заклинаний, чтобы атаковать по прицелу.</p>
     <p>В сетевой игре под мини-картой видно, сколько игроков подключено напрямую и сколько времени сигнал идёт туда и обратно. Если прямой связи нет, команды идут через сервер. При попадании здоровье и движение меняются сразу. Сервер сверяет результат и подтверждает выбывание.</p>
