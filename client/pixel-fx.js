@@ -1,5 +1,7 @@
-// Original sprite sheet shared by WebGL and the CPU renderer. Draw once in
-// indexed, hard-edged pixels. Small sprites use bigger texels than the two ults.
+import {clipRows} from './spell-clips.js'
+
+// Both renderers sample one bottom-up RGBA atlas. Small sprites use bigger
+// texels than the two ults. The last rows hold the imported animations.
 const {sin,cos,hypot,floor,max,min,abs,atan2,PI}=Math
 const TAU=2*PI
 export const tile=64, frames=8
@@ -86,9 +88,39 @@ function cross(x,y,t){
   return tint(min(u,v)<1&&max(u,v)<5?0xf9ffe0:0x72ffb5)
 }
 
-const art=[[horizon,1],[meteor,1],[flame,2],[star,3.2],[flash,2],[cross,4]]
-export const rows=art.length, width=frames*tile
-export const BH=0, METEOR=1, FIRE=2, STAR=3, FLASH=4, HEAL=5
+// Grayscale sprites are tinted per instance. The shield stays clear in the
+// middle so the mage and nearby projectiles remain visible.
+export const BLOCK=0, BALL=1, BUBBLE=2, RING=3, ARC=4, SHARD=5
+function shape(x,y,t){
+  const d=hypot(x,y)
+  switch(Math.round(t*frames/TAU)){
+    case BLOCK:return tint(0xffffff)
+    case BALL:
+      if(d>15.5)return 0
+      if(hypot(x+5,y-6)<3.5)return tint(0xffffff)
+      return tint(d>13?0x868686:x-y>5?0xc6c6c6:0xf2f2f2)
+    case BUBBLE:
+      if(d>15.8)return 0
+      if(d>14.5||d>12&&d<13.4&&x<0&&y>5)return tint(0xffffff)
+      return tint(0xffffff,d>12?.26:.075)
+    case RING:return d>14&&d<15.9?tint(0xffffff):0
+    case ARC:return d>13&&d<15.9&&cos(atan2(y,x)*6)>-.48?tint(0xffffff):0
+    case SHARD:return abs(x)+abs(y)<16?tint(x<0?0xffffff:0xb7b7b7):0
+    default:return 0
+  }
+}
+
+function boulder(x,y,t){
+  const u=x*cos(t)+y*sin(t), v=y*cos(t)-x*sin(t)
+  const d=hypot(u,v)+sin(atan2(v,u)*6)
+  if(d>15)return 0
+  const split=abs(sin(u*.32+sin(v*.39)))<.17||abs(cos(v*.33+sin(u*.22)))<.12
+  return tint(d>13.6?0x482337:split?0x693645:x-y<-5?0xe19069:x-y<6?0xa85a50:0x763847)
+}
+
+const art=[[horizon,1],[meteor,1],[flame,2],[star,3.2],[flash,2],[cross,4],[shape,2],[boulder,2]]
+export const clipStart=art.length, rows=clipStart+clipRows, width=frames*tile
+export const BH=0, METEOR=1, FIRE=2, STAR=3, FLASH=4, HEAL=5, SHAPE=6, BOULDER=7
 let data
 export function atlas(){
   if(data)return data
@@ -102,6 +134,26 @@ export function atlas(){
     }
   }
   return data
+}
+
+// Decode before creating either renderer's texture. Keep frame order and
+// flip only the scanlines inside each tile (PNG starts at the top).
+export async function prepareEffects(){
+  const image=new Image()
+  image.src='./spell-fx.png'
+  await image.decode()
+  const canvas=document.createElement('canvas')
+  canvas.width=width
+  canvas.height=tile*clipRows
+  if(image.naturalWidth!==width||image.naturalHeight!==canvas.height)throw Error('Unexpected spell atlas size')
+  const ctx=canvas.getContext('2d')
+  ctx.drawImage(image,0,0)
+  const pixels=ctx.getImageData(0,0,width,canvas.height).data
+  const dest=atlas(),stride=width*4
+  for(let y=0;y<canvas.height;y++){
+    const line=floor(y/tile)*tile+tile-1-y%tile
+    dest.set(pixels.subarray(line*stride,(line+1)*stride),(clipStart*tile+y)*stride)
+  }
 }
 
 // The effects clock only animates ornament. The server's countdown controls
@@ -140,8 +192,6 @@ export function nova(fx,e,t){
       const a=i*TAU/8, d=r*wave*.86, size=1.36*(1-t)
       fx.sprite(STAR,floor(9*t)+i,x+cos(a)*d,1.5+sin(3*a)*wave,z+sin(a)*d,size,size,1-t)
     }
-  }else{
-    fx.sprite(FLASH,floor(t*8),x,1.65,z,9*wave+2,7*wave+2,1-t*t)
   }
   for(let i=0;i<n;i++){
     const a=2.4*i, d=(.38+.62*hash(i,8))*r*wave

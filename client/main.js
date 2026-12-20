@@ -8,7 +8,7 @@ import {solo as startSolo} from './offline.js'
 import {Battle,prepareArena} from './battle.js'
 import {prepareIllustrations} from './art.js'
 import {terrainMaps} from './terrain.js'
-import {atlas as effectAtlas} from './pixel-fx.js'
+import {prepareEffects} from './pixel-fx.js'
 import {skins,mage} from './mage.js'
 import {slots,piece,withPiece,normalizeOutfit,botOutfit} from './outfit.js'
 import {play,setVolume,unlock,prepareAudio} from './sound.js'
@@ -520,7 +520,7 @@ export async function prepareGame(progress){
   terrainMaps('arena')
   progress(50,'load.effects')
   await nextFrame()
-  effectAtlas()
+  await prepareEffects()
   progress(60,'load.arena')
   await nextFrame()
   await prepareArena(renderer,models)
