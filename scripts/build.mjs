@@ -3,9 +3,9 @@ import path from 'node:path'
 import {build} from 'esbuild'
 import {loaderArt} from './loader-art.mjs'
 const assets={}
-const mime={'.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.svg':'image/svg+xml','.js':'text/javascript;charset=utf-8','.txt':'text/plain;charset=utf-8','.mp3':'audio/mpeg','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'}
+const mime={'.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.svg':'image/svg+xml','.js':'text/javascript;charset=utf-8','.txt':'text/plain;charset=utf-8','.mp3':'audio/mpeg','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'}
 async function add(filename){
- const ext=path.extname(filename),bin=['.png','.webp','.mp3','.woff2'].includes(ext)
+ const ext=path.extname(filename),bin=['.jpg','.png','.webp','.mp3','.woff2'].includes(ext)
  if(!mime[ext]||ext==='.js')return
  assets['/'+filename]=[mime[ext],await fs.readFile('client/'+filename,bin?'base64':'utf8'),bin]
 }

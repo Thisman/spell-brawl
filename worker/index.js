@@ -1,4 +1,5 @@
 import {exchange} from './api.js'
+import {shareMeta} from './share.js'
 import {assets} from './assets.js'
 
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
@@ -26,6 +27,7 @@ export default {
     if(!Object.hasOwn(assets,path)||!['GET','HEAD'].includes(req.method))return new Response('Not found',{status:404})
     const [type,body,encoded]=assets[path]
     let buf=body
+    if(path==='/index.html'&&req.method==='GET')buf=body.replace('<!-- share-meta -->',()=>shareMeta(u))
     if(encoded&&req.method!=='HEAD'){
       const raw=atob(body);buf=new Uint8Array(raw.length)
       for(let i=0;i<raw.length;i++)buf[i]=raw.charCodeAt(i)
