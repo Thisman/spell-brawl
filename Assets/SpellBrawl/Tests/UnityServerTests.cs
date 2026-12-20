@@ -1,0 +1,378 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+using SpellBrawl.Server;
+
+namespace SpellBrawl.Tests
+{
+    public sealed class UnityServerTests
+    {
+        static void Check(bool ok,string reason)
+        {
+            if (!ok) Assert.Fail(reason);
+        }
+
+        sealed class Game : IDisposable
+        {
+            public readonly string dir=Path.Combine(Path.GetTempPath(),"spell-brawl-"+Guid.NewGuid().ToString("N"));
+            public UnityArenaServer api;
+            public string code;
+            public double now=2500;
+
+            public Game() => Restart();
+            public void Restart()
+            {
+                api?.Dispose();
+                api=new UnityArenaServer(()=>now,dir);
+            }
+            public string PathFor(string room) => Path.Combine(dir,"rooms",room+".json");
+            public JToken Call(int i,string t,object fields=null)
+            {
+                var obj=fields==null ? new JObject() : JObject.FromObject(fields);
+                obj["name"] ??= "Игрок "+i;
+                obj["key"] ??= (i+1).ToString("x64");
+                obj["code"] ??= code;
+                obj["t"]=t;
+                var reply=JObject.Parse(api.Exchange(obj.ToString(Formatting.None)));
+                if (t=="create" && reply.Str("error")==null) code=reply.Field("room").Str("code");
+                return reply;
+            }
+            public void Dispose()
+            {
+                api.Dispose();
+                Directory.Delete(dir,true);
+            }
+
+            public void Draft(int humans)
+            {
+                var started=Call(0,"start");
+                Check(started.Field("room").Str("phase")=="draft","host starts draft");
+                for (int step=0;step<7;++step)
+                {
+                    for (int i=0;i<humans;++i)
+                    {
+                        var r=Call(i,"sync").Field("room");
+                        var choices=r.Items("choices").Select(v=>(string)v).ToArray();
+                        Check(choices.Distinct().Count()==3,"each offer has three unique cards");
+                        Check(choices.All(c=>Cards.Get(c).category switch {
+                            "item"=>step>3,"ultimate"=>step==3,_=>step<3
+                        }),"correct deck");
+                        var pick=new {step,id=choices[0],op=$"pick-{i}-{step}"};
+                        var ok=Call(i,"pick",pick);
+                        Check(ok.Field("room").Integer("step")==step+1,"accepted pick");
+                        var retry=Call(i,"pick",pick);
+                        Check(retry.Integer("rev")==ok.Integer("rev"),"pick retry does not mutate room twice");
+                    }
+                    now+=.22;
+                }
+                Check(Call(0,"sync").Field("room").Str("phase")=="countdown","all players ready");
+                now+=2.6;
+                for (int i=0;i<humans;i++) Call(i,"sync");
+                now+=.4;
+            }
+        }
+
+        [Test]
+        public void Session()
+        {
+            using var g=new Game();
+            var host=g.Call(0,"create",new {fill=false});
+            Check(System.Text.RegularExpressions.Regex.IsMatch(g.code,@"^[A-Z2-9]{5}$"),"room code");
+            Check(g.Call(0,"start").Str("messageKey")=="error.needPlayers","duel needs opponent");
+            var guest=g.Call(1,"join");
+            Check(guest.Field("room").Items("players").Count()==2,"join");
+            Check(g.Call(1,"start").Str("messageKey")=="error.hostOnly","host only");
+            Check(g.Call(2,"resume").Flag("expired"),"unknown guest cannot resume");
+            Check(g.Call(0,"settings",new {map="ruins"}).Str("messageKey")=="error.map","arena only");
+            Check(g.Call(0,"settings",new {mode="unknown"}).Str("messageKey")=="error.mode","invalid mode");
+            g.Draft(2);
+            var play=g.Call(1,"sync");
+            Check(play.Field("room").Str("phase")=="play","countdown transitions to play");
+            g.now+=.08;
+            var active=g.Call(0,"sync",new {move=new {x=1},actions=new[]{new {seq=1,jump=true,cast=0,az=-1}}});
+            Check(active.Integer("ack")==1,"action acknowledged");
+            Check(active.Field("frame").Field("players")[0].Number("y")>0,"jump");
+            var replay=g.Call(1,"sync",new {since=active.Integer("rev")-1});
+            Check(replay.Field("frame").Items("events").Any(e=>e.Str("kind")=="jump"),"unseen events replayed");
+            g.Restart();
+            g.now+=.4;
+            var resumed=g.Call(0,"resume");
+            Check(resumed.Str("id")==host.Str("id"),"session survives restart");
+            Check(resumed.Field("room").Items("picks").Count()==7,"loadout survives restart");
+            Check(!resumed.Field("frame").Items("events").Any(),"no stale events on resume");
+            JToken r=default;
+            for (int i=0;i<260;i++)
+            {
+                g.now+=.1;
+                g.Call(0,"sync",new {move=new {z=1,az=-1}});
+                r=g.Call(1,"sync");
+                if (r.Field("room").Str("phase")=="results") break;
+            }
+            Check(r.Field("frame").Field("winner").Str("id")==guest.Str("id"),"guest wins after host walks into lava");
+            Check(g.Call(0,"lobby").Field("room").Items("players").Count()==2,"return to lobby");
+            g.Call(0,"leave");
+            Check(g.Call(1,"sync").Field("room").Str("host")==guest.Str("id"),"host migrates");
+            g.Call(1,"leave");
+            Check(g.Call(0,"resume").Flag("expired"),"empty room removed");
+        }
+
+        [Test]
+        public void Teams()
+        {
+            using var g=new Game();
+            var host=g.Call(0,"create",new {mode="teams",fill=false});
+            Check(g.Call(0,"start").Str("messageKey")=="error.teamsIncomplete","5v5 needs ten seats");
+            Parallel.For(1,10,i=>Check(g.Call(i,"join").Str("error")==null,"concurrent join"));
+            var r=g.Call(0,"sync").Field("room");
+            Check(r.Items("players").Count(p=>p.Integer("team")==1)==5,"balanced teams");
+            Check(g.Call(0,"team",new {team=2}).Str("messageKey")=="error.teamFull","team size cap");
+            Check(g.Call(10,"join").Str("messageKey")=="error.roomFull","room full");
+            g.Call(0,"start");
+            Check(g.Call(11,"join").Str("messageKey")=="error.battleStarted","late join");
+            for (int i=0;i<76;++i)
+            {
+                g.now+=2;
+                Parallel.For(1,10,j=>g.Call(j,"sync"));
+            }
+            var play=g.Call(1,"sync");
+            Check(play.Field("room").Str("phase")=="play","auto-pick, countdown and play");
+            Check(play.Field("room").Str("host")!=host.Str("id"),"inactive host replaced");
+            Check(play.Field("frame").Field("players")[0].Flag("bot"),"bot took over");
+            var back=g.Call(0,"resume");
+            Check(!back.Field("frame").Field("players")[0].Flag("bot"),"host regains controls");
+            Check(back.Field("room").Items("picks").Select(p=>(string)p).Distinct().Count()==7,"auto draft unique cards");
+        }
+
+        [Test]
+        public void Outfits()
+        {
+            using var g=new Game();
+            var host=g.Call(0,"create",new {fill=false,skin=3,outfit=14});
+            var guest=g.Call(1,"join",new {skin=3,outfit=63});
+            void Verify(JToken state)
+            {
+                var players=state.Field("players");
+                Check(players[0].Str("id")==host.Str("id") && players[0].Integer("outfit")==14,"host outfit");
+                Check(players[1].Str("id")==guest.Str("id") && players[1].Integer("outfit")==63,"guest outfit");
+            }
+            Verify(guest.Field("room"));
+            Verify(g.Call(0,"start").Field("room"));
+            g.now+=70;
+            g.Call(0,"sync");
+            g.now+=70;
+            Verify(g.Call(0,"sync").Field("frame"));
+            g.now+=1;
+            g.Call(1,"sync");
+            g.now+=2.2;
+            var live=g.Call(0,"sync",new {protocol=2});
+            var sim=Checkpoint.Decode(live.Str("sim"));
+            Check(sim.players[0].outfit==14 && sim.players[1].outfit==63,"prediction checkpoint preserves outfit");
+            g.now+=1;
+            var away=g.Call(0,"sync").Field("frame");
+            Verify(away);
+            Check(away.Field("players")[1].Flag("bot"),"bot proxy active");
+            var back=g.Call(1,"resume",new {outfit=7,protocol=2});
+            Verify(back.Field("room"));
+            Check(!Checkpoint.Decode(back.Str("sim")).players[1].bot,"rejoin removes proxy");
+            g.now+=.2;
+            g.Call(0,"sync",new {move=new {z=1}});
+            for (int i=0;i<260 && g.Call(1,"sync").Field("room").Str("phase")!="results";i++)
+            {
+                g.now+=.1;
+                g.Call(0,"sync",new {move=new {z=1}});
+            }
+            Verify(g.Call(0,"lobby").Field("room"));
+            Verify(g.Call(0,"start").Field("room"));
+
+            using var bad=new Game();
+            bad.Call(0,"create");
+            foreach (var (value,index) in new object[]{64,-1,1.5,"1",new {}}.Select((v,i)=>(v,i)))
+                Check(bad.Call(index+1,"join",new {outfit=value}).Field("room").Items("players").All(p=>p.Integer("outfit")==0),
+                    "bad outfit rejected");
+            using var bots=new Game();
+            bots.Call(0,"create",new {outfit=37,mode="teams"});
+            var expected=new SoloSession("Mage",1,37,"teams").Room.players.Select(p=>p.outfit);
+            var actual=bots.Call(0,"start").Field("room").Items("players").Select(p=>p.Integer("outfit"));
+            Check(expected.SequenceEqual(actual),"same bot outfits as solo");
+        }
+
+        [Test]
+        public void Protocol2()
+        {
+            using var g=new Game();
+            string id=g.Call(0,"create",new {fill=false}).Str("id");
+            string guest=g.Call(1,"join").Str("id");
+            g.Draft(2);
+            const long first=1797750031014000L;
+            var play=g.Call(0,"sync",new {protocol=2,cursor=first});
+            int since=play.Integer("rev");
+            Check(play.Integer("round")==1 && !Checkpoint.Decode(play.Str("sim")).players[1].bot,
+                "play starts with both humans and a usable checkpoint");
+            Check(play.Field("frame")==null,"prediction avoids duplicate frames");
+            g.now+=.1;
+            var actions=new[]{new {jump=true,cast=0,seq=1,az=-1}};
+            var a=g.Call(0,"sync",new {protocol=2,since,cursor=first+2,move=new {x=1},actions});
+            g.now+=.12;
+            var b=g.Call(0,"sync",new {protocol=2,since,cursor=first+1,move=new {x=-1}});
+            var match=Checkpoint.Decode(b.Str("sim"));
+            Check(b.Cursor()==first+2 && match.players[0].moveX==1,"an older request cannot replace newer input");
+            Check(b.Integer("ack")==1 && b.Number("age")>0,"ack and input age");
+            Check(b.Items("acks").Single(v=>v.Str("id")==id).Integer("seq")==1,"peer acknowledgment");
+            int jumps=0;
+            foreach (var reply in new[]{a,b})
+            {
+                jumps+=reply.Items("eventRows").Where(row=>row.Integer("rev")>since)
+                    .SelectMany(row=>row.Items("events")).Count(e=>e.Str("kind")=="jump" && e.Str("owner")==id);
+                since=reply.Integer("rev");
+            }
+            Check(jumps==1,"out-of-order polls deliver the jump once");
+            Check(!b.ToString(Formatting.None).Contains(1.ToString("x64")) && !b.ToString(Formatting.None).Contains("pick-0-6"),
+                "no key or op IDs in game state");
+            var idle=g.Call(0,"sync",new {protocol=2,since,cursor=first+3});
+            Check(idle.Str("sim")==null && !idle.Items("eventRows").Any(),"empty delta without old events");
+            Check(g.Call(0,"sync",new {protocol=2,sim=b.Str("sim")}).Str("messageKey")=="error.request",
+                "no client-supplied state accepted");
+
+            // A release can be delivered before the corresponding short press.
+            // The carried tap must affect exactly one checkpoint.
+            g.now+=.08;
+            var release=new {x=0,tap=new {cursor=first+4,x=-1}};
+            var moved=g.Call(0,"sync",new {protocol=2,cursor=first+5,move=release});
+            Check(Checkpoint.Decode(moved.Str("sim")).players[0].moveX==-1,"unacknowledged movement tap preserved");
+            g.now+=.08;
+            var still=g.Call(0,"sync",new {protocol=2,cursor=first+6,move=release});
+            Check(Checkpoint.Decode(still.Str("sim")).players[0].moveX==0,"tap consumed only once");
+            since=still.Integer("rev");
+            g.now+=.001;
+            g.Call(1,"sync",new {protocol=2,since,n=first,cursor=first,id,actions,
+                move=new {x=123,z=-123,d=100,damage=1000,hp=10000,outfit=55}});
+            var peer=g.Call(0,"sync",new {protocol=2,since,relay=true,cursor=first+7});
+            var row=peer.Items("relay").Single();
+            var frame=row.Field("frame");
+            Check(row.Str("id")==guest && frame.Cursor("n")==first && frame.Integer("round")==1,"relay sender and round");
+            Check(frame.Number("x")==1 && frame.Number("z")==-1 && frame.Number("d")==36,
+                "bounded move and aim");
+            Check(frame.Items("actions").Single().Flag("jump") && !frame.ToString(Formatting.None).Contains("damage") &&
+                !frame.ToString(Formatting.None).Contains("hp") && !frame.ToString(Formatting.None).Contains("outfit"),"only controls reach peers");
+            g.now+=.035;
+            var priority=g.Call(1,"sync",new {protocol=2,since,n=first+1,cursor=first+1,actions});
+            Check(priority.Integer("rev")>since && priority.Items("acks").Count(q=>q.Integer("seq")==1)==2,
+                "same sequence on two players remains independent and runs on the next tick");
+            Check(priority.Items("eventRows").SelectMany(r=>r.Items("events"))
+                .Count(e=>e.Str("kind")=="jump" && e.Str("owner")==guest)==1,"peer jump emitted once");
+            g.now+=.001;
+            g.Call(1,"sync",new {protocol=2,cursor=first+2,actions=new[] {new {jump=true,seq=2}}});
+            g.now+=.65;
+            var late=g.Call(0,"sync",new {protocol=2,cursor=first+8,since=priority.Integer("rev")});
+            Check(late.Items("acks").Single(q=>q.Str("id")==guest).Integer("seq")==2 &&
+                !late.Items("eventRows").SelectMany(r=>r.Items("events")).Any(e=>e.Str("kind")=="jump"),
+                "stale actions are consumed without replay");
+        }
+
+        [Test]
+        public void Signals()
+        {
+            using var g=new Game();
+            string host=g.Call(0,"create",new {direct=true}).Str("id");
+            string guest=g.Call(1,"join",new {direct=true}).Str("id");
+            string off=g.Call(2,"join").Str("id");
+            var packet=new {@out=new[]{
+                new {to=guest,nonce="x",data="private-offer"},
+                new {to=off,nonce="y",data="private-offer"}
+            }};
+            g.Call(0,"signal",packet);
+            Check(!g.Call(1,"signal").Items("inbox").Any(),"no handshake before draft");
+            g.Call(0,"start");
+            g.Call(0,"signal",packet);
+            g.Call(0,"signal",packet);
+            g.Call(3,"signal",packet);
+            g.Restart();
+            Check(!g.Call(2,"signal").Items("inbox").Any(),"peer opt-out");
+            var mail=g.Call(1,"signal").Items("inbox").Single();
+            Check(mail.Str("from")==host && mail.Str("data")=="private-offer",
+                "only one authorized copy reaches recipient");
+            Check(!g.Call(1,"sync").ToString(Formatting.None).Contains("private-offer"),"signals are absent from game frames");
+            Check(!g.Call(1,"signal",new {read=mail.Integer("n")}).Items("inbox").Any(),"read acknowledgment");
+            g.Call(0,"signal",new {@out=new[]{new {to=guest,nonce="z",data=new {t="offer",s="private-sdp",g="012345"}}}});
+            g.now+=21;
+            Check(g.Call(1,"signal").Items("inbox").Single().Field("data").Str("s")=="private-sdp","signal lifetime");
+            g.now+=5;
+            Check(!g.Call(1,"signal").Items("inbox").Any(),"signal expired after 25 seconds");
+        }
+
+        [Test]
+        public void Expiry()
+        {
+            using var g=new Game();
+            Check(g.Call(0,"create",new {key="bad"}).Flag("expired"),"invalid seat secret");
+            Check(g.Call(0,"create",new {name=" <> "}).Str("messageKey")=="error.nameRequired","empty display name");
+            var host=g.Call(0,"create",new {name="  <A>   😺\u202e "});
+            Check(host.Field("room").Field("players")[0].Str("name")=="A 😺","safe normalized name");
+            Check(g.Call(0,"create").Str("id")==host.Str("id"),"create retry");
+            string previous=g.code;
+            g.Call(1,"join");
+            Check(g.Call(1,"join").Field("room").Items("players").Count()==2,"join retry");
+            g.now+=91;
+            Check(g.Call(0,"sync").Field("room").Items("players").Count()==1,"vacant lobby seat reclaimed");
+            g.now+=121;
+            var stale=g.Call(0,"resume");
+            Check(stale.Flag("expired") && stale.Str("messageKey")=="error.roomClosed","room expires after 120 seconds");
+            Check(g.Call(2,"join").Str("messageKey")=="error.roomMissing","localizable join error");
+            g.Call(1,"create");
+            Check(!File.Exists(g.PathFor(previous)) && g.Call(1,"sync").Field("room").Items("players").Count()==1,"expired room and seats reclaimed");
+        }
+
+        [Test]
+        public void Metrics()
+        {
+            using var g=new Game();
+            bool Valid(object data)=>g.Call(0,"metrics",new {payload=data}).Flag("ok");
+            Check(Valid(new {goal="sb_room",role="host"}),"room metric");
+            Check(Valid(new {goal="sb_pick",card=Cards.All[1].id,step=0}),"known card metric");
+            Check(!Valid(new {goal="sb_room",role="arbitrary text"}),"unstructured metric rejected");
+            Check(!Valid(new {goal="sb_pick",card="unknown"}) &&
+                !Valid(new {goal="sb_pick",offers=new[]{"unknown"}}),"unknown cards rejected");
+            foreach (string key in new[]{"id","player","name","key","code","url","ip","text"})
+                Check(!Valid(new Dictionary<string,string> {["goal"]="sb_room",[key]="sensitive"}),"private field rejected");
+        }
+
+
+        [Test]
+        public void RestoreLastCompleteRoomIfLatestFileIsCorrupt()
+        {
+            using var g=new Game();
+            string host=g.Call(0,"create").Str("id");
+            g.Call(1,"join");
+            string path=g.PathFor(g.code);
+            Assert.IsTrue(File.Exists(path+".bak"));
+            File.WriteAllText(path,"{");
+            g.Restart();
+            var restored=g.Call(0,"resume");
+            Assert.AreEqual(host,restored.Str("id"));
+            Assert.AreEqual(1,restored.Field("room").Items("players").Count());
+            g.Restart();
+            Assert.AreEqual(host,g.Call(0,"resume").Str("id"));
+        }
+
+        [Test]
+        public void InvalidRequestsDoNotChangeCommittedRoom()
+        {
+            using var g=new Game();
+            var host=g.Call(0,"create",new {mode="teams",fill=false});
+            var before=File.ReadAllText(g.PathFor(g.code));
+            Check(g.Call(0,"settings",new {mode="ffa",fill="yes"}).Str("messageKey")=="error.bots","bad fill");
+            Assert.AreEqual(before,File.ReadAllText(g.PathFor(g.code)));
+            Check(g.Call(0,"sync").Integer("rev")==host.Integer("rev"),"unchanged revision");
+            Check(JObject.Parse(g.api.Exchange("{")).Str("messageKey")=="error.json","invalid JSON");
+            Check(JObject.Parse(g.api.Exchange(new string('a',65537))).Str("messageKey")=="error.requestSize","length cap");
+            Check(JObject.Parse(g.api.Exchange("{\"t\":\"ping\"}")).Flag("online"),"ping after malformed data");
+        }
+    }
+}
+#endif

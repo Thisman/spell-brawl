@@ -1,0 +1,12 @@
+{
+  "name": "SpellBrawl.PlayTests",
+  "references": [
+    "SpellBrawl",
+    "Unity.Networking.Transport",
+    "Unity.Collections",
+    "Unity.InputSystem"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

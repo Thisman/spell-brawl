@@ -1,0 +1,11 @@
+{
+  "name": "SpellBrawl.Editor",
+  "references": [
+    "SpellBrawl",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

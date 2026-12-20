@@ -1,0 +1,278 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace SpellBrawl.Tests
+{
+    // Inspect the actual dynamic mesh stream, not a second effects implementation.
+    // These run in headless EditMode without the browser or a graphics device.
+    public sealed class ArenaAndEffectsTests
+    {
+        Camera camera;
+        ArenaView arena;
+        SpellView effects;
+        readonly List<Vector4> patterns = new List<Vector4>();
+        readonly List<Vector4> sizes = new List<Vector4>();
+        readonly List<Vector3> origins = new List<Vector3>();
+
+        [SetUp]
+        public void SetUp() => camera = new GameObject("Test eye").AddComponent<Camera>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (arena) Object.DestroyImmediate(arena.gameObject);
+            if (effects) Object.DestroyImmediate(effects.gameObject);
+            Object.DestroyImmediate(camera.gameObject);
+        }
+
+        [TestCase("arena", 4419, 92)]
+        [TestCase("ruins", 1482, 90)]
+        [TestCase("isles", 1425, 21)]
+        public void SeededSurfaceAndHorizonFollowCameraAndRing(string map,int grassVertices,int flowers)
+        {
+            arena = ArenaView.Create(map,camera);
+            var root = arena.transform;
+            Mesh Mesh(string name) => root.Find(name).GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreEqual(grassVertices,Mesh("Meadow").vertexCount);
+            Assert.AreEqual(flowers*4,Mesh("Wildflowers").vertexCount);
+            Assert.AreEqual(30735,Mesh("Distant islands").vertexCount);
+            var floor = root.Find("Ground").GetComponent<Renderer>().sharedMaterial;
+            var turf = floor.GetTexture("_Grass");
+            Assert.AreEqual(FilterMode.Point,turf.filterMode);
+            Assert.AreEqual(576,turf.width);
+            Assert.AreEqual(576,turf.height);
+            Assert.AreEqual(10,turf.mipmapCount);
+            var lava = floor.GetTexture("_Fire");
+            Assert.AreEqual(8,lava.mipmapCount);
+            Assert.AreEqual(FilterMode.Point,lava.filterMode);
+            Assert.AreEqual(TextureWrapMode.Repeat,lava.wrapMode);
+            var sky = root.Find("Sky").GetComponent<Renderer>().sharedMaterial.GetTexture("_Sky");
+            Assert.AreEqual(1,sky.mipmapCount);
+            Assert.AreEqual(TextureWrapMode.Repeat,sky.wrapModeU);
+            Assert.AreEqual(TextureWrapMode.Clamp,sky.wrapModeV);
+            camera.transform.position = new Vector3(40,5,0);
+            arena.Tick(20,7);
+            Assert.AreEqual(7,floor.GetFloat("_Radius"));
+            Assert.AreEqual(camera.transform.position,root.Find("Sky").position);
+            Assert.AreEqual(15,root.Find("Distant islands").position.x,.0001);
+        }
+
+        [TestCase(TextureFormat.ARGB32)]
+        [TestCase(TextureFormat.RGBA32)]
+        public void TerrainMipmapsAverageLightWithoutMixingBlueAndAlpha(TextureFormat format)
+        {
+            var texture = new Texture2D(2,2,format,true);
+            try
+            {
+                var red = new Color32(255,0,16,255);
+                var green = new Color32(0,255,16,255);
+                texture.SetPixels32(new[] { red,green,green,green });
+                ArenaView.BuildTerrainMips(texture);
+                var average = texture.GetPixels32(1)[0];
+                Assert.AreEqual(137,average.r,1);
+                Assert.AreEqual(225,average.g,1);
+                Assert.AreEqual(16,average.b);
+                Assert.AreEqual(255,average.a);
+            }
+            finally { Object.DestroyImmediate(texture); }
+        }
+
+        [Test]
+        public void RecedingIslandsRetractShoresBridgesThenHub()
+        {
+            arena = ArenaView.Create("isles",camera);
+            var root = arena.transform;
+            var bank = root.Find("Bank");
+            var bridge = root.Find("Bridge");
+            var hub = root.Find("Hub");
+            var coast = root.Find("Shore").GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreEqual(870,coast.GetIndexCount(0));
+            arena.Tick(1,18);
+            Assert.Less(coast.GetIndexCount(0),870);
+            foreach (var vertex in bank.GetComponent<MeshFilter>().sharedMesh.vertices)
+                Assert.LessOrEqual(new Vector2(vertex.x,vertex.z).magnitude,18.001);
+            arena.Tick(2,14);
+            Assert.IsFalse(bank.gameObject.activeSelf);
+            Assert.AreEqual(.6f,bridge.localScale.x,.0001);
+            arena.Tick(3,8);
+            Assert.IsFalse(bridge.gameObject.activeSelf);
+            Assert.AreEqual(8,hub.GetComponent<MeshFilter>().sharedMesh.bounds.extents.x,.001);
+            arena.Tick(4,0);
+            Assert.IsFalse(hub.gameObject.activeSelf);
+            arena.Tick(5,24);
+            Assert.IsTrue(hub.gameObject.activeSelf);
+            Assert.AreEqual(12,hub.GetComponent<MeshFilter>().sharedMesh.bounds.extents.x,.001);
+            Assert.AreEqual(870,coast.GetIndexCount(0));
+        }
+
+        [Test]
+        public void ArchFadesForABlockedSightlineOnly()
+        {
+            arena = ArenaView.Create("ruins",camera);
+            camera.transform.position = new Vector3(-15,1,0);
+            arena.Tick(.2f,24,new Vector3(-5,0,0));
+            Transform arch = null;
+            foreach (Transform child in arena.transform)
+                if (child.name=="Masonry" && (child.position-new Vector3(-10,0,0)).sqrMagnitude<.01f) arch=child;
+            Assert.IsNotNull(arch);
+            var mat = arch.GetComponent<Renderer>().sharedMaterial;
+            Assert.AreEqual(1,mat.GetFloat("_Alpha"));
+            camera.transform.position = new Vector3(-15,5.3f,0);
+            arena.Tick(.4f,24,new Vector3(-5,4.3f,0));
+            Assert.AreEqual(.15f,mat.GetFloat("_Alpha"),.001);
+            camera.transform.position = new Vector3(-15,1,0);
+            arena.Tick(.6f,24,new Vector3(-5,0,0));
+            Assert.AreEqual(1,mat.GetFloat("_Alpha"));
+        }
+
+        int Read(string name="Sprites")
+        {
+            var part = effects.transform.Find(name);
+            if (!part.GetComponent<Renderer>().enabled) return 0;
+            var mesh = part.GetComponent<MeshFilter>().sharedMesh;
+            mesh.GetUVs(1,patterns);
+            mesh.GetUVs(0,sizes);
+            mesh.GetVertices(origins);
+            return (int)mesh.GetIndexCount(0)/6;
+        }
+
+        List<int> ClipFrames(int start,int count)
+        {
+            var indices = new List<int>();
+            int quads=Read();
+            for (int i=0; i<quads; ++i)
+            {
+                Vector4 p = patterns[i*4];
+                int frame=(25-(int)p.y)*8+(int)p.x-start;
+                if (frame>=0 && frame<count) indices.Add(frame);
+            }
+            return indices;
+        }
+
+        static MatchState Empty() => new MatchState {map="arena",radius=24,players=new PlayerState[0]};
+        static Match Cast(string spell)
+        {
+            var picks = new[] {"blink","chain","heal",spell};
+            var m = new Match(new [] { new Player {id="a",picks=picks}, new Player {id="b",picks=picks} });
+            m.Input("a",new MatchInput {az=-1,cast=4,d=17});
+            return m;
+        }
+
+        MatchState Step(Match match,int count)
+        {
+            MatchState frame=null;
+            for (int i=0; i<count; i++)
+            {
+                match.Step();
+                frame = match.Snapshot();
+                effects.Push(frame.events);
+                effects.Tick((float)Match.Tick,frame);
+            }
+            return frame;
+        }
+
+        [Test]
+        public void TeleportPlaysReverseThenForwardFramesAtBothWorldPositions()
+        {
+            effects=SpellView.Create(camera);
+            effects.Push(new[] {new BattleEvent {kind="blink",spell="blink",y=1,x2=5,y2=1,z2=2}});
+            var state=Empty();
+            for (int i=0;i<12;i++)
+            {
+                effects.Tick((i==0?.5f:1)*.55f/12,state);
+                CollectionAssert.AreEqual(new[] {11-i,i},ClipFrames(94,12));
+                Assert.AreEqual(new Vector3(5,1.37f,-2),origins[4]);
+            }
+            effects.Tick(.05f,state);
+            Assert.AreEqual(0,Read());
+        }
+
+        [Test]
+        public void RejoiningResumesStormSkipsExpiredHealAndReconstructsScorch()
+        {
+            effects=SpellView.Create(camera);
+            var frame = Empty();
+            frame.zones=new[] {
+                new ZoneState {id=1,kind="storm",r=6,duration=7,left=3.75},
+                new ZoneState {id=2,kind="heal",r=6,duration=7,left=3.75},
+                new ZoneState {id=3,kind="fire",r=7,duration=5,left=.5,owner="a",spell="meteor"}
+            };
+            effects.Tick(.03f,frame);
+            CollectionAssert.AreEqual(new[] {3,3},ClipFrames(44,7));
+            CollectionAssert.IsEmpty(ClipFrames(78,16));
+            frame.zones[0].left=3.5;
+            frame.zones[1].left=6.3;
+            effects.Tick(.03f,frame);
+            CollectionAssert.AreEqual(new[] {0,0},ClipFrames(44,7));
+            CollectionAssert.AreEqual(new[] {10},ClipFrames(78,16));
+            effects.Tick(.03f,Empty());
+            Assert.AreEqual(1,Read("Decals"));
+            Assert.AreEqual(-3,patterns[0].z);
+            effects.Clear();
+            effects.Tick(.03f,Empty());
+            Assert.AreEqual(0,Read("Decals"));
+        }
+
+        [Test]
+        public void MeteorDescendsLeavesFiveSecondsOfFlamesThenACoolingMark()
+        {
+            effects=SpellView.Create(camera);
+            var match=Cast("meteor");
+            Step(match,1);
+            Assert.Greater(Read(),0);
+            Assert.AreEqual(1,patterns[0].y);
+            float initial=origins[0].y;
+            Step(match,49);
+            Assert.Greater(Read(),0);
+            Assert.Less(origins[0].y,initial);
+            Step(match,1);
+            CollectionAssert.AreEqual(new[] {0},ClipFrames(21,13));
+            Step(match,90);
+            CollectionAssert.IsEmpty(ClipFrames(21,13));
+            CollectionAssert.IsNotEmpty(ClipFrames(122,15));
+            Step(match,61);
+            CollectionAssert.IsEmpty(ClipFrames(122,15));
+            Assert.AreEqual(1,Read("Decals"));
+            Step(match,75);
+            Assert.AreEqual(0,Read("Decals"));
+        }
+
+        [Test]
+        public void SingularityContractsBeforeItsAuthoritativeBurst()
+        {
+            effects=SpellView.Create(camera);
+            var match=Cast("blackhole");
+            Step(match,30);
+            Assert.Greater(Read(),0);
+            Assert.AreEqual(0,patterns[0].y);
+            float width=sizes[0].z;
+            Step(match,89);
+            Assert.Greater(Read(),0);
+            Assert.Less(sizes[0].z,width);
+            var frame=Step(match,1);
+            Assert.IsTrue(System.Array.Exists(frame.events,e=>e.kind=="burst" && e.spell=="blackhole" && e.r==10));
+            Step(match,30);
+            Assert.AreEqual(0,Read());
+        }
+
+        [Test]
+        public void ShieldAndBeamAreQuadsWithAnchorsAndReticleStaysOnGround()
+        {
+            effects=SpellView.Create(camera);
+            var state = Empty();
+            state.players=new[] {new PlayerState {id="a",alive=true,shield=8}};
+            effects.Tick(.03f,state);
+            Assert.AreEqual(1,Read());
+            Assert.AreEqual(0,Read("Decals"));
+            effects.Reticle(true,new Vector3(3,2,-5),true);
+            effects.Push(new[] {new BattleEvent {kind="beam",spell="ray",x=-1,z=1,x2=2,z2=-4}});
+            effects.Tick(.03f,state);
+            Assert.AreEqual(3,Read("Ribbons"));
+            Assert.AreEqual(new Vector3(-1,0,-1),origins[0]);
+            Assert.AreEqual(new Vector4(2,0,4,1),patterns[0]);
+            Assert.AreEqual(3,Read("Decals"));
+            Assert.AreEqual(new Vector3(3,.045f,-5),origins[0]);
+        }
+    }
+}

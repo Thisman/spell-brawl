@@ -1,0 +1,11 @@
+{
+  "name": "SpellBrawl",
+  "references": [
+    "Unity.Networking.Transport",
+    "Unity.Collections",
+    "Unity.InputSystem",
+    "Unity.Services.Core",
+    "Unity.Services.Authentication",
+    "Unity.Services.Multiplayer"
+  ]
+}

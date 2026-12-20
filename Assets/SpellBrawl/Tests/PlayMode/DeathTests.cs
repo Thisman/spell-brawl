@@ -1,0 +1,115 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.TestTools;
+
+namespace SpellBrawl.PlayTests
+{
+    public sealed class DeathTests : SceneInputTest
+    {
+        const string Duration = "spellbrawl.deathDuration";
+        int? previous;
+        LocalGame game;
+        SoloSession session;
+        double now;
+
+        [SetUp]
+        public void BeforeRound()
+        {
+            previous = PlayerPrefs.HasKey(Duration) ? PlayerPrefs.GetInt(Duration) : (int?)null;
+            RoomClient.Endpoint = "http://127.0.0.1:1/"+System.Guid.NewGuid().ToString("N");
+        }
+
+        [TearDown]
+        public void RestoreDuration()
+        {
+            if (previous.HasValue) PlayerPrefs.SetInt(Duration,previous.Value);
+            else PlayerPrefs.DeleteKey(Duration);
+        }
+
+        IEnumerator StartBattle(int seconds)
+        {
+            PlayerPrefs.SetInt(Duration,seconds);
+            yield return Open("Main");
+            game = Camera.main.GetComponent<LocalGame>();
+            game.SendMessage("StartRound");
+            session = Read<SoloSession>(game,"session");
+            for (int i=0;i<7;++i) session.Pick(i,session.Room.choices[0],Time.realtimeSinceStartupAsDouble);
+            // Advance past countdown. Drive snapshots manually while the
+            // independent client-side animation runs on real frame time.
+            now = Time.realtimeSinceStartupAsDouble+10;
+            session.Update(now);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator BothDeathsKeepTheirModelsButOnlyLocalDeathDelaysSpectating()
+        {
+            yield return StartBattle(2);
+            var battle = session.Battle;
+            var players = battle.players;
+            var models = Read<Dictionary<string,MageModel>>(Read<WorldView>(game,"world"),"models");
+            var mage = models[players[0].id];
+            var other = models[players[1].id];
+            battle.Kill(players[1],players[0]);
+            session.Update(now+=.1);
+            yield return null;
+            float otherDeadline = Time.realtimeSinceStartup + GameSettings.DefaultDeathDuration + .5f;
+            Assert.IsTrue(other.gameObject.activeSelf);
+            Assert.IsTrue(other.transform.Find("Body").gameObject.activeSelf);
+            var otherHat = System.Array.Find(other.GetComponentsInChildren<Transform>(), p => p.name.StartsWith("arena/hat"));
+            Assert.AreSame(other.transform,otherHat.parent);
+            Assert.AreEqual(0,Read<float>(game,"deathDuration"));
+
+            players[0].y = 2;
+            battle.Kill(players[0],null);
+            session.Update(now+=.1);
+            InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Left));
+            yield return null;
+            InputSystem.QueueStateEvent(mouse,new MouseState());
+            yield return new WaitForSecondsRealtime(1.05f);
+            Assert.AreEqual(0,Read<int>(game,"watch"));
+            Assert.IsTrue(mage.gameObject.activeSelf);
+            Assert.IsFalse(mage.transform.Find("Body").gameObject.activeSelf);
+            Assert.AreEqual(2,mage.transform.position.y,.001f);
+            Assert.AreEqual(2,players[0].y);
+            battle.Kill(players[2],null);
+            session.Update(now+=.1);
+            yield return new WaitForSecondsRealtime(1.05f);
+            Assert.IsFalse(mage.gameObject.activeSelf);
+            Assert.AreEqual(battle.mode=="teams" ? 4 : 3,Read<int>(game,"watch"));
+            while (other.gameObject.activeSelf && Time.realtimeSinceStartup < otherDeadline)
+                yield return null;
+            Assert.IsFalse(other.gameObject.activeSelf);
+        }
+
+        [UnityTest]
+        public IEnumerator LastDeathFinishesBeforeResultsEvenWithoutAnotherSnapshot()
+        {
+            yield return StartBattle(1);
+            var battle = session.Battle;
+            foreach (var p in battle.players) if (p!=battle.players[1]) battle.Kill(p,null);
+            session.Update(now+.1);
+            yield return null;
+            Assert.AreEqual("results",session.Room.phase);
+            Assert.IsNull(Read<PlayerState[]>(game,"scores"));
+            yield return new WaitForSecondsRealtime(1.05f);
+            Assert.IsNotNull(Read<PlayerState[]>(game,"scores"));
+        }
+
+        [UnityTest]
+        public IEnumerator ZeroDelaySwitchesOnTheFirstFrame()
+        {
+            yield return StartBattle(0);
+            session.Battle.Kill(session.Battle.players[0],null);
+            session.Update(now+.1);
+            yield return null;
+            Assert.Greater(Read<int>(game,"watch"),0);
+        }
+    }
+}
+#endif

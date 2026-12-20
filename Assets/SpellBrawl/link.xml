@@ -1,0 +1,4 @@
+<linker>
+  <!-- The WebGL room host serializes anonymous server replies through Json.NET. -->
+  <assembly fullname="SpellBrawl" preserve="all" />
+</linker>

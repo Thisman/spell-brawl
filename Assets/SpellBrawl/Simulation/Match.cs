@@ -1,0 +1,251 @@
+using System;
+using System.Collections.Generic;
+using static System.Math;
+using static SpellBrawl.Maps;
+
+namespace SpellBrawl
+{
+    // One deterministic simulation step is 1/30 s. No UnityEngine or wall-clock
+    // dependency here. The parity suite replays the same inputs on the room server.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
+    public sealed partial class Match
+    {
+        public const double Tick = 1.0 / 30;
+        public readonly string map, mode;
+        readonly Func<double> random;
+        public uint? seed;
+        public double time, radius = 24;
+        public int serial;
+        public bool preview;
+        public Winner winner;
+        public readonly Player[] players;
+        public readonly List<Shot> shots = new List<Shot>();
+        public List<Zone> zones = new List<Zone>();
+        List<Zone> nextZones = new List<Zone>();
+        public readonly List<BattleEvent> events = new List<BattleEvent>();
+        string actionSeq, source;
+        int child;
+
+        static double Limit(double x, double lo, double hi) => Min(hi, Max(lo, x));
+        static double Clean(double x) => double.IsNaN(x) || double.IsInfinity(x) ? 0 : Limit(x, -100, 100);
+        static double Gap(Point a, Point b) => Hypot(a.x - b.x, a.z - b.z);
+        static bool Hostile(Player a, Player b) => a != b && (a.team == 0 || a.team != b.team);
+        static (double, double) Direction(double x, double z)
+        {
+            double len = Hypot(x,z);
+            return len < 1e-6 ? (0d, 0d) : (x/len, z/len);
+        }
+
+        // Round ties toward positive infinity, including negative values.
+        static int Nearest(double n)
+        {
+            double floor = Floor(n);
+            return (int)(n - floor >= .5 ? floor + 1 : floor);
+        }
+        static double Quantize(double n) => Nearest(n * 100) / 100d;
+
+        public Match(Player[] players, string mode = "ffa", Func<double> random = null, string map = Default)
+        {
+            this.mode = mode;
+            this.map = map;
+            this.random = random ?? new Random().NextDouble;
+            this.players = new Player[players.Length];
+
+            for (int i = 0; i < players.Length; ++i)
+            {
+                var row = players[i];
+                var p = this.players[i] = new Player
+                {
+                    id = row.id, name = row.name, skin = row.skin, bot = row.bot,
+                    outfit = row.outfit >= 0 && row.outfit < 64 ? row.outfit : 0,
+                    team = mode == "teams" ? row.team : 0, picks = row.picks
+                };
+                double angle = 2*PI*i/players.Length;
+                int seat = i, count = players.Length;
+                if (mode == "teams")
+                {
+                    count = seat = 0;
+                    for (int j = 0; j < players.Length; ++j)
+                    {
+                        if (players[j].team != p.team) continue;
+                        if (j < i) ++seat;
+                        ++count;
+                    }
+                    angle = (p.team == 1 ? 0 : PI) + (seat - (count - 1)/2d)*.46;
+                }
+                p.hp = p.maxHp = p.Has("heart") ? 150 : 120;
+                if (map == "isles") (p.x,p.z) = IslandSpawn(seat,count,p.team);
+                else { p.x = Sin(angle)*17; p.z = Cos(angle)*17; }
+                (p.ax,p.az) = Direction(-p.x,-p.z);
+                p.ai.think = this.random()*.42;
+                p.ai.cast = 1.8 + this.random()*2.4;
+                p.ai.ultimate = 18 + this.random()*15;
+            }
+        }
+
+        public void Input(string id, MatchInput input)
+        {
+            var p = Array.Find(players, q => q.id == id);
+            if (p == null || p.bot || !p.alive || winner != null || input == null) return;
+            Control(p, input);
+        }
+
+        public void Control(Player p, MatchInput input)
+        {
+            double x = Clean(input.x), z = Clean(input.z);
+            double len = Max(1, Hypot(x,z));
+            p.moveX = x/len;
+            p.moveZ = z/len;
+            var (dx,dz) = Direction(Clean(input.ax),Clean(input.az));
+            if (dx != 0 || dz != 0) { p.ax = dx; p.az = dz; }
+            p.lastInput = time;
+            if (input.jump) { p.jump = true; p.jumpSeq = input.seq; }
+            if (input.cast < 0 || input.cast > 4) return;
+            double d = Clean(input.d);
+            var aim = new MatchInput
+            {
+                cast = input.cast, seq = input.seq, ax = p.ax, az = p.az,
+                d = Limit(d == 0 ? 14 : d, 1, 36)
+            };
+            for (int i = 0; i < p.casts.Count; ++i)
+            {
+                if (p.casts[i].cast != input.cast) continue;
+                p.casts[i] = aim;
+                return;
+            }
+            p.casts.Add(aim);
+        }
+
+        public void SetBot(string id, bool on)
+        {
+            var p = Array.Find(players, q => q.id == id);
+            if (p == null) return;
+            p.bot = on;
+            p.casts.Clear();
+            p.moveX = p.moveZ = 0;
+            p.jump = false;
+            p.ai.think = 0;
+        }
+
+        public void Remove(string id)
+        {
+            var p = Array.Find(players, q => q.id == id);
+            if (p == null || !p.alive || winner != null) return;
+            Kill(p, null);
+            CheckWinner();
+        }
+
+        public void CheckWinner()
+        {
+            Player first = null;
+            foreach (var p in players)
+            {
+                if (!p.alive) continue;
+                if (first == null) first = p;
+                else if (mode != "teams" || first.team != p.team) return;
+            }
+            // Keep the canonical protocol values. Display labels are localised separately.
+            if (first == null) winner = new Winner { name = "Ничья" };
+            else if (mode == "teams")
+                winner = new Winner { team = first.team, name = first.team == 1 ? "Синие" : "Красные" };
+            else if (mode == "ffa") winner = new Winner { id = first.id, name = first.name };
+        }
+
+        public void Step(double dt = Tick)
+        {
+            if (winner != null || !(dt > 0)) return;
+            time += dt;
+            radius = Limit(24 - Max(0,time-90)*.2,0,24);
+            foreach (var p in players)
+            {
+                if (!p.alive) continue;
+                if (!Active(p,"shield")) p.shield = 0;
+                for (int i = 0; i < 5; ++i) p.cd[i] = Max(0,p.cd[i]-dt);
+                if (p.bot) Bot(p);
+                foreach (var aim in p.casts)
+                {
+                    child = 0;
+                    actionSeq = aim.seq != 0 ? aim.seq.ToString() : p.bot ? "b"+Nearest(time*30)+"-"+aim.cast : null;
+                    Cast(p,aim.cast,aim);
+                    actionSeq = null;
+                }
+                p.casts.Clear();
+            }
+            // A child (e.g. fire left by a meteor) first ticks on the next step.
+            (zones,nextZones) = (nextZones,zones);
+            foreach (var zone in nextZones)
+            {
+                source = (zone.origin ?? "z"+zone.id) + "." + Nearest((zone.duration-zone.left)*30);
+                if (AdvanceZone(zone,dt)) zones.Add(zone);
+            }
+            nextZones.Clear();
+
+            int keep = 0;
+            for (int i = 0; i < shots.Count; ++i)
+            {
+                var shot = shots[i];
+                source = (shot.origin ?? "s"+shot.id) + "." + (shot.returning ? "back" : shot.bounces.ToString());
+                if (AdvanceShot(shot,dt)) shots[keep++] = shot;
+            }
+            shots.RemoveRange(keep,shots.Count-keep);
+            source = null;
+            foreach (var p in players) if (p.alive) Move(p,dt);
+            CheckWinner();
+        }
+
+        public MatchState Snapshot()
+        {
+            var frame = new MatchState
+            {
+                map = map, time = Quantize(time), radius = Quantize(radius),
+                players = new PlayerState[players.Length], shots = new ShotState[shots.Count],
+                zones = new ZoneState[zones.Count], events = events.ToArray(), winner = winner
+            };
+            events.Clear();
+            for (int i = 0; i < players.Length; ++i)
+            {
+                var p = players[i];
+                double? cold = Freeze(p);
+                var state = frame.players[i] = new PlayerState
+                {
+                    id = p.id, name = p.name, skin = p.skin, outfit = p.outfit, team = p.team, bot = p.bot,
+                    x = Quantize(p.x), y = Quantize(p.y), z = Quantize(p.z),
+                    ax = Quantize(p.ax), az = Quantize(p.az), vx = Quantize(p.vx), vz = Quantize(p.vz),
+                    hp = Ceiling(p.hp), maxHp = p.maxHp, alive = p.alive, picks = p.picks, kills = p.kills,
+                    healed = Quantize(p.healed), shield = Ceiling(p.shield), outside = p.outside,
+                    haste = Active(p,"haste"), slow = Active(p,"slow"), phase = Protected(p),
+                    ice = Active(p,"ice"), stun = Active(p,"stun"), silence = Active(p,"silence"),
+                    root = Active(p,"root"), reflect = Active(p,"reflect"), rage = Active(p,"rage"),
+                    boost = Active(p,"boost"), sanctuary = Active(p,"sanctuary"), veil = Active(p,"phase"),
+                    frozen = cold.HasValue, freeze = cold ?? 0, poisoned = p.poison != null,
+                    poisonAge = p.poison == null ? 0 : Max(0,1+time-p.poison.next),
+                    disarmed = Active(p,"disarm")
+                };
+                state.pulled = PullDirection(p,out state.pullX,out state.pullZ);
+                for (int j = 0; j < 5; ++j) state.cd[j] = Quantize(p.cd[j]);
+            }
+            for (int i = 0; i < shots.Count; ++i)
+            {
+                var s = shots[i];
+                frame.shots[i] = new ShotState
+                {
+                    id = s.id, owner = s.owner.id, kind = s.kind, spell = s.spell, color = s.color, r = s.r,
+                    x = Quantize(s.x), y = Quantize(s.y), z = Quantize(s.z), vx = Quantize(s.vx), vz = Quantize(s.vz)
+                };
+            }
+            for (int i = 0; i < zones.Count; ++i)
+            {
+                var z = zones[i];
+                frame.zones[i] = new ZoneState
+                {
+                    id = z.id, owner = z.owner.id, kind = z.kind, spell = z.spell, color = z.color, r = z.r,
+                    x = Quantize(z.x), z = Quantize(z.z), left = Quantize(z.left), duration = z.duration,
+                    target = z.target?.id, x2 = Quantize(z.x2), z2 = Quantize(z.z2)
+                };
+            }
+            return frame;
+        }
+    }
+}
