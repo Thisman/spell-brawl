@@ -310,7 +310,7 @@ namespace SpellBrawl
             {
                 ClearControls();
                 deathStart = sampleTime;
-                deathDuration = ui.Settings.DeathDuration;
+                deathDuration = world.MageAnimation.DeathDuration;
             }
             frame = state;
             if (watch >= frame.players.Length) watch = 0;

@@ -18,10 +18,18 @@ namespace SpellBrawl.PlayTests
             var mage = Read<DressingRoom>(gallery,"display").Hero;
             var body = mage.transform.Find("Body");
             var hat = System.Array.Find(body.GetComponentsInChildren<Transform>(), part => part.name.StartsWith("preview/hat"));
+            var shared = Resources.Load<MageAnimationSettings>(nameof(MageAnimationSettings));
+            Assert.AreSame(shared,gallery.MageAnimation);
+            var animation = Object.Instantiate(shared);
             var previous = Keyboard.current;
             var keys = InputSystem.AddDevice<Keyboard>();
             try
             {
+                using var inspector = new UnityEditor.SerializedObject(animation);
+                var duration = inspector.FindProperty("deathDuration");
+                duration.floatValue = 1.5f;
+                inspector.ApplyModifiedPropertiesWithoutUndo();
+                gallery.MageAnimation = animation;
                 InputSystem.EnableDevice(keys);
                 keys.MakeCurrent();
                 IEnumerator Press(Key key)
@@ -39,7 +47,7 @@ namespace SpellBrawl.PlayTests
                 Assert.IsFalse(Read<bool>(gallery,"walk"));
                 Assert.AreSame(mage.transform,hat.parent);
                 var pose = body.localRotation;
-                yield return new WaitForSeconds(GameSettings.DefaultDeathDuration * .5f);
+                yield return new WaitForSeconds(animation.DeathDuration * .5f);
                 Assert.AreEqual(pose,body.localRotation);
                 Assert.AreEqual(Vector3.one,body.localScale);
                 Assert.IsFalse(body.gameObject.activeSelf);
@@ -50,14 +58,21 @@ namespace SpellBrawl.PlayTests
                 Assert.That(Read<float>(gallery,"death"), Is.InRange(0f,.49f));
                 Assert.IsTrue(body.gameObject.activeSelf);
                 Assert.Greater(hat.position.y,dropped);
-                yield return new WaitForSeconds(GameSettings.DefaultDeathDuration);
+                yield return new WaitForSeconds(animation.DeathDuration);
                 Assert.Less(Read<float>(gallery,"death"),0);
                 Assert.AreEqual(Vector3.one,body.localScale);
                 Assert.AreSame(body,hat.parent);
                 Assert.IsTrue(body.gameObject.activeSelf);
+                duration.floatValue = 0;
+                inspector.ApplyModifiedPropertiesWithoutUndo();
+                yield return Press(Key.D);
+                Assert.Less(Read<float>(gallery,"death"),0);
+                Assert.AreSame(body,hat.parent);
             }
             finally
             {
+                gallery.MageAnimation = shared;
+                Object.Destroy(animation);
                 InputSystem.RemoveDevice(keys);
                 if (previous != null && previous.added) previous.MakeCurrent();
             }

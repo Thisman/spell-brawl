@@ -16,6 +16,22 @@ namespace SpellBrawl.Tests
         public void SupportedScreens(int width, int height, Viewport expected)
             => Assert.AreEqual(expected,ScreenMode(width,height));
 
+        [TestCase(1280,720,720,1f)]
+        [TestCase(2560,1440,720,2f)]
+        [TestCase(1920,1080,900,1.2f)]
+        [TestCase(1920,1080,0,1f)]
+        [TestCase(1280,720,1440,.5f)]
+        public void ResolutionScalesEverySlotAroundTheSameAnchor(int w,int h,int target,float factor)
+        {
+            float scale = DisplayScale(w,h,target);
+            Assert.AreEqual(factor,scale,.0001f);
+            for (int i=0;i<5;i++)
+            {
+                var screen = new Vector2(w*.5f+(i-2)*78*factor,h-70*factor);
+                Assert.AreEqual(i,LocalGame.ControlAt(screen/scale,w/scale,h/scale,false));
+            }
+        }
+
         [Test]
         public void EverySlotCanBeTappedAndNavigationCannotFire()
         {
@@ -43,8 +59,8 @@ namespace SpellBrawl.Tests
         [TestCase(768,600,258,542,0)]
         public void SpellHotspotsFollowTheVisibleCombatBar(float width,float height,float x,float y,int slot)
         {
-            float scale = Mathf.Min(width/980,height/720);
-            Assert.AreEqual(slot,LocalGame.ControlAt(new Vector2(x,y)/scale,width/scale,height/scale,false,scale));
+            float scale = DisplayScale(width,height,720);
+            Assert.AreEqual(slot,LocalGame.ControlAt(new Vector2(x,y)/scale,width/scale,height/scale,false));
         }
 
         [TestCase(1215,570,5)]

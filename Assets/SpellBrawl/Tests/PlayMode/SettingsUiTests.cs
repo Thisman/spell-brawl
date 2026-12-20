@@ -24,7 +24,7 @@ namespace SpellBrawl.PlayTests
             keys = InputSystem.AddDevice<Keyboard>();
             InputSystem.EnableDevice(keys);
             keys.MakeCurrent();
-            foreach (var key in new[]{"masterVolume","uiVolume","battleVolume","mute","sensitivity","scrollSpeed","invertY","deathDuration"})
+            foreach (var key in new[]{"masterVolume","uiVolume","battleVolume","mute","sensitivity","scrollSpeed","invertY","resolutionHeight"})
             {
                 string path = "spellbrawl."+key;
                 preferences[path] = PlayerPrefs.HasKey(path) ? PlayerPrefs.GetInt(path) : (int?)null;
@@ -66,9 +66,9 @@ namespace SpellBrawl.PlayTests
             if (!Headless) BatchRepaint(controller);
         }
 
-        static Vector2 ScreenPoint(Vector2 point)
+        Vector2 ScreenPoint(Vector2 point)
         {
-            var p = point*LocalUi.Scale;
+            var p = point*ui.Scale;
             return new Vector2(p.x,Screen.height-p.y);
         }
 
@@ -83,7 +83,7 @@ namespace SpellBrawl.PlayTests
 
         IEnumerator ClickSettings()
         {
-            Vector2 middle = new Vector2(Screen.width,Screen.height)/LocalUi.Scale*.5f;
+            Vector2 middle = new Vector2(Screen.width,Screen.height)/ui.Scale*.5f;
             var button = new Rect(middle.x-176,middle.y+6,352,50);
             yield return Move(button.center,true);
             if (Headless) CheckHit(ui,button,false);
@@ -99,17 +99,50 @@ namespace SpellBrawl.PlayTests
             Assert.IsTrue(ui.SettingsVisible);
         }
 
+        Rect SettingsWindow
+        {
+            get
+            {
+                var middle = new Vector2(Screen.width,Screen.height)/ui.Scale*.5f;
+                float height = Mathf.Min(middle.y*2-60,Mathf.Clamp(Screen.height-64,440,520));
+                return new Rect(middle.x-240,middle.y-height*.5f+149,480,height-248);
+            }
+        }
+
+        IEnumerator Tap(Vector2 point)
+        {
+            yield return Move(point,true);
+            yield return Move(point,false);
+        }
+
+        IEnumerator ScrollToBottom(float contentHeight)
+        {
+            var window = SettingsWindow;
+            if (window.height < contentHeight)
+            {
+                // The second label can be dragged without grabbing a thumb.
+                var from = window.position+new Vector2(90,88);
+                var to = from+Vector2.down*86;
+                yield return Move(from,true);
+                var drag = new MouseState {position=ScreenPoint(to),delta=ScreenPoint(to)-ScreenPoint(from)};
+                InputSystem.QueueStateEvent(mouse,drag.WithButton(MouseButton.Left));
+                yield return null;
+                BatchRepaint(controller);
+                yield return Move(to,false);
+            }
+            Assert.That(Read<float>(ui,"settingsOffset"),
+                Is.EqualTo(Mathf.Max(0,contentHeight-window.height)).Within(1));
+        }
+
         IEnumerator DragMaster()
         {
-            float height = Mathf.Clamp(Screen.height-128,350,452);
-            float top = (Screen.height/LocalUi.Scale-height)*.5f;
-            float left = Screen.width/LocalUi.Scale*.5f-240;
-            float width = height < 450 ? 462 : 480;
-            var from = new Vector2(left+12+.25f*(width-24),top+206);
-            var to = new Vector2(left+12+.75f*(width-24),top+206);
+            var window = SettingsWindow;
+            float width = window.height < 272 ? 462 : 480;
+            var from = window.position+new Vector2(12+.25f*(width-24),50);
+            var to = window.position+new Vector2(12+.75f*(width-24),50);
             if (Headless)
             {
-                var track = new Rect(left,top+186,width,40);
+                var track = new Rect(window.x,window.y+30,width,40);
                 yield return Move(from,true);
                 CheckHit(ui,track,false);
                 yield return Move(to,false);
@@ -144,36 +177,62 @@ namespace SpellBrawl.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator ControlsSaveTheDelayBeforeSpectating()
+        public IEnumerator SoundPageSavesAllThreeVolumesAndMute()
         {
             if (Headless) Assert.Ignore("Requires IMGUI rendering");
             yield return Load<LocalGame>("Main");
             yield return Press(Key.Escape);
-            Assert.AreEqual(3,ui.Settings.DeathDuration);
-            float height = Mathf.Clamp(Screen.height-128,350,452);
-            var top = new Vector2(Screen.width/LocalUi.Scale,Screen.height/LocalUi.Scale-height)*.5f;
-            var tab = top+new Vector2(164,106);
-            yield return Move(tab,true);
-            yield return Move(tab,false);
-            if (height<450)
-            {
-                // Drag the label above the second slider to expose the last row.
-                var from = top+new Vector2(0,235);
-                var to = from+Vector2.down*104;
-                yield return Move(from,true);
-                var drag = new MouseState {position=ScreenPoint(to),delta=ScreenPoint(to)-ScreenPoint(from)};
-                InputSystem.QueueStateEvent(mouse,drag.WithButton(MouseButton.Left));
-                yield return null;
-                BatchRepaint(controller);
-                yield return Move(to,false);
-                Assert.That(Read<float>(ui,"settingsOffset"),Is.EqualTo(450-height).Within(1));
-            }
-            var slider = top+new Vector2(height<450 ? 137 : 152,404-Read<float>(ui,"settingsOffset"));
-            yield return Move(slider,true);
-            yield return Move(slider,false);
-            Assert.AreEqual(5,ui.Settings.DeathDuration);
+            yield return DragMaster();
+            var window = SettingsWindow;
+            float width = window.height < 272 ? 462 : 480;
+            yield return Tap(window.position+new Vector2(width/2,123));
+            yield return ScrollToBottom(272);
+            yield return Tap(new Vector2(window.x+12+.25f*(width-24),window.yMax-76));
+            yield return Tap(new Vector2(window.x+20,window.yMax-25));
+            var saved = new GameSettings();
+            Assert.AreEqual(.75f,saved.MasterVolume);
+            Assert.AreEqual(.5f,saved.UiVolume);
+            Assert.AreEqual(.25f,saved.BattleVolume);
+            Assert.IsFalse(saved.Muted);
+            yield return Tap(new Vector2(window.center.x,window.yMax+44));
+            Assert.IsFalse(ui.SettingsVisible);
+        }
+
+        [UnityTest]
+        public IEnumerator GraphicsArrowsSaveScreenResolutionInBothDirections()
+        {
+            if (Headless) Assert.Ignore("Requires IMGUI rendering");
+            yield return Load<LocalGame>("Main");
             yield return Press(Key.Escape);
-            Assert.AreEqual(5,new GameSettings().DeathDuration);
+            yield return Tap(SettingsWindow.position+new Vector2(240,-43));
+            Assert.AreEqual(720,ui.Settings.ResolutionHeight);
+            yield return Tap(SettingsWindow.center+Vector2.right*216);
+            Assert.AreEqual(900,new GameSettings().ResolutionHeight);
+            yield return Tap(SettingsWindow.center+Vector2.left*216);
+            Assert.AreEqual(720,new GameSettings().ResolutionHeight);
+            Assert.IsTrue(ui.SettingsVisible);
+            yield return Press(Key.Escape);
+        }
+
+        [UnityTest]
+        public IEnumerator ControlsSaveCameraScrollAndInversion()
+        {
+            if (Headless) Assert.Ignore("Requires IMGUI rendering");
+            yield return Load<LocalGame>("Main");
+            yield return Press(Key.Escape);
+            var window = SettingsWindow;
+            yield return Tap(window.position+new Vector2(404,-43));
+            float offset = Mathf.Max(0,(window.height-216)*.5f);
+            yield return Tap(window.position+new Vector2(12,offset+45));
+            yield return Tap(window.position+new Vector2(window.height<216 ? 450 : 468,offset+129));
+            yield return ScrollToBottom(216);
+            yield return Tap(new Vector2(window.x+20,window.yMax-offset-25));
+            yield return Tap(new Vector2(window.center.x,window.yMax+44));
+            Assert.IsFalse(ui.SettingsVisible);
+            var saved = new GameSettings();
+            Assert.AreEqual(.25f,saved.Sensitivity);
+            Assert.AreEqual(2,saved.ScrollSpeed);
+            Assert.IsTrue(saved.InvertY);
         }
 
         [UnityTest]
@@ -211,7 +270,7 @@ namespace SpellBrawl.PlayTests
             Assert.IsFalse(Menu());
             Assert.AreSame(controller,Camera.main.GetComponent<T>());
             if (controller is SpellGallery)
-                yield return Click(controller,SpellTab(1),"tab",1,true);
+                yield return Click(controller,SpellTab(ui,1),"tab",1,true);
         }
 
         [UnityTest]

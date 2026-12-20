@@ -21,12 +21,21 @@ namespace SpellBrawl
 
         public float Width { get; private set; }
         public float Height { get; private set; }
-        public static float Scale => Mathf.Min(Screen.width / 980f, Screen.height / 720f);
+        // One coordinate system for all menus, combat, and pointer input. The
+        // Editor keeps its Game view size and previews the selected resolution.
+        public float Scale => DisplayScale(Screen.width,Screen.height,Settings.ResolutionHeight);
+        internal static float DisplayScale(float width,float height,int resolutionHeight)
+        {
+            float target = resolutionHeight==0 ? height : resolutionHeight;
+            float fit = Mathf.Min(width/980f,height/720f);
+            return Mathf.Min(fit,height/Mathf.Max(1,target));
+        }
 
         internal LocalAudio Audio { get; }
         public GameSettings Settings { get; } = new GameSettings();
         public LocalUi(GameObject camera = null)
         {
+            Settings.ApplyResolution();
             if (!camera && Camera.main) camera = Camera.main.gameObject;
             if (camera) Audio = new LocalAudio(camera,Settings);
             heavy=Resources.Load<Font>("SpellBrawl");

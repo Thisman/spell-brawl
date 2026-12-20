@@ -14,6 +14,7 @@ namespace SpellBrawl
         readonly Dictionary<string, float> deaths = new Dictionary<string, float>();
         readonly ArenaView arena;
         readonly SpellView spells;
+        public MageAnimationSettings MageAnimation { get; set; } = MageAnimationSettings.Load();
         public static Vector3 Position(Point p) => new Vector3((float)p.x,(float)p.y,(float)-p.z);
 
         // Keep the health bar clear of this mage's overhead effects.
@@ -51,12 +52,12 @@ namespace SpellBrawl
                 float progress = -1;
                 if (p.alive) deaths.Remove(p.id);
                 else if (p.id == local) progress = death;
-                else if (known && mage.gameObject.activeSelf)
+                else if (known && mage.gameObject.activeSelf && MageAnimation.DeathDuration > 0)
                 {
                     // A reconnect starts with the eliminated players hidden.
                     // Only animate deaths actually witnessed by this client.
                     if (!deaths.TryGetValue(p.id,out float start)) deaths[p.id] = start = clock;
-                    progress = (clock-start)/GameSettings.DefaultDeathDuration;
+                    progress = (clock-start)/MageAnimation.DeathDuration;
                 }
                 bool visible = p.alive || (progress >= 0 && progress < 1);
                 mage.gameObject.SetActive(visible);

@@ -8,11 +8,11 @@ namespace SpellBrawl
     // Percentages are saved as integers so the sliders reopen on the same step.
     public sealed class GameSettings
     {
-        public const int DefaultDeathDuration = 3;
-        internal const int MaxDeathDuration = 6;
         readonly string prefix;
         bool dirty;
-        int master, menu, battle, sensitivity, scroll, mute, invert, deathDuration;
+        static readonly int[] resolutions = { 0,720,900,1080,1440,2160 };
+        int resolutionHeight;
+        int master, menu, battle, sensitivity, scroll, mute, invert;
         internal event Action AudioChanged;
 
         public GameSettings() : this("spellbrawl.") { }
@@ -27,9 +27,44 @@ namespace SpellBrawl
             battle = Volume("battleVolume");
             sensitivity = Speed("sensitivity");
             scroll = Speed("scrollSpeed");
-            deathDuration = Clamp(PlayerPrefs.GetInt(prefix+"deathDuration",DefaultDeathDuration),0,MaxDeathDuration);
             mute = PlayerPrefs.GetInt(prefix+"mute")==1 ? 1 : 0;
             invert = PlayerPrefs.GetInt(prefix+"invertY")==1 ? 1 : 0;
+            int saved = PlayerPrefs.GetInt(prefix+"resolutionHeight",720);
+            resolutionHeight = Array.IndexOf(resolutions,saved)>=0 ? saved : 720;
+        }
+
+        public int ResolutionHeight => resolutionHeight;
+        public Vector2Int ResolutionSize => RenderSize(Screen.width,Screen.height,resolutionHeight);
+
+        internal static Vector2Int RenderSize(int width,int height,int targetHeight)
+        {
+            if (targetHeight==0 || height<=0) return new Vector2Int(width,height);
+            return new Vector2Int(RoundToInt(width*(float)targetHeight/height),targetHeight);
+        }
+
+        public void StepResolution(int direction)
+        {
+            int index = Array.IndexOf(resolutions,resolutionHeight);
+            int next = (index+resolutions.Length+Math.Sign(direction))%resolutions.Length;
+            Set(ref resolutionHeight,"resolutionHeight",resolutions[next]);
+            ApplyResolution();
+        }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern void SpellBrawl_SetResolution(int height);
+#endif
+
+        internal void ApplyResolution()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            SpellBrawl_SetResolution(resolutionHeight);
+#elif UNITY_STANDALONE && !UNITY_EDITOR && !UNITY_SERVER
+            var size = resolutionHeight==0
+                ? new Vector2Int(Display.main.systemWidth,Display.main.systemHeight)
+                : ResolutionSize;
+            Screen.SetResolution(size.x,size.y,Screen.fullScreenMode);
+#endif
         }
 
         public float MasterVolume
@@ -60,12 +95,6 @@ namespace SpellBrawl
         {
             get => scroll/100f;
             set => Set(ref scroll,"scrollSpeed",SpeedStep(value));
-        }
-
-        public int DeathDuration
-        {
-            get => deathDuration;
-            set => Set(ref deathDuration,"deathDuration",Clamp(value,0,MaxDeathDuration));
         }
 
         public bool Muted

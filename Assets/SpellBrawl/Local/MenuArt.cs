@@ -41,6 +41,13 @@ namespace SpellBrawl
         public void Gear(Rect r, int skin, int slot, int style) =>
             Stamp(r, (Icon)(40 + 12*Mathf.Clamp(skin,0,5) + slot*4 + (style&3)));
 
+        internal Rect LanguageRect(bool inRoom)
+        {
+            float size = inRoom ? 13 : 17;
+            float right = inRoom ? 1.6f*size : 38;
+            return new Rect(Width-right-6.7f*size,(inRoom ? 1.4f : 1.65f)*size,6.7f*size,2.85f*size);
+        }
+
         public enum Viewport { Play, Rotate, Small }
         public static Viewport ScreenMode(int width, int height)
         {

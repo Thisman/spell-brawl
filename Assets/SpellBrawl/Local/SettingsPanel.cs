@@ -5,8 +5,8 @@ namespace SpellBrawl
 {
     public sealed partial class LocalUi
     {
-        enum SettingsPage { Sound, Audio, Controls }
-        enum Slider { None, Master, Interface, Battle, Sensitivity, Scroll, DeathDuration }
+        enum SettingsPage { Sound, Graphics, Controls }
+        enum Slider { None, Master, Interface, Battle, Sensitivity, Scroll }
 
         public bool SettingsVisible { get; private set; }
         SettingsPage settingsPage;
@@ -42,7 +42,8 @@ namespace SpellBrawl
 
         internal static Rect SettingsPanelRect(float width,float height,float screenHeight)
         {
-            float h = Min(height-60,Clamp(screenHeight-128,350,452));
+            // Reserve enough room for all three volume tracks and the mute switch.
+            float h = Min(height-60,Clamp(screenHeight-64,440,520));
             return new Rect((width-540)*.5f,(height-h)*.5f,540,h);
         }
 
@@ -51,9 +52,6 @@ namespace SpellBrawl
             if (!SettingsVisible) return;
             string T(string ru,string en) => english ? en : ru;
             var panel = SettingsPanelRect(Width,Height,Screen.height);
-            // Keep the tabs in place when the controls page needs another row.
-            float extra = settingsPage == SettingsPage.Controls ? 74 : 0;
-            panel.height += extra;
             float x = panel.x+30, y = panel.y, width = panel.width-60;
             tooltip = null;
             Fill(new Rect(0,0,Width,Height),Hex("#0e0924c7"));
@@ -73,7 +71,7 @@ namespace SpellBrawl
                 string title = page switch
                 {
                     SettingsPage.Sound => T("Звук","Sound"),
-                    SettingsPage.Audio => T("Аудио","Audio"),
+                    SettingsPage.Graphics => T("Графика","Graphics"),
                     _ => T("Управление","Controls")
                 };
                 if (Button(new Rect(x+i*164,y+84,152,45),title,16,compact:true,selected:settingsPage==page))
@@ -81,7 +79,40 @@ namespace SpellBrawl
             }
 
             var window = new Rect(x,y+149,width,panel.height-248);
-            float total = 202+extra;
+            if (settingsPage == SettingsPage.Graphics) DrawResolution(window,english);
+            else DrawSliders(window,english);
+
+            if (Button(new Rect(x,panel.yMax-81,width,51),T("Готово","Done"),18,true,sound:"back"))
+                CloseSettings();
+        }
+
+        void DrawResolution(Rect window,bool english)
+        {
+            string T(string ru,string en) => english ? en : ru;
+            float center = window.center.y;
+            Label(new Rect(window.x,center-74,window.width,32),T("Разрешение экрана","Screen resolution"),20);
+            var display = new Rect(window.x+60,center-24,window.width-120,48);
+            bool previous = Button(new Rect(window.x,display.y,48,48),"",17,icon:Icon.ChevronLeft);
+            bool next = Button(new Rect(window.xMax-48,display.y,48,48),"",17,icon:Icon.ChevronRight);
+            if (previous || next)
+            {
+                Settings.StepResolution(previous ? -1 : 1);
+                Settings.Save();
+            }
+            var size = Settings.ResolutionSize;
+            string value = size.x+" × "+size.y;
+            if (Settings.ResolutionHeight==0) value = T("Как у экрана","Native")+" · "+value;
+            Panel(display,Purple,Hex("#1b1333"));
+            Label(display,value,Settings.ResolutionHeight==0 ? 16 : 18,Gold);
+            Paragraph(new Rect(window.x,center+43,window.width,48),
+                T("Чем ниже разрешение, тем крупнее весь интерфейс.",
+                  "Lower resolutions make the entire interface larger."),16,Pale,center:true);
+        }
+
+        void DrawSliders(Rect window,bool english)
+        {
+            string T(string ru,string en) => english ? en : ru;
+            float total = settingsPage==SettingsPage.Sound ? 272 : 216;
             bool small = window.height < total;
             if (small) window.width -= 18;
             if (activeSlider==Slider.None)
@@ -89,42 +120,36 @@ namespace SpellBrawl
             if (small)
             {
                 float extent = window.height*window.height/total;
-                Fill(new Rect(x+width-6,window.y,6,window.height),Ink);
-                Fill(new Rect(x+width-6,window.y+settingsOffset*window.height/total,6,extent),Hex("#aa85d3"));
+                Fill(new Rect(window.xMax+12,window.y,6,window.height),Ink);
+                Fill(new Rect(window.xMax+12,window.y+settingsOffset*window.height/total,6,extent),Hex("#aa85d3"));
             }
             GUI.BeginGroup(window);
-            float offset = -settingsOffset;
+            float offset = Max(0,(window.height-total)*.5f)-settingsOffset;
             switch (settingsPage)
             {
                 case SettingsPage.Sound:
-                    SettingsSlider(window,offset+12,Slider.Master,T("Общая громкость","Master volume"));
-                    if (SettingsSwitch(window,offset+119,Settings.Muted,T("Выключить звук","Mute all sounds")))
+                    SettingsSlider(window,offset+5,Slider.Master,T("Общая громкость","Master volume"));
+                    SettingsSlider(window,offset+78,Slider.Interface,T("Звуки интерфейса","Interface sounds"));
+                    SettingsSlider(window,offset+151,Slider.Battle,T("Звуки боя","Battle sounds"));
+                    if (SettingsSwitch(window,offset+224,Settings.Muted,T("Выключить звук","Mute all sounds")))
                     {
                         Settings.Muted = !Settings.Muted;
                         Settings.Save();
                         Audio?.Play("click");
                     }
                     break;
-                case SettingsPage.Audio:
-                    SettingsSlider(window,offset+9,Slider.Interface,T("Звуки интерфейса","Interface sounds"));
-                    SettingsSlider(window,offset+108,Slider.Battle,T("Звуки боя","Battle sounds"));
-                    break;
                 case SettingsPage.Controls:
                     SettingsSlider(window,offset,Slider.Sensitivity,T("Чувствительность камеры","Camera sensitivity"));
-                    SettingsSlider(window,offset+74,Slider.Scroll,T("Скорость прокрутки и зума","Scroll and zoom speed"));
-                    if (SettingsSwitch(window,offset+153,Settings.InvertY,T("Инверсия оси Y","Invert Y axis")))
+                    SettingsSlider(window,offset+84,Slider.Scroll,T("Скорость прокрутки и зума","Scroll and zoom speed"));
+                    if (SettingsSwitch(window,offset+168,Settings.InvertY,T("Инверсия оси Y","Invert Y axis")))
                     {
                         Settings.InvertY = !Settings.InvertY;
                         Settings.Save();
                         Audio?.Play("click");
                     }
-                    SettingsSlider(window,offset+210,Slider.DeathDuration,
-                        T("Пауза после смерти","Delay before spectating"),T(" с"," s"));
                     break;
             }
             GUI.EndGroup();
-            if (Button(new Rect(x,panel.yMax-81,width,51),T("Готово","Done"),18,true,sound:"back"))
-                CloseSettings();
         }
 
         bool SettingsSwitch(Rect window,float y,bool on,string label)
@@ -148,7 +173,7 @@ namespace SpellBrawl
             return speed ? Lerp(.25f,2,ratio) : ratio;
         }
 
-        void SettingsSlider(Rect window,float y,Slider slider,string title,string unit="%")
+        void SettingsSlider(Rect window,float y,Slider slider,string title)
         {
             bool speed = slider is Slider.Sensitivity or Slider.Scroll;
             var hit = new Rect(window.x,window.y+y+25,window.width,40);
@@ -165,7 +190,6 @@ namespace SpellBrawl
                     case Slider.Battle: Settings.BattleVolume = next; break;
                     case Slider.Sensitivity: Settings.Sensitivity = next; break;
                     case Slider.Scroll: Settings.ScrollSpeed = next; break;
-                    case Slider.DeathDuration: Settings.DeathDuration = RoundToInt(next*GameSettings.MaxDeathDuration); break;
                 }
                 if (click || !pressedHere)
                 {
@@ -183,12 +207,11 @@ namespace SpellBrawl
                 Slider.Battle => Settings.BattleVolume,
                 Slider.Sensitivity => Settings.Sensitivity,
                 Slider.Scroll => Settings.ScrollSpeed,
-                _ => (float)Settings.DeathDuration/GameSettings.MaxDeathDuration
+                _ => throw new System.ArgumentOutOfRangeException(nameof(slider))
             };
             var line = new Rect(0,y,window.width,25);
             Plain(line,title,17,Cream,TextAnchor.MiddleLeft);
-            int amount = slider == Slider.DeathDuration ? Settings.DeathDuration : RoundToInt(100*value);
-            Label(line,amount+unit,17,Gold,TextAnchor.MiddleRight);
+            Label(line,RoundToInt(100*value)+"%",17,Gold,TextAnchor.MiddleRight);
             float ratio = speed ? InverseLerp(.25f,2,value) : value;
             float cx = Lerp(12,window.width-12,ratio);
             float cy = y+45;

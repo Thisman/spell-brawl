@@ -88,9 +88,8 @@ namespace SpellBrawl
                 if (ui.Button(new Rect(w-160,22,44,46),"",17,sound:null,icon:ui.Audio.Muted ? LocalUi.Icon.VolumeX : LocalUi.Icon.Volume2)) ui.Audio.Toggle();
             }
             Draw();
-            float size=Mathf.Clamp(Screen.width*.013f,14,20)/LocalUi.Scale;
-            float right=Mathf.Clamp(Screen.width*.03f,16,40)/LocalUi.Scale;
-            var language=models?new Rect(w-right-size*6.7f,size*1.65f,size*6.7f,size*2.85f):new Rect(w-106,22,82,46);
+            var language=models?ui.LanguageRect(false):new Rect(w-106,22,82,46);
+            float size=language.width/6.7f;
             if (models && ui.Button(new Rect(language.x-3.58f*size,language.y,2.86f*size,language.height),
                     "",Mathf.RoundToInt(size),icon:LocalUi.Icon.Menu)) menu=true;
             if (ui.Language(language,english,models?Mathf.RoundToInt(size):14))

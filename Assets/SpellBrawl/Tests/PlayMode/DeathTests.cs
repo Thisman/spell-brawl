@@ -11,8 +11,8 @@ namespace SpellBrawl.PlayTests
 {
     public sealed class DeathTests : SceneInputTest
     {
-        const string Duration = "spellbrawl.deathDuration";
-        int? previous;
+        MageAnimationSettings shared, animation;
+        WorldView world;
         LocalGame game;
         SoloSession session;
         double now;
@@ -20,20 +20,18 @@ namespace SpellBrawl.PlayTests
         [SetUp]
         public void BeforeRound()
         {
-            previous = PlayerPrefs.HasKey(Duration) ? PlayerPrefs.GetInt(Duration) : (int?)null;
             RoomClient.Endpoint = "http://127.0.0.1:1/"+System.Guid.NewGuid().ToString("N");
         }
 
         [TearDown]
-        public void RestoreDuration()
+        public void ReleaseAnimation()
         {
-            if (previous.HasValue) PlayerPrefs.SetInt(Duration,previous.Value);
-            else PlayerPrefs.DeleteKey(Duration);
+            if (world != null) world.MageAnimation = shared;
+            if (animation) Object.Destroy(animation);
         }
 
-        IEnumerator StartBattle(int seconds)
+        IEnumerator StartBattle(float seconds)
         {
-            PlayerPrefs.SetInt(Duration,seconds);
             yield return Open("Main");
             game = Camera.main.GetComponent<LocalGame>();
             game.SendMessage("StartRound");
@@ -43,6 +41,17 @@ namespace SpellBrawl.PlayTests
             // independent client-side animation runs on real frame time.
             now = Time.realtimeSinceStartupAsDouble+10;
             session.Update(now);
+            world = Read<WorldView>(game,"world");
+            shared = Resources.Load<MageAnimationSettings>(nameof(MageAnimationSettings));
+            Assert.AreSame(shared,world.MageAnimation);
+            // Exercise the serialized field without modifying the designer's asset.
+            animation = Object.Instantiate(world.MageAnimation);
+            using (var inspector = new UnityEditor.SerializedObject(animation))
+            {
+                inspector.FindProperty("deathDuration").floatValue = seconds;
+                inspector.ApplyModifiedPropertiesWithoutUndo();
+            }
+            world.MageAnimation = animation;
             yield return null;
         }
 
@@ -52,13 +61,13 @@ namespace SpellBrawl.PlayTests
             yield return StartBattle(2);
             var battle = session.Battle;
             var players = battle.players;
-            var models = Read<Dictionary<string,MageModel>>(Read<WorldView>(game,"world"),"models");
+            var models = Read<Dictionary<string,MageModel>>(world,"models");
             var mage = models[players[0].id];
             var other = models[players[1].id];
             battle.Kill(players[1],players[0]);
             session.Update(now+=.1);
             yield return null;
-            float otherDeadline = Time.realtimeSinceStartup + GameSettings.DefaultDeathDuration + .5f;
+            float otherDeadline = Time.realtimeSinceStartup + animation.DeathDuration + .5f;
             Assert.IsTrue(other.gameObject.activeSelf);
             Assert.IsTrue(other.transform.Find("Body").gameObject.activeSelf);
             var otherHat = System.Array.Find(other.GetComponentsInChildren<Transform>(), p => p.name.StartsWith("arena/hat"));
@@ -105,10 +114,15 @@ namespace SpellBrawl.PlayTests
         public IEnumerator ZeroDelaySwitchesOnTheFirstFrame()
         {
             yield return StartBattle(0);
-            session.Battle.Kill(session.Battle.players[0],null);
+            var players = session.Battle.players;
+            var models = Read<Dictionary<string,MageModel>>(world,"models");
+            session.Battle.Kill(players[1],null);
+            session.Battle.Kill(players[0],null);
             session.Update(now+.1);
             yield return null;
             Assert.Greater(Read<int>(game,"watch"),0);
+            Assert.IsFalse(models[players[0].id].gameObject.activeSelf);
+            Assert.IsFalse(models[players[1].id].gameObject.activeSelf);
         }
     }
 }

@@ -39,28 +39,25 @@ namespace SpellBrawl
             }
         }
 
-        // Navigation uses the menu matrix. The combat overlay and touchscreen
-        // use physical pixels, so restore those coordinates for combat taps.
-        public static int ControlAt(Vector2 point, float width, float height, bool touch, float scale=1)
+        public static int ControlAt(Vector2 point, float width, float height, bool touch)
         {
             if (point.x > width-285 && point.y < 73) return -2;
-            var screen = point*scale;
-            if (touch && JumpTile(width*scale,height*scale).Contains(screen)) return 5;
+            if (touch && JumpTile(width,height).Contains(point)) return 5;
             for (int i = 0; i < 5; i++)
             {
-                var tile = SpellTile(i,width*scale,height*scale,touch);
-                if (tile.Contains(screen)) return i;
-                if (!touch && screen.y >= tile.yMax && screen.y < tile.yMax+14 &&
-                    Abs(screen.x-tile.center.x) <= (i == 0 ? 21 : 14)) return i;
+                var tile = SpellTile(i,width,height,touch);
+                if (tile.Contains(point)) return i;
+                if (!touch && point.y >= tile.yMax && point.y < tile.yMax+14 &&
+                    Abs(point.x-tile.center.x) <= (i == 0 ? 21 : 14)) return i;
             }
             return -1;
         }
 
-        static int Slot(Vector2 screen, bool touch)
+        int Slot(Vector2 screen, bool touch)
         {
-            float scale = Scale;
+            float scale = ui.Scale;
             return ControlAt(new Vector2(screen.x,Screen.height-screen.y)/scale,
-                Screen.width/scale,Screen.height/scale,touch,scale);
+                Screen.width/scale,Screen.height/scale,touch);
         }
 
         void TouchControl()
@@ -94,7 +91,7 @@ namespace SpellBrawl
                 }
                 if (finger == padFinger)
                 {
-                    Vector2 delta = (t.screenPosition-pad)/35;
+                    Vector2 delta = (t.screenPosition-pad)/(35*ui.Scale);
                     move = new Vector2(Clamp(delta.x,-1,1),Clamp(delta.y,-1,1));
                 }
                 if (finger == cameraFinger && t.phase == TouchPhase.Moved)
@@ -108,13 +105,13 @@ namespace SpellBrawl
 
         static Rect JumpTile(float width,float height)
         {
-            float unit = 1.7f*HudSize(width,height);
+            float unit = 1.7f*HudEm;
             return new Rect(width-3.7f*unit,height-7*unit,2.3f*unit,2.3f*unit);
         }
 
         void ShowTouchControls(float width,float height)
         {
-            Vector2 origin = padFinger >= 0 ? new Vector2(pad.x,height-pad.y) : new Vector2(width*.13f,height*.80f);
+            Vector2 origin = padFinger >= 0 ? new Vector2(pad.x,Screen.height-pad.y)/ui.Scale : new Vector2(width*.13f,height*.80f);
             var nub = origin + new Vector2(move.x,-move.y)*30;
             var border = Hex("#ffffff91");
             var body = Hex("#22143463");
@@ -122,7 +119,7 @@ namespace SpellBrawl
             ui.Bevel(new Rect(nub.x-20,nub.y-20,40,40),6,Hex("#ffffff87"));
             var jump = JumpTile(width,height);
             HudPanel(jump,border,body);
-            ui.Plain(jump,"↑",RoundToInt(1.7f*HudSize(width,height)),Color.white);
+            ui.Plain(jump,"↑",RoundToInt(1.7f*HudEm),Color.white);
         }
 
         void CameraControl(float dt)

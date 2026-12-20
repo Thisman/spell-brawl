@@ -7,6 +7,7 @@ namespace SpellBrawl
     public sealed class ModelGallery : Gallery
     {
         DressingRoom display;
+        public MageAnimationSettings MageAnimation { get; set; }
         float yaw = -.28f, target = -.28f, lastX;
         float death = -1, turn = -.28f;
         bool dragging, walk;
@@ -25,6 +26,7 @@ namespace SpellBrawl
         protected override void CreateView()
         {
             dragging=false;
+            MageAnimation = MageAnimationSettings.Load();
             display = new DressingRoom(view);
             shade=new Texture2D(2,1,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
             shade.SetPixels(new[]{Hex("#14092d88"),Hex("#14092d00")});
@@ -58,6 +60,7 @@ namespace SpellBrawl
 
         void PreviewDeath()
         {
+            if (MageAnimation.DeathDuration <= 0) return;
             walk = false;
             death = 0;
         }
@@ -92,7 +95,8 @@ namespace SpellBrawl
                 yaw = Mathf.LerpAngle(yaw * Mathf.Rad2Deg, target * Mathf.Rad2Deg, 1 - Mathf.Exp(-dt * 9)) * Mathf.Deg2Rad;
             if (death >= 0)
             {
-                death += dt / GameSettings.DefaultDeathDuration;
+                float duration = MageAnimation.DeathDuration;
+                death = duration > 0 ? death + dt / duration : -1;
                 if (death >= 1) death = -1;
             }
             if (death<0) turn = yaw + Mathf.Sin(Time.time * .86f) * .067f;

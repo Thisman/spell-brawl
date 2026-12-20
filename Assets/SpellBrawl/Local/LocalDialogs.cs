@@ -24,10 +24,7 @@ namespace SpellBrawl
             ui.Heading(new Rect(r.x+DialogInset,r.y+28.1f,r.width-112,38.9f),heading,26);
             bool close = ui.Button(new Rect(r.xMax-DialogInset-39,r.y+28.1f,39,39),"",14,
                 sound:"back",icon:Icon.X);
-            bool small = Room != null;
-            float size = (small ? Clamp(.01f*Screen.width,12,16) : Clamp(.013f*Screen.width,14,20))/Scale;
-            float right = small ? 1.6f*size : Clamp(.03f*Screen.width,16,40)/Scale;
-            var language = new Rect(W-right-6.7f*size,(small ? 1.4f : 1.65f)*size,6.7f*size,2.85f*size);
+            var language = ui.LanguageRect(Room != null);
             // Consume the release, so a click on the backdrop cannot activate
             // the menu button underneath on the following frame.
             if (!close && !ui.HitBackdrop(r,language)) return true;

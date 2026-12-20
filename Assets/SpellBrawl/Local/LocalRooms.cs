@@ -63,8 +63,8 @@ namespace SpellBrawl
         {
             bool relay = RelayPlay.Enabled;
             bool active = !relay && ping >= 0;
-            float gap = Mathf.Clamp(Screen.width*.03f,16,40)/Scale;
-            int size = Mathf.RoundToInt(Mathf.Clamp(Screen.width*.011f,14,17)/Scale);
+            const float gap = 32;
+            const int size = 14;
             float y = H-gap-size*.65f, side = size*.64f;
             var dot = new Rect(gap,y-side*.5f,side,side);
             ui.Fill(new Rect(dot.x,dot.y+2,side,side),Hex("#241637"));

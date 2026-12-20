@@ -44,6 +44,10 @@ namespace SpellBrawl.Editor
                 "background:url('data:image/svg+xml;base64,"+summon+"') center calc(50% - .025 * var(--art) - 11px - 1.275 * var(--caption)) / var(--art) auto no-repeat,"+
                 "radial-gradient(ellipse at 50% 46%,#502f77 0,#29194b 38%,#17102e 80%)!important}</style>";
             html=html.Replace("</head>",fit+"</head>").Replace("Unity Web Player | ","");
+            // WebResolution.jslib owns the render target size. CSS still fills the viewport.
+            const string config = "arguments: [],";
+            if (!html.Contains(config)) throw new BuildFailedException("Unexpected Unity Web template.");
+            html=html.Replace(config,config+"\n        matchWebGLToCanvasSize: false,");
             File.WriteAllText(file,html);
             const string shareImage="spell-brawl-duel.jpg";
             File.Copy("Assets/SpellBrawl/Editor/"+shareImage,Path.Combine(output,shareImage),true);

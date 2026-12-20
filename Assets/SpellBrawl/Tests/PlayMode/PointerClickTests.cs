@@ -125,9 +125,9 @@ namespace SpellBrawl.PlayTests
         // configuration exercise the controller's actual input and hit-test path.
         protected static bool Headless => Application.isBatchMode && SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null;
 
-        protected static Rect SpellTab(int index)
+        protected static Rect SpellTab(LocalUi ui,int index)
         {
-            float scale = LocalUi.Scale;
+            float scale = ui.Scale;
             float left = Mathf.Max(22,(Screen.width/scale*.54f-400)/2);
             float top = (Screen.height/scale-648)/2;
             return new Rect(left+19+index*122,top+63,117,41);
@@ -147,7 +147,7 @@ namespace SpellBrawl.PlayTests
             var ui = Read<LocalUi>(controller,"ui");
             int before = Read<int>(controller,field);
             if (!Headless) Assert.AreNotEqual(before,expected);
-            var point = button.center*LocalUi.Scale;
+            var point = button.center*ui.Scale;
             var position = new Vector2(point.x,Screen.height-point.y);
             var state = new MouseState {position=position};
             InputSystem.QueueStateEvent(mouse,state.WithButton(MouseButton.Left));
@@ -192,10 +192,9 @@ namespace SpellBrawl.PlayTests
             yield return Open("Main");
             var game = Camera.main.GetComponent<LocalGame>();
             Assert.IsTrue(game);
-            float unit = Mathf.Clamp(Mathf.Min(Screen.width*.0125f,Screen.height*.0235f),13,21)/16;
-            float scale = LocalUi.Scale;
-            Rect Arrow(float dx) => new Rect((Screen.width*.73f+dx*unit)/scale,
-                (Screen.height*.96f-101*unit)/scale,34*unit/scale,46*unit/scale);
+            float scale = Read<LocalUi>(game,"ui").Scale;
+            Rect Arrow(float dx) => new Rect(Screen.width*.73f/scale+dx,
+                Screen.height*.96f/scale-101,34,46);
             yield return Click(game,Arrow(118),"skin",1,true);
             if (!Headless) Assert.AreEqual(1,PlayerPrefs.GetInt(Skin));
             yield return Click(game,Arrow(-152),"skin",0,false);
@@ -208,8 +207,9 @@ namespace SpellBrawl.PlayTests
             yield return Open("Spells");
             var gallery = Camera.main.GetComponent<SpellGallery>();
             Assert.IsTrue(gallery);
-            yield return Click(gallery,SpellTab(1),"tab",1,true);
-            yield return Click(gallery,SpellTab(2),"tab",2,false);
+            var ui = Read<LocalUi>(gallery,"ui");
+            yield return Click(gallery,SpellTab(ui,1),"tab",1,true);
+            yield return Click(gallery,SpellTab(ui,2),"tab",2,false);
         }
 
         [UnityTest]
@@ -219,7 +219,8 @@ namespace SpellBrawl.PlayTests
             var gallery = Camera.main.GetComponent<ModelGallery>();
             Assert.IsTrue(gallery);
             int initial = Read<int>(gallery,"outfit");
-            float w = Screen.width/LocalUi.Scale, h = Screen.height/LocalUi.Scale;
+            var ui = Read<LocalUi>(gallery,"ui");
+            float w = Screen.width/ui.Scale, h = Screen.height/ui.Scale;
             float scale = Mathf.Min(1,w*.44f/449);
             Rect Hat(int i) => new Rect(w*.25f+(-142+i*73.25f)*scale,h*.5f-144*scale,65*scale,65*scale);
             int next = (initial+1)&3;

@@ -469,7 +469,7 @@ namespace SpellBrawl.Editor
         {
             // Compare only the opaque header and the control being edited.
             // The wizard on the menu behind the modal is always moving.
-            Task<string> Header() => host.Region(401,162,183,37);
+            Task<string> Header() => host.Region(401,126,183,37);
             string home = await Header();
             await host.Click(1094,51,400);
             string title = await Header();
@@ -481,31 +481,37 @@ namespace SpellBrawl.Editor
                 Check(title==await Header(),control+" dismissed settings");
                 Check(before!=await host.Region(400,y-13,480,26),control+" did not change");
             }
-            await host.Click(507,307);
+            await host.Click(507,266);
             Check(title==await Header(),"Clicking a sound label dismissed settings");
-            await Change(754,340,"Master volume");
-            await Change(422,425,"Mute");
+            await Change(754,299,"Master volume");
+            await Change(640,372,"Interface volume");
+            await Change(526,445,"Battle volume");
+            await Change(422,496,"Mute");
             await host.Screenshot("settings-sound");
-            await Change(422,425,"Unmute");
-            string sound = await host.Region(400,288,480,180);
+            await Change(422,496,"Unmute");
+            string sound = await host.Region(400,249,480,272);
 
-            await host.Click(640,240);
-            Check(sound!=await host.Region(400,288,480,180),"Audio tab did not open");
-            await Change(640,337,"Interface volume");
-            await Change(526,436,"Battle volume");
-            await host.Screenshot("settings-audio");
+            await host.Click(640,206);
+            Check(sound!=await host.Region(400,249,480,272),"Graphics tab did not open");
+            string graphics = await host.Region(400,285,480,200);
+            await host.Screenshot("settings-graphics");
+            await host.Click(856,385,700);
+            Check(graphics!=await host.Region(400,285,480,200),"Resolution did not change");
+            // At 900p the entire UI uses the same 720/900 scale.
+            await host.Click(467,380,700);
+            Check(graphics==await host.Region(400,285,480,200),"Resolution did not return to 720p");
 
-            await host.Click(804,240);
-            await Change(738,328,"Camera sensitivity");
-            await Change(575,402,"Scroll speed");
-            await Change(422,459,"Invert Y");
+            await host.Click(804,206);
+            await Change(738,322,"Camera sensitivity");
+            await Change(575,406,"Scroll speed");
+            await Change(422,468,"Invert Y");
             await host.Screenshot("settings-controls");
             await host.Key("Escape","Escape",27);
             Check(title!=await Header(),"Escape did not close settings");
             await host.Key("Escape","Escape",27);
             Check(title==await Header(),"Escape did not reopen settings");
-            Check(sound==await host.Region(400,288,480,180),"Master volume changed when reopening settings");
-            await host.Click(640,529);
+            Check(sound==await host.Region(400,249,480,272),"Master volume changed when reopening settings");
+            await host.Click(640,564);
             Check(title!=await Header(),"Done did not close settings");
         }
 

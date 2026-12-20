@@ -18,22 +18,54 @@ namespace SpellBrawl.Tests
         [TearDown]
         public void Clean()
         {
-            foreach (string key in new[]{"masterVolume","uiVolume","battleVolume","mute","sensitivity","scrollSpeed","invertY","deathDuration"})
+            foreach (string key in new[]{"masterVolume","uiVolume","battleVolume","mute","sensitivity","scrollSpeed","invertY","resolutionHeight"})
                 PlayerPrefs.DeleteKey(prefix+key);
             PlayerPrefs.Save();
         }
 
         [Test]
-        public void DeathDurationDefaultsToThreeSecondsAndCanBeSkippedOrExtended()
+        public void ResolutionWrapsThroughNativeAndRestoresWithoutChangingOtherSettings()
         {
-            Assert.AreEqual(3,settings.DeathDuration);
-            settings.DeathDuration = -1;
-            Assert.AreEqual(0,settings.DeathDuration);
-            settings.DeathDuration = 5;
-            settings.Save();
-            Assert.AreEqual(5,new GameSettings(prefix).DeathDuration);
-            PlayerPrefs.SetInt(prefix+"deathDuration",999);
-            Assert.AreEqual(6,new GameSettings(prefix).DeathDuration);
+            Assert.AreEqual(720,settings.ResolutionHeight);
+            foreach (int height in new[]{900,1080,1440,2160,0,720})
+            {
+                settings.StepResolution(1);
+                settings.Save();
+                Assert.AreEqual(height,new GameSettings(prefix).ResolutionHeight);
+            }
+            settings.StepResolution(-1);
+            Assert.AreEqual(0,settings.ResolutionHeight);
+            Assert.AreEqual(1,settings.MasterVolume);
+            PlayerPrefs.SetInt(prefix+"resolutionHeight",-300);
+            Assert.AreEqual(720,new GameSettings(prefix).ResolutionHeight);
+        }
+
+        [TestCase(2560,1440,720,1280,720)]
+        [TestCase(1600,1000,900,1440,900)]
+        [TestCase(2560,1080,1080,2560,1080)]
+        [TestCase(1366,768,0,1366,768)]
+        public void ResolutionPreservesTheWindowAspect(int w,int h,int target,int x,int y) =>
+            Assert.AreEqual(new Vector2Int(x,y),GameSettings.RenderSize(w,h,target));
+
+        [Test]
+        public void DeathDurationIsAnInspectorValueWithNoPlayerSetting()
+        {
+            Assert.IsNull(typeof(GameSettings).GetProperty("DeathDuration"));
+            Assert.IsNotNull(MageAnimationSettings.Load());
+            var animation = ScriptableObject.CreateInstance<MageAnimationSettings>();
+            try
+            {
+                Assert.AreEqual(3,animation.DeathDuration);
+                using var inspector = new UnityEditor.SerializedObject(animation);
+                var duration = inspector.FindProperty("deathDuration");
+                duration.floatValue = -1;
+                inspector.ApplyModifiedPropertiesWithoutUndo();
+                Assert.AreEqual(0,animation.DeathDuration);
+                duration.floatValue = 1.25f;
+                inspector.ApplyModifiedPropertiesWithoutUndo();
+                Assert.AreEqual(1.25f,animation.DeathDuration);
+            }
+            finally { Object.DestroyImmediate(animation); }
         }
 
         [Test]

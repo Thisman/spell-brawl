@@ -36,7 +36,7 @@ namespace SpellBrawl
                 edges.Enqueue((context.ReadValueAsButton(),device.position.ReadValue()));
         }
 
-        static Vector2 ScreenToUi(Vector2 point) => new Vector2(point.x,Screen.height-point.y)/Scale;
+        Vector2 ScreenToUi(Vector2 point) => new Vector2(point.x,Screen.height-point.y)/Scale;
 
         void ReadPointer()
         {

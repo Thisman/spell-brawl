@@ -7,14 +7,12 @@ namespace SpellBrawl
 {
     public sealed partial class LocalGame
     {
-        // The combat overlay and aiming ray use the same physical screen pixels.
-        static float HudSize(float width, float height) => width <= 1080
-            ? Clamp(.0142f*width,12,Max(14,.0205f*height))
-            : Clamp(Min(.0125f*width,.021f*height),14,20);
+        // Logical UI units shared by the HUD, its hit targets and tooltips.
+        const float HudEm = 15.12f;
 
         static Rect SpellTile(int i, float width, float height, bool touch)
         {
-            float em = HudSize(width,height);
+            const float em = HudEm;
             float x = width*.5f+(-12.6f+i*5.15f+(i == 4 ? .45f : 0))*em;
             return new Rect(x,height-(touch ? 6.15f : 6.7f)*em,4.15f*em,4.15f*em);
         }
@@ -24,13 +22,10 @@ namespace SpellBrawl
         void Hud()
         {
             if (frame == null) return;
-            var saved = GUI.matrix;
-            GUI.matrix = Matrix4x4.identity;
-            float w = Screen.width, h = Screen.height, em = HudSize(w,h);
+            float w = W, h = H, em = HudEm;
             if (Dying)
             {
                 Defeat(w,h,em,DeathProgress);
-                GUI.matrix = saved;
                 return;
             }
             var player = Actor;
@@ -54,7 +49,7 @@ namespace SpellBrawl
             }
             if (look && Me.alive) Target(w*.5f,h*.41f);
             float impact = (Time.unscaledTime-hitAt)/.19f;
-            if (impact < 1) Contact(new Vector2(contact.x,h-contact.y),impact);
+            if (impact < 1) Contact(new Vector2(contact.x,Screen.height-contact.y)/ui.Scale,impact);
             string danger = Status(player);
             if (danger.Length > 0)
             {
@@ -78,7 +73,6 @@ namespace SpellBrawl
             bool touch = ShowTouchHud;
             Equipment(player,w,h,em,touch);
             if (touch) ShowTouchControls(w,h);
-            GUI.matrix = saved;
         }
 
         void Defeat(float w,float h,float em,float progress)
@@ -138,6 +132,7 @@ namespace SpellBrawl
 
         void Contact(Vector2 center,float progress)
         {
+            var saved = GUI.matrix;
             float scale = progress < .46f ? Lerp(1.24f,1,progress/.46f) : Lerp(1,.84f,(progress-.46f)/.54f);
             for (int i=1; i>=0; --i)
             {
@@ -151,7 +146,7 @@ namespace SpellBrawl
                     ui.Fill(new Rect(pos.x+d,pos.y-scale,7.56f*scale,2*scale),c);
                     ui.Fill(new Rect(pos.x-scale,pos.y+d,2*scale,7.56f*scale),c);
                 }
-                GUI.matrix = Matrix4x4.identity;
+                GUI.matrix = saved;
             }
         }
 
@@ -202,16 +197,14 @@ namespace SpellBrawl
             Outline(hp,health,Max(14,em),Hex("#092729"),false);
 
             float edge = touch ? 1.6f : w <= 1080 ? 1.15f : 1.55f;
-            float scale = Scale;
             for (int i=0; i<8; ++i)
             {
                 bool skill = i < 5;
                 var tile = skill ? SpellTile(i,w,h,touch) :
                     new Rect(w-(edge+4.15f+(7-i)*5.15f)*em,y,4.15f*em,4.15f*em);
                 var card = Cards.Get(i == 0 ? "bolt" : player.picks[i-1]);
-                // HUD tiles use screen pixels, while tooltips use menu coordinates.
                 if (!touch && Cursor.visible)
-                    ui.Hint(new Rect(tile.position/scale,tile.size/scale),T(card.descRu,card.descEn),above:hp.y/scale);
+                    ui.Hint(tile,T(card.descRu,card.descEn),above:hp.y);
                 double cd = skill ? player.cd[i] : 0;
                 Color color = Hex(card.color);
                 bool ult = i == 4;
@@ -294,8 +287,8 @@ namespace SpellBrawl
                 if (q.team == 1) ++blue;
                 if (q.team == 2) ++red;
             }
-            bool teams = Me.team != 0, small = w<=960 || Screen.height<=680, narrow = w<=900;
-            float size = small ? 13 : Max(14,em);
+            bool teams = Me.team != 0, small = w<=1080, narrow = w<=1000;
+            float size = em;
             int font = RoundToInt(size);
             string left = teams ? T("Синие ","Blue ")+blue : alive+" / "+frame.players.Length;
             string right = red+T(" Красные"," Red");

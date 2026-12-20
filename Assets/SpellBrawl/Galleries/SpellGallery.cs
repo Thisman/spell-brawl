@@ -111,7 +111,7 @@ namespace SpellBrawl
                 if (!p.alive) continue;
                 var screen = view.WorldToScreenPoint(WorldView.LabelPosition(p));
                 if (screen.z <= 0) continue;
-                float px = screen.x / Scale - 31, py = ui.Height - screen.y / Scale - 5;
+                float px = screen.x / ui.Scale - 31, py = ui.Height - screen.y / ui.Scale - 5;
                 if (px < left + 408 || py < 132 || py > y - 25) continue;
                 bool showHealth = tab == 2 && p.team == 1;
                 ui.Fill(new Rect(px,py,62,9), Ink);

@@ -57,11 +57,9 @@ namespace SpellBrawl
         void Navigation()
         {
             bool small=Room!=null;
-            float size=small?Clamp(.01f*Screen.width,12,16)/Scale:Clamp(.013f*Screen.width,14,20)/Scale;
-            float right=small?size*1.6f:Clamp(Screen.width*.03f,16,40)/Scale;
-            float top=small?size*1.4f:size*1.65f;
-            float x=W-right-6.7f*size;
-            if (ui.Language(new Rect(x,top,6.7f*size,2.85f*size),english,RoundToInt(size)))
+            var language = ui.LanguageRect(small);
+            float size = language.width/6.7f, x = language.x, top = language.y;
+            if (ui.Language(language,english,RoundToInt(size)))
             {
                 english = !english;
                 if(defaultName)playerName=T("Магистр Бум","Master Boom");
@@ -112,10 +110,7 @@ namespace SpellBrawl
         void Menu()
         {
             float x=W*.27f,y=H*.49f;
-            float factor=Mathf.Clamp(Mathf.Min(Screen.width*.0134f,Screen.height*.0222f),12,23)/(16*Scale);
-            Rect Box(float dx,float dy,float width,float height) =>
-                new Rect(x+dx*factor,y+dy*factor,width*factor,height*factor);
-            int Size(float size)=>RoundToInt(size*factor);
+            Rect Box(float dx,float dy,float width,float height) => new Rect(x+dx,y+dy,width,height);
             var logo=Box(-198.5f,-297,397,264.6f);
             var shadow=logo;
             shadow.y+=5;
@@ -128,7 +123,7 @@ namespace SpellBrawl
             editingName=ui.Focused("MageName");
             if(edited!=playerName)SetName(edited);
             if(!editingName && playerName.Length==0)
-                ui.Plain(Box(-105,-27,200,49),T("Имя мага","Mage name"),Size(17),Pale,TextAnchor.MiddleLeft);
+                ui.Plain(Box(-105,-27,200,49),T("Имя мага","Mage name"),17,Pale,TextAnchor.MiddleLeft);
             ui.Stamp(Box(-138,-13,20,20),Icon.UserRound,Hex("#cfc6fb"));
             var dice=Box(108,-23,41,41);
             ui.Stamp(Box(118,-13,21,21),Icon.Dices,Hex("#cfc6fb"));
@@ -139,24 +134,24 @@ namespace SpellBrawl
                 SetName(RandomEntry(english ? titlesEn : titlesRu)+" "+RandomEntry(english ? wordsEn : wordsRu));
             }
             bool invited=!string.IsNullOrEmpty(invitation);
-            if(invited && ui.Button(Box(-155,41,310,63),T("ВОЙТИ В ","JOIN ")+invitation,Size(22),true,icon:Icon.LogIn))
+            if(invited && ui.Button(Box(-155,41,310,63),T("ВОЙТИ В ","JOIN ")+invitation,22,true,icon:Icon.LogIn))
             {
                 roomCode=invitation;
                 Connect("join");
             }
             if(ui.Button(Box(-155,invited?122:41,310,invited?51:63),T("Быстрая игра","Quick Play"),
-                Size(invited?18:22),!invited,icon:Icon.Play,hint:T("Бой с 9 ботами","Battle 9 bots")))StartRound();
-            if(ui.Button(Box(-155,invited?187:122,310,51),T("Создать комнату","Create Room"),Size(18),icon:Icon.Plus))
+                invited?18:22,!invited,icon:Icon.Play,hint:T("Бой с 9 ботами","Battle 9 bots")))StartRound();
+            if(ui.Button(Box(-155,invited?187:122,310,51),T("Создать комнату","Create Room"),18,icon:Icon.Plus))
                 Connect("create");
-            if(!invited && ui.Button(Box(-155,187,310,51),T("Войти по коду","Join by Code"),Size(18),icon:Icon.LogIn))
+            if(!invited && ui.Button(Box(-155,187,310,51),T("Войти по коду","Join by Code"),18,icon:Icon.LogIn))
             {
                 roomCode="";
                 popup=Popup.Join;
                 focusField=true;
             }
             string mode=teams?T("5 на 5","5v5"):T("Каждый за себя","Free-for-All");
-            float modeWidth=ui.TextWidth(mode,Size(16),false)/factor+60;
-            if(ui.Button(Box(-modeWidth/2,254,modeWidth,43),mode,Size(16),icon:teams?Icon.Users:Icon.Swords,
+            float modeWidth=ui.TextWidth(mode,16,false)+60;
+            if(ui.Button(Box(-modeWidth/2,254,modeWidth,43),mode,16,icon:teams?Icon.Users:Icon.Swords,
                 hint:T("Выбрать режим игры","Choose a game mode"),compact:true,plain:true,iconColor:Hex("#ffd681")))
                 popup=Popup.Options;
             if(GUI.enabled && !RelayPlay.Enabled && Application.platform!=RuntimePlatform.WebGLPlayer && GameInput.Down(UnityEngine.InputSystem.Key.F8))
@@ -165,14 +160,13 @@ namespace SpellBrawl
                 popup=Popup.Server;
                 focusField=true;
             }
-            if(RoomClient.CanResume && ui.Button(Box(-138,304,276,40),T("Вернуться в комнату","Reconnect"),Size(16)))Connect("resume");
+            if(RoomClient.CanResume && ui.Button(Box(-138,304,276,40),T("Вернуться в комнату","Reconnect"),16))Connect("resume");
 
             float c=W*.73f,bottom=H*.96f;
-            factor=Mathf.Clamp(Mathf.Min(Screen.width*.0125f,Screen.height*.0235f),13,21)/(16*Scale);
             x=c;y=bottom;
             ui.Panel(Box(-108,-101,216,46.5f),Hex("#88669d"),Hex("#241835"));
-            if(ui.Arrow(Box(-152,-101,34,46),Icon.ChevronLeft,Size(29)))ChangeSkin(skin-1);
-            if(ui.Arrow(Box(118,-101,34,46),Icon.ChevronRight,Size(29)))ChangeSkin(skin+1);
+            if(ui.Arrow(Box(-152,-101,34,46),Icon.ChevronLeft,29))ChangeSkin(skin-1);
+            if(ui.Arrow(Box(118,-101,34,46),Icon.ChevronRight,29))ChangeSkin(skin+1);
             for(int i=0;i<6;i++)
             {
                 float dx=-94+i*31.35f+(i==skin?3.7f:i>skin?7.4f:0);
@@ -190,12 +184,12 @@ namespace SpellBrawl
                 ui.Hint(cell,(english ? skinEn : skinRu)[i]);
                 if(ui.Hit(cell)){audioFx.Play("click");ChangeSkin(i);}
             }
-            if(ui.Button(Box(-123,-45,246,45),T("Кастомизировать","Customize"),Size(16),
+            if(ui.Button(Box(-123,-45,246,45),T("Кастомизировать","Customize"),16,
                 icon:Icon.Sparkles,iconColor:Gold)) Open("Customization");
             ConnectionStatus();
-            float gap=Clamp(Screen.width*.03f,16,40)/Scale;
+            const float gap=32;
             ui.Plain(new Rect(W-gap-106,H-gap-18,106,18),"v"+Application.version,
-                RoundToInt(Clamp(.011f*Screen.width,14,17)/Scale),Hex("#e8dfffde"),TextAnchor.MiddleRight);
+                14,Hex("#e8dfffde"),TextAnchor.MiddleRight);
         }
 
         void Draft()
