@@ -4,6 +4,7 @@ import { normalizeOutfit } from './outfit.js'
 
 const skills = Object.fromEntries([basic, ...spells, ...ults].map(s => [s.id, s]))
 const TAU = Math.PI * 2
+const boomerangRange = 17
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const clean = v => typeof v === 'number' && Number.isFinite(v) ? clamp(v, -100, 100) : 0
@@ -132,11 +133,29 @@ export class Match {
     this.zones.push(zone)
     return zone
   }
+  leaveTrail(p, corner = false) {
+    if (!this.active(p,'trail')) return
+    // Keep the normal cadence at walking speed, fill longer runs and dashes.
+    // A fresh trail or a teleport starts at the player's current position.
+    const dx = p.nextTrail ? p.x - (p.trailX ?? p.x) : 0
+    const dz = p.nextTrail ? p.z - (p.trailZ ?? p.z) : 0
+    const distance = Math.hypot(dx,dz), radius = 1.65, spacing = 2.2
+    // Sample the turn before a dash so the trail doesn't cut across the corner.
+    if (this.time < p.nextTrail && distance < (corner ? spacing/2 : spacing)) return
+    // At 1.5 spacings (one patch diameter) we round up to two patches.
+    const count = Math.max(1,Math.round(distance / spacing))
+    for (let i=0; i<count; i++) {
+      this.zone(p,'trail','fire',{x:p.x - dx*i/count, z:p.z - dz*i/count},radius,3)
+    }
+    p.trailX = p.x; p.trailZ = p.z
+    p.nextTrail = this.time + .32
+  }
   buff(p, status, seconds) {
     p.buffs[status] = Math.max(p.buffs[status] || 0, this.time + seconds)
   }
   active(p, status) {
-    return p.buffs[status] > this.time
+    // Tick accumulation must not extend an effect by a frame at its deadline.
+    return p.buffs[status] > this.time + 1e-6
   }
   health(p, amount, show = false) {
     if (!p.alive || p.hp >= p.maxHp) return
@@ -156,29 +175,37 @@ export class Match {
     this.emit('death', q, p ? '#ffb058' : edgeColor, {owner:p?.id ?? null, target:q.id, spell:p?q.creditSpell:null})
   }
 
-  // A separate push velocity keeps steering responsive in mid-knockback.
-  shove(q, x, z, lift = 0) {
-    const scale = (has(q,'anchor') ? .65 : 1) * (q.shield > 0 ? .45 : 1)
+  // Basic attacks and spells use the same impulse. Horn amplifies outgoing
+  // knockback only. Resistance applies to enemy pushes and pulls, never recoil.
+  shove(p, q, kind, x, z, lift = 0) {
+    const power = kind === 'push' && has(p,'horn') ? 1.3 : 1
+    const scale = p === q ? 1 : power * (has(q,'anchor') ? .65 : 1) * (q.shield > 0 ? .45 : 1)
     q.pushX += x * scale
     q.pushZ += z * scale
     if (lift > 0) q.vy = Math.max(q.vy,lift * scale)
+  }
+  // Lava can finish a player after a hit, a pull or a forced teleport.
+  credit(p, q, spell) {
+    q.lastHit = p
+    q.creditSpell = spell
+    q.creditUntil = this.time + 5
   }
   hit(p, q, spell, damage, dx = 0, dz = 0, force = 0, lift = 0) {
     if (!q.alive || (p && (!hostile(p, q) || this.active(q, 'phase')))) return false
     let blocked=0
     if (p) {
-      const power = has(p,'horn') ? 1.3 : 1
-      this.shove(q, dx * force * power, dz * force * power, lift * power)
+      if (force || lift) this.shove(p,q,'push',dx*force,dz*force,lift)
       damage *= (has(p,'glass') ? 1.15 : 1) * (has(q,'plate') ? .85 : 1)
       blocked = Math.min(q.shield, damage)
       damage -= blocked
       q.shield -= blocked
-      q.lastHit = p; q.creditSpell = spell
-      q.creditUntil = this.time + 5
-      if (has(p,'fang')) this.health(p, Math.min(damage,q.hp) * .15)
+      this.credit(p,q,spell)
     }
-    q.lastDamage = this.time
     const applied=Math.min(q.hp,damage)
+    if (applied > 0) {
+      q.lastDamage = this.time
+      if (p && has(p,'fang')) this.health(p, applied * .15)
+    }
     q.hp -= damage
     // Replayed hazards keep their ordinal even if a contact shifts by a tick.
     const strike=this.source||(this.actionSeq?'instant'+this.actionSeq:
@@ -213,52 +240,89 @@ export class Match {
   }
   teleport(p, at, spell) {
     this.line(p, at, spell, 'blink')
+    if (this.active(p,'trail')) p.nextTrail = 0
     p.x = at.x; p.z = at.z
     if (this.map === 'ruins') resolvePillars(p)
-    p.walkX = p.walkZ = p.pushX = p.pushZ = 0
+    p.walkX = p.walkZ = 0
+    // A gate passes on the existing impulse without applying modifiers twice.
+    if (spell !== 'portal') p.pushX = p.pushZ = 0
   }
   shoot(p, spell, kind, ax, az, speed, range, r, damage, force, params = {}) {
-    this.shots.push({id:++this.serial, origin:this.origin()||'s'+this.serial, owner:p, kind, spell, color:color(spell),
+    if ((kind === 'bolt' || kind === 'scatter') && has(p,'lens')) {
+      speed *= 1.35
+      range *= 1.35
+    }
+    // Input numbers are per player. Keep the original shooter's seat in the
+    // key so a stolen projectile cannot alias the reflector's own volley.
+    const id = ++this.serial, action = this.origin()
+    const origin = action ? action + '.' + this.players.indexOf(p) : 's'+id
+    this.shots.push({id, origin, owner:p, kind, spell, color:color(spell),
       x:p.x, y:1.04 + p.y, z:p.z, vx:ax*speed, vz:az*speed, speed, r, damage, force,
       left:range/speed, hits:new Map(), ...params})
+  }
+
+  canJump(p, leap = false) {
+    if (this.active(p,'stun') || this.active(p,'root')) return false
+    // The spell has its own cooldown and can start in mid-air.
+    return leap || p.y <= 0 || (has(p,'feather') && p.jumped < 2)
+  }
+  startJump(p, seq, leap = false) {
+    p.jump = false // Space and Leap in one tick spend just one jump.
+    p.jumped = p.y <= 0 ? 1 : 2
+    p.vy = leap ? 12 : 9.5
+    if (leap) {
+      p.y = 0
+      p.leap = 'aimed'
+    } else if (p.leap) {
+      // Feather restores steering but keeps the landing strike armed.
+      p.leap = 'steered'
+    }
+    this.emit('jump',p,'#ffe9cc',{owner:p.id,seq})
+    if (has(p,'plume')) this.buff(p,'boost',1)
   }
 
   cast(p, slot, {ax, az, d}) {
     if (p.cd[slot] > 1e-6 || this.active(p,'stun') || (slot && this.active(p,'silence'))) return
     const id = slot ? p.picks[slot - 1] : 'bolt'
     if (!skills[id]) return
+    if (id === 'leap' && !this.canJump(p,true)) return
     const offset = n => ({x:p.x + ax * n, z:p.z + az * n})
     const aim = (limit = 24) => offset(Math.min(limit,d))
-    let target
+    let target, group
     if (['swap','tether','chain'].includes(id)) {
       target = this.along(p,ax,az,id === 'chain' ? 23 : 19,1.3)[0]
       if (!target) return
     }
-    if (id === 'shuffle' && !this.enemies(p,p,16).length) return
-    p.cd[slot] = skills[id].cd * (slot ? (has(p,'watch') ? .85 : 1) : (has(p,'glove') ? .75 : 1) * (this.active(p,'rage') ? 1/3 : 1))
+    if (id === 'shuffle') {
+      group = [p,...this.enemies(p,p,16)]
+      if (group.length === 1) return
+    }
+    const rageFactor = 1/3
+    p.cd[slot] = slot ? skills[id].cd * (has(p,'watch') ? .85 : 1)
+      : basic.cd * (has(p,'glove') ? .75 : 1) * (this.active(p,'rage') ? rageFactor : 1)
     if (slot) this.emit('cast',p,color(id),{owner:p.id,spell:id})
 
     switch (id) {
       case 'bolt': {
         if (!p.bot) this.emit('shoot',p,color(id),{owner:p.id,spell:id})
         const bonus = (++p.shotCount % 3 === 0 && has(p,'spark')) ? 2 : 1
-        const reach = has(p,'lens') ? 1.35 : 1
-        this.shoot(p,id,'bolt',ax,az,23*reach,28*reach,.26*bonus,6*bonus,3.8*bonus)
+        this.shoot(p,id,'bolt',ax,az,23,28,.26*bonus,6*bonus,3.8*bonus)
         break
       }
       case 'dash': {
         const dest = offset(this.map === 'ruins' ? wallRange(p,ax,az,8,.53) : 8)
         for (const q of this.along(p,ax,az,8,1)) this.hit(p,q,id,10,ax,az,17,5)
         this.line(p,dest,id)
+        this.leaveTrail(p,true)
         p.x = dest.x; p.z = dest.z
+        this.leaveTrail(p)
         p.pushX = p.pushZ = 0
         break
       }
       case 'blink': this.teleport(p,aim(11),id); break
       case 'rewind': this.zone(p,id,'marker',p,1.4,4); break
       case 'leap':
-        p.vy = 12; p.y = 0
-        p.leap = true
+        this.startJump(p,this.actionSeq,true)
         p.walkX = ax * Math.min(d,10); p.walkZ = az * Math.min(d,10)
         p.pushX = p.pushZ = 0
         break
@@ -266,14 +330,19 @@ export class Match {
       case 'veil': this.buff(p,'phase',1.8); break
       case 'recoil':
         this.shoot(p,id,'rocket',ax,az,26,27,.56,18,16)
-        p.pushX -= ax * 24; p.pushZ -= az * 24; p.vy = 6
+        this.shove(p,p,'recoil',-ax*24,-az*24,6)
         break
       case 'hook': this.shoot(p,id,'hook',ax,az,31,26,.55,10,0); break
-      case 'swap': {
-        const old = {x:p.x,z:p.z}
-        this.teleport(p,target,id)
-        this.teleport(target,old,id)
-        target.lastHit = p; target.creditSpell = id; target.creditUntil = this.time + 5
+      case 'swap':
+      case 'shuffle': {
+        if (id === 'swap') group = [p,target]
+        const spots = group.map(q => ({x:q.x,z:q.z}))
+        group.forEach((q,i) => {
+          this.teleport(q,spots[(i+1) % spots.length],id)
+          if (q === p) return
+          this.credit(p,q,id)
+          if (id === 'shuffle') this.buff(q,'stun',2)
+        })
         break
       }
       case 'tether': this.zone(p,id,'link',p,0,5,{target}); break
@@ -322,7 +391,7 @@ export class Match {
         }
         break
       }
-      case 'boomerang': this.shoot(p,id,id,ax,az,19,17,.59,12,7); break
+      case 'boomerang': this.shoot(p,id,id,ax,az,19,boomerangRange,.59,12,7); break
       case 'rock': this.shoot(p,id,'boulder',ax,az,11,26,1.28,20,25); break
       case 'frost': this.shoot(p,id,id,ax,az,22,25,.45,12,5); break
       case 'dart': this.shoot(p,id,id,ax,az,30,27,.35,8,2); break
@@ -340,7 +409,11 @@ export class Match {
       case 'aegis':
       case 'juggernaut': {
         const berserk = id === 'juggernaut'
-        if (berserk) this.buff(p,'rage',7)
+        if (berserk) {
+          // A bolt fired just before rage keeps its progress at the new rate.
+          if (!this.active(p,'rage')) p.cd[0] *= rageFactor
+          this.buff(p,'rage',7)
+        }
         p.shield = Math.max(p.shield,berserk ? 35 : 26)
         this.buff(p,'shield',berserk ? 7 : 5)
         break
@@ -354,15 +427,6 @@ export class Match {
         for (let i=0; i<3; ++i) this.zone(p,id,id,p,8,.35+i)
         break
       case 'sanctuary': this.zone(p,id,'shield',p,5,6); break
-      case 'shuffle': {
-        const group = [p,...this.enemies(p,p,16)]
-        const spots = group.map(q => ({x:q.x,z:q.z}))
-        group.forEach((q,i) => {
-          this.teleport(q,spots[(i+1) % spots.length],id)
-          if (q !== p) this.buff(q,'stun',2)
-        })
-        break
-      }
       case 'blizzard': {
         const point = aim()
         this.zone(p,id,'ice',point,11,9)
@@ -412,33 +476,41 @@ export class Match {
       }
     }
     for (const q of this.players) {
-      if (!q.alive || !hostile(p,q) || this.active(q,'phase') || s.hits.get(q) > this.time) continue
+      if (!q.alive || !hostile(p,q) || s.hits.get(q) > this.time) continue
       if (q.y > s.y + s.r || q.y + 1.8 < s.y - s.r) continue
       // Test the swept segment so that faster attacks cannot skip over a target.
       const k = clamp(((q.x-sx)*s.vx + (q.z-sz)*s.vz) / (speed*speed),0,distance)
       if (Math.hypot(q.x-sx-k*s.vx,q.z-sz-k*s.vz) > .55 + s.r) continue
       if (this.active(q,'reflect')) {
         this.burst(q,'mirror',s,1.5)
-        s.vx *= -1; s.vz *= -1; s.owner = q
-        s.left = Math.max(s.left,1)
+        // A returning boomerang is already heading towards its former owner.
+        if (!s.returning) { s.vx *= -1; s.vz *= -1 }
+        if (kind === 'boomerang') {
+          s.returning = false
+          s.left = boomerangRange/speed
+        } else s.left = Math.max(s.left,1)
+        s.owner = q
         s.hits.clear()
         return true
       }
+      if (this.active(q,'phase')) continue
       if (kind === 'fireball') { s.left = 0; break }
-      this.hit(p,q,spell,s.damage,s.vx/speed,s.vz/speed,s.force,kind === 'boulder' ? 6 : 0)
+      // Like a knockback, the pull uses the shield strength before this hit.
       if (kind === 'hook') {
         this.line(p,q,spell)
         const d = gap(p,q), scale = Math.max(0,d-1.6) * 3.45 / Math.max(d,.01)
         q.pushX = q.pushZ = 0
-        this.shove(q,(p.x-q.x)*scale,(p.z-q.z)*scale,3)
+        this.shove(p,q,'pull',(p.x-q.x)*scale,(p.z-q.z)*scale,3)
         this.buff(q,'root',.48)
-      } else if (kind === 'frost') this.buff(q,'slow',3)
+      }
+      this.hit(p,q,spell,s.damage,s.vx/speed,s.vz/speed,s.force,kind === 'boulder' ? 6 : 0)
+      if (kind === 'frost') this.buff(q,'slow',3)
       else if (kind === 'dart') q.poison = {owner:p, left:4, next:this.time+1}
       if (!['boomerang','boulder','ricochet'].includes(kind)) return false
       s.hits.set(q,kind === 'ricochet' ? this.time + .5 : Infinity)
     }
     if (s.left > 1e-6) return true
-    if (kind === 'fireball') this.blast(p,spell,s,3,18,13,4)
+    if (kind === 'fireball') this.blast(p,spell,s,3,s.damage,s.force,4)
     if (kind === 'boomerang' && !s.returning) {
       s.returning = true; s.left = 2.3; s.hits.clear()
       return true
@@ -448,6 +520,9 @@ export class Match {
 
   advanceZone(z,dt) {
     const {owner:p, target, kind, spell, r} = z
+    // Child zones first run on the next frame. Count pulses from that frame.
+    const opening = z.left === z.duration
+    if (opening) z.next = this.time
     const pulse = z.next <= this.time + 1e-6
     if (pulse) z.next += .5
     z.left -= dt
@@ -461,8 +536,8 @@ export class Match {
         const d = gap(p,target)
         if (d > 5 && !this.active(target,'phase')) {
           const gain = dt * Math.min(11 * (d-5),115)/d
-          this.shove(target,(p.x-target.x)*gain,(p.z-target.z)*gain)
-          target.lastHit = p; target.creditSpell = spell; target.creditUntil = this.time + 5
+          this.shove(p,target,'pull',(p.x-target.x)*gain,(p.z-target.z)*gain)
+          this.credit(p,target,spell)
         }
         break
       }
@@ -491,6 +566,9 @@ export class Match {
           if (!end) { z.inside.delete(q); continue }
           if (!z.inside.has(q) && !this.active(q,'portalLock')) {
             this.teleport(q,end,spell)
+            // Opening a gate under an enemy forces a transfer just like Swap.
+            // Later entries keep any existing credit, e.g. for a push into it.
+            if (opening && hostile(p,q) && !this.active(q,'phase')) this.credit(p,q,spell)
             this.buff(q,'portalLock',.2)
           }
           z.inside.add(q)
@@ -501,8 +579,8 @@ export class Match {
         for (const q of this.enemies(p,z,r)) {
           const d = Math.max(gap(q,z),1)
           const strength = spell === 'blackhole' ? 62 : 34
-          this.shove(q,(z.x-q.x)*dt*strength/d,(z.z-q.z)*dt*strength/d)
-          q.lastHit = p; q.creditSpell = spell; q.creditUntil = this.time + 5
+          this.shove(p,q,'pull',(z.x-q.x)*dt*strength/d,(z.z-q.z)*dt*strength/d)
+          this.credit(p,q,spell)
         }
         break
       case 'mine':
@@ -544,12 +622,7 @@ export class Match {
   move(p,dt) {
     const onGround = p.y <= 0
     const staggered = this.active(p,'stun') || this.active(p,'root')
-    if (p.jump && !p.leap && !staggered && (onGround || (has(p,'feather') && p.jumped < 2))) {
-      p.vy = 9.5
-      p.jumped = onGround ? 1 : 2
-      this.emit('jump',p,'#ffe9cc',{owner:p.id,seq:p.jumpSeq})
-      if (has(p,'plume')) this.buff(p,'boost',1)
-    }
+    if (p.jump && this.canJump(p)) this.startJump(p,p.jumpSeq)
     p.jump = false
     const haste = this.active(p,'haste')
     const pace = 6.4 * (has(p,'boots') ? 1.18 : 1) * (this.active(p,'boost') ? 1.35 : 1)
@@ -557,7 +630,11 @@ export class Match {
     const steering = staggered ? 28 : this.active(p,'ice') ? .88 : onGround ? 13 : 7
     const traction = 1 - Math.exp(-dt*steering)
     const speed = staggered || this.time - p.lastInput > .5 ? 0 : pace
-    if (!p.leap) {
+    if (p.leap && p.leap !== 'steered') {
+      // The fixed arc lasts a full second. Save the running boost for when
+      // movement resumes, without changing the aimed landing point.
+      if (this.active(p,'boost')) p.buffs.boost += dt
+    } else {
       p.walkX += (speed*p.moveX - p.walkX) * traction
       p.walkZ += (speed*p.moveZ - p.walkZ) * traction
     }
@@ -575,10 +652,7 @@ export class Match {
         this.blast(p,'leap',p,4,16,15,9)
       }
     }
-    if (this.active(p,'trail') && this.time >= p.nextTrail) {
-      this.zone(p,'trail','fire',p,1.65,3)
-      p.nextTrail = this.time + .32
-    }
+    this.leaveTrail(p)
     if (p.poison?.next <= this.time + 1e-6) {
       this.hit(p.poison.owner,p,'dart',4)
       p.poison.next++
