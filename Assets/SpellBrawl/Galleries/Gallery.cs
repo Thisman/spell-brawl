@@ -91,7 +91,7 @@ namespace SpellBrawl
             var language=models?ui.LanguageRect(false):new Rect(w-106,22,82,46);
             float size=language.width/6.7f;
             if (models && ui.Button(new Rect(language.x-3.58f*size,language.y,2.86f*size,language.height),
-                    "",Mathf.RoundToInt(size),icon:LocalUi.Icon.Menu)) menu=true;
+                    "",Mathf.RoundToInt(size),icon:LocalUi.Icon.Settings,hint:T("Настройки","Settings"))) ui.OpenSettings();
             if (ui.Language(language,english,models?Mathf.RoundToInt(size):14))
             {
                 english = !english;

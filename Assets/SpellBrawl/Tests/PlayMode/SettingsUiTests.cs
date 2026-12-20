@@ -24,7 +24,7 @@ namespace SpellBrawl.PlayTests
             keys = InputSystem.AddDevice<Keyboard>();
             InputSystem.EnableDevice(keys);
             keys.MakeCurrent();
-            foreach (var key in new[]{"masterVolume","uiVolume","battleVolume","mute","sensitivity","scrollSpeed","invertY","resolutionHeight"})
+            foreach (var key in new[]{"masterVolume","uiVolume","battleVolume","mute","sensitivity","scrollSpeed","invertY","resolutionHeight","outfit"})
             {
                 string path = "spellbrawl."+key;
                 preferences[path] = PlayerPrefs.HasKey(path) ? PlayerPrefs.GetInt(path) : (int?)null;
@@ -176,6 +176,99 @@ namespace SpellBrawl.PlayTests
             Assert.AreEqual((skin+1)%6,Read<int>(controller,"skin"));
         }
 
+        IEnumerator OpenMainCustomization()
+        {
+            yield return Load<LocalGame>("Main");
+            if (Headless) controller.SendMessage("OpenCustomization");
+            else yield return Tap(new Vector2(Screen.width*.73f/ui.Scale,Screen.height*.96f/ui.Scale-22));
+            Assert.IsNotNull(Read<object>(controller,"customization"));
+            Assert.IsFalse(ui.SettingsVisible);
+        }
+
+        [UnityTest]
+        public IEnumerator EscapeCancelsCustomizationBeforeMainSettingsCanOpen()
+        {
+            yield return OpenMainCustomization();
+            var display = Read<DressingRoom>(controller,"display");
+            yield return Press(Key.RightArrow);
+            Assert.AreEqual(1,display.Hero.Outfit);
+            InputSystem.QueueStateEvent(keys,new KeyboardState(Key.Escape));
+            yield return null;
+            Assert.IsNull(Read<object>(controller,"customization"));
+            Assert.IsFalse(ui.SettingsVisible);
+            Assert.IsFalse(Read<bool>(controller,"overlay"));
+            Assert.AreEqual(0,display.Hero.Outfit);
+            Assert.IsFalse(PlayerPrefs.HasKey("spellbrawl.outfit"));
+            yield return null;
+            InputSystem.QueueStateEvent(keys,new KeyboardState());
+            yield return null;
+            Assert.IsFalse(ui.SettingsVisible,"Holding or releasing Escape must not reopen settings");
+            yield return Press(Key.Escape);
+            Assert.IsTrue(ui.SettingsVisible);
+        }
+
+        [UnityTest]
+        public IEnumerator SettingsGearKeepsThePendingOutfitUntilSave()
+        {
+            if (Headless) Assert.Ignore("Requires IMGUI rendering");
+            yield return OpenMainCustomization();
+            yield return Press(Key.RightArrow);
+            yield return Tap(new Vector2(ui.Width-188,52));
+            Assert.IsTrue(ui.SettingsVisible);
+            yield return Press(Key.RightArrow);
+            yield return Press(Key.Escape);
+            Assert.IsFalse(ui.SettingsVisible);
+            Assert.IsNotNull(Read<object>(controller,"customization"));
+            Assert.AreEqual(1,Read<DressingRoom>(controller,"display").Hero.Outfit);
+            Assert.IsFalse(PlayerPrefs.HasKey("spellbrawl.outfit"));
+            yield return Tap(new Vector2(ui.Width*.25f+91,ui.Height*.5f+207));
+            Assert.IsNull(Read<object>(controller,"customization"));
+            Assert.AreEqual(1,Read<int>(controller,"outfit"));
+            Assert.AreEqual(1,PlayerPrefs.GetInt("spellbrawl.outfit"));
+        }
+
+        IEnumerator TapAnimation(int index) =>
+            Tap(new Vector2(Screen.width*.73f/ui.Scale+index*128,Screen.height*.94f/ui.Scale-78));
+
+        [UnityTest]
+        public IEnumerator MainCustomizationIgnoresDebugAnimationControls()
+        {
+            yield return OpenMainCustomization();
+            var mage = Read<DressingRoom>(controller,"display").Hero;
+            void AssertIdle()
+            {
+                // Running adds a forward tilt to the idle sideways sway.
+                Assert.That(mage.transform.Find("Body").localRotation.x,Is.EqualTo(0f).Within(.001f));
+                Assert.AreEqual(0f,Read<float>(mage,"attack"));
+                Assert.IsFalse(Read<bool>(mage,"dying"));
+            }
+            foreach (var key in new[] {Key.W,Key.Space,Key.D})
+            {
+                yield return Press(key);
+                AssertIdle();
+            }
+            if (Headless) yield break;
+            for (int i=-1; i<=1; ++i)
+            {
+                yield return TapAnimation(i);
+                AssertIdle();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ModelInspectionKeepsTheAnimationButtons()
+        {
+            if (Headless) Assert.Ignore("Requires IMGUI rendering");
+            yield return Load<ModelGallery>("Customization");
+            var mage = Read<DressingRoom>(controller,"display").Hero;
+            yield return TapAnimation(-1);
+            Assert.IsTrue(Read<bool>(controller,"walk"));
+            yield return TapAnimation(0);
+            Assert.Greater(Read<float>(mage,"attack"),0f);
+            yield return TapAnimation(1);
+            Assert.AreEqual(((ModelGallery)controller).MageAnimation.DeathDuration>0,Read<bool>(mage,"dying"));
+        }
+
         [UnityTest]
         public IEnumerator SoundPageSavesAllThreeVolumesAndMute()
         {
@@ -274,6 +367,15 @@ namespace SpellBrawl.PlayTests
             Assert.AreSame(controller,Camera.main.GetComponent<T>());
             if (controller is SpellGallery)
                 yield return Click(controller,SpellTab(ui,1),"tab",1,true);
+            if (controller is ModelGallery && !Headless)
+            {
+                yield return Tap(new Vector2(ui.Width-188,52));
+                Assert.IsTrue(ui.SettingsVisible);
+                Assert.IsFalse(Menu());
+                yield return Press(Key.Escape);
+                Assert.IsFalse(ui.SettingsVisible);
+                Assert.IsFalse(Menu());
+            }
         }
 
         [UnityTest]

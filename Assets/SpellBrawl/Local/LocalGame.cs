@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using static UnityEngine.Mathf;
 
 namespace SpellBrawl
@@ -96,15 +95,29 @@ namespace SpellBrawl
             preferencesDirty = false;
         }
 
-        void Open(string scene)
+        OutfitEditor customization;
+        int previewOutfit;
+
+        void OpenCustomization()
         {
             Store();
-            SceneManager.LoadScene(scene);
+            ++menuVersion;
+            ui.Focus(null);
+            editingName = false;
+            previewOutfit = outfit;
+            customization = new OutfitEditor(ui);
+        }
+
+        void CloseCustomization()
+        {
+            customization?.Dispose();
+            customization = null;
         }
 
         void Home()
         {
             ui.CloseSettings();
+            CloseCustomization();
             ++menuVersion;
             if (Room != null) ReportExit();
             if (Room != null && Room.phase != "connecting") invitation = "";
@@ -175,6 +188,12 @@ namespace SpellBrawl
             if (!focused && frame != null && !overlay && scores == null) ToggleMenu();
         }
 
+        void UpdateMenuModel(float t, float dt)
+        {
+            turn *= Exp(-dt*9);
+            display.Tick(t, dt, skin, outfit, yaw + Sin(t*.86f)*.067f + turn);
+        }
+
         void Update()
         {
             float dt = Min(.12f, Time.unscaledDeltaTime), t = Time.unscaledTime;
@@ -190,6 +209,7 @@ namespace SpellBrawl
                     MouseMode();
                     Submit(new MatchInput());
                 }
+                customization?.StopDragging();
                 blocked = true;
                 session?.Update(Now);
                 return;
@@ -199,8 +219,21 @@ namespace SpellBrawl
             {
                 if (ui.SettingsVisible) { ui.CloseSettings(); audioFx.Play("back"); }
                 else if (popup != Popup.None) { popup = Popup.None; ui.Focus(null); audioFx.Play("back"); }
+                else if (customization != null)
+                {
+                    CloseCustomization();
+                    UpdateMenuModel(t,dt);
+                    audioFx.Play("back");
+                }
                 else if (Room==null) { ui.Focus(null); ui.OpenSettings(); audioFx.Play("click"); }
                 else ToggleMenu();
+                return;
+            }
+            if (customization != null)
+            {
+                if (ui.SettingsVisible) { customization.StopDragging(); return; }
+                float angle = customization.Update(ref previewOutfit,dt);
+                display.Tick(t,dt,skin,previewOutfit,angle + Sin(t*.86f)*.067f);
                 return;
             }
             if (Room == null || Room.phase == "connecting" || Room.phase == "lobby")
@@ -212,8 +245,7 @@ namespace SpellBrawl
                 }
                 if (Room == null && !overlay && !ui.SettingsVisible && popup == Popup.None && GameInput.Holding && GameInput.Position.x > Screen.width * .5f)
                     yaw += GameInput.Delta.x*.012f*ui.Settings.Sensitivity;
-                turn *= Exp(-dt*9);
-                display.Tick(t, dt, skin, outfit, yaw + Sin(t*.86f)*.067f + turn);
+                UpdateMenuModel(t,dt);
                 return;
             }
             if (!ui.SettingsVisible && GameInput.Down(Key.M)) audioFx.Toggle();
@@ -466,6 +498,7 @@ namespace SpellBrawl
             Store();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            CloseCustomization();
             world?.Dispose();
             display?.Dispose();
             online?.Dispose();

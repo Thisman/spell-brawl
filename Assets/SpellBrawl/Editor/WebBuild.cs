@@ -35,19 +35,26 @@ namespace SpellBrawl.Editor
             if (target!=BuildTarget.WebGL) return;
             string file=Path.Combine(output,"index.html");
             var html=File.ReadAllText(file);
-            // The original summon sprite is under the canvas pixels. The first
-            // opaque player frame covers it without a second layer or startup code.
-            string summon=System.Convert.ToBase64String(File.ReadAllBytes("Assets/SpellBrawl/Editor/Summon.svg.bytes"));
-            string fit="<style>body{background:#17102e;overflow:hidden}canvas{display:block;width:100vw!important;height:100vh!important;touch-action:none;outline:0;"+
-                "--art:min(78vw,54vh,396px);--caption:clamp(14px,2.25vh,18px);"+
-                // Retain the original art position without displaying estimated progress.
-                "background:url('data:image/svg+xml;base64,"+summon+"') center calc(50% - .025 * var(--art) - 11px - 1.275 * var(--caption)) / var(--art) auto no-repeat,"+
-                "radial-gradient(ellipse at 50% 46%,#502f77 0,#29194b 38%,#17102e 80%)!important}</style>";
-            html=html.Replace("</head>",fit+"</head>").Replace("Unity Web Player | ","");
-            // WebResolution.jslib owns the render target size. CSS still fills the viewport.
+            // Inline the sprite so its reduced-motion query follows the page.
+            // Keep it behind the canvas and retire its animations when Unity starts.
+            string summon=File.ReadAllText("Assets/SpellBrawl/Editor/Summon.svg.bytes");
+            const string fit="<style>body{height:100vh;overflow:hidden;"+
+                "background:radial-gradient(ellipse at 50% 46%,#502f77 0,#29194b 38%,#17102e 80%)}"+
+                "#summon{position:absolute;pointer-events:none;left:50%;transform:translate(-50%,-50%);"+
+                "--art:min(78vw,54vh,396px);--caption:clamp(14px,2.25vh,18px);width:var(--art);"+
+                "top:calc(50% - .025 * var(--art) - 11px - 1.275 * var(--caption))}"+
+                "canvas{position:relative;display:block;width:100vw!important;height:100vh!important;"+
+                "background:transparent!important;touch-action:none;outline:0}</style>";
+            const string canvas = "<canvas ";
             const string config = "arguments: [],";
-            if (!html.Contains(config)) throw new BuildFailedException("Unexpected Unity Web template.");
-            html=html.Replace(config,config+"\n        matchWebGLToCanvasSize: false,");
+            const string ready = ".then((unityInstance) => {";
+            if (!html.Contains(canvas) || !html.Contains(config) || !html.Contains(ready))
+                throw new BuildFailedException("Unexpected Unity Web template.");
+            // WebResolution.jslib owns the render target size. CSS still fills the viewport.
+            html=html.Replace("</head>",fit+"</head>").Replace("Unity Web Player | ","")
+                .Replace(canvas,summon+"\n    "+canvas)
+                .Replace(config,config+"\n        matchWebGLToCanvasSize: false,")
+                .Replace(ready,ready+"\n        document.getElementById('summon').remove();");
             File.WriteAllText(file,html);
             const string shareImage="spell-brawl-duel.jpg";
             File.Copy("Assets/SpellBrawl/Editor/"+shareImage,Path.Combine(output,shareImage),true);

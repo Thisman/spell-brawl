@@ -28,8 +28,14 @@ namespace SpellBrawl
             ui.Begin();
             if (ui.ScreenNotice(english)) { ui.End(); return; }
             GUI.enabled = !overlay && popup == Popup.None && !leaving && !ui.SettingsVisible;
-            if(frame==null)ui.HomeShade();
-            if (Room == null) Menu();
+            if (frame == null && customization == null) ui.HomeShade();
+            if (customization != null)
+            {
+                var result = customization.Draw(english,skin,ref previewOutfit);
+                if (result == OutfitEditor.Result.Save) outfit = previewOutfit;
+                if (result != OutfitEditor.Result.None) CloseCustomization();
+            }
+            else if (Room == null) Menu();
             else if (scores != null) Results();
             else if (Room.phase == "lobby") Lobby();
             else if (Room.phase == "draft") Draft();
@@ -185,7 +191,7 @@ namespace SpellBrawl
                 if(ui.Hit(cell)){audioFx.Play("click");ChangeSkin(i);}
             }
             if(ui.Button(Box(-123,-45,246,45),T("Кастомизировать","Customize"),16,
-                icon:Icon.Sparkles,iconColor:Gold)) Open("Customization");
+                icon:Icon.Sparkles,iconColor:Gold)) OpenCustomization();
             ConnectionStatus();
             const float gap=32;
             ui.Plain(new Rect(W-gap-106,H-gap-18,106,18),"v"+Application.version,
