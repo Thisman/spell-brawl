@@ -67,7 +67,9 @@ test('All draft steps, book and 8 combat tiles use the same illustrations',t=>{
   }
   for(const card of items){
     Battle.prototype.setupHud.call({},{id:'p',picks:[...picks.slice(0,4),card.id]})
-    assert.ok(bag.innerHTML.replaceAll('\u00ad','').includes('<small>'+card.name+'</small>'))
+    assert.ok(bag.innerHTML.includes('aria-label="'+card.name+'"'))
+    assert.ok(bag.innerHTML.includes('title="'+card.desc+'"'))
+    assert.equal(bag.innerHTML.replace(/<[^>]+>/g,''),'')
   }
   const panel=settings('teams')
   const room=lobby({host:'p',code:'AAAAA',players:[],map:'isles'},'p')

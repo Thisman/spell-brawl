@@ -292,7 +292,7 @@ article small{font-size:.96em;font-weight:400;color:var(--c)}
 nav.short{top:1.4em;right:1.6em;font-size:clamp(12px,1vw,16px)}
 /* In-game readouts */
 #world.gaming{cursor:crosshair}
-#hud{pointer-events:none;overflow:hidden;font-size:clamp(14px,min(1.25vw,2.1vh),20px);--slot-gap:2.25em;text-shadow:0 2px #201334}
+#hud{pointer-events:none;overflow:hidden;font-size:clamp(14px,min(1.25vw,2.1vh),20px);text-shadow:0 2px #201334}
 #hud button{pointer-events:auto}
 #vignette{position:absolute;inset:0;box-shadow:inset 0 0 24vmin #ff371d;opacity:0}
 #hud.burning #vignette{opacity:.68}
@@ -307,11 +307,12 @@ nav.short{top:1.4em;right:1.6em;font-size:clamp(12px,1vw,16px)}
 #alert{bottom:11.2em;line-height:1.3;background:#2c173dc9;padding:.33em .72em;clip-path:var(--notch);color:#ffeab3;font-size:1.12em}
 .burning #alert{background:#bd343aea}
 #count{left:0;right:0;transform:none;top:27%;color:#ffda46;font-size:6.4em;font-weight:700;text-shadow:0 4px #d76124,0 8px #371638}
-.bottom{bottom:2.55em;flex-direction:column;gap:.96em}
+.bottom,#bag{bottom:2.55em}
+.bottom{flex-direction:column;gap:.96em}
 .health{width:93%;height:1.85em;clip-path:var(--notch);border:var(--px) solid #221336;overflow:hidden;background:#2c1c44;position:relative;text-shadow:0 2px #092729,1px 0 #092729,-1px 0 #092729}
 #hp{display:block;width:100%;height:100%;background:linear-gradient(#c0ff99 0 16%,#75e278 16% 42%,#44c36c 42% 76%,#239c60 76%)}
 #hptext{position:absolute;inset:0;display:grid;place-items:center;font-size:max(14px,1em)}
-#bar{gap:1em}
+#bar,#bag{gap:1em}
 .tile{
   --rim:var(--c);
   --glint:color-mix(in srgb,var(--c) 20%,#2d2046);
@@ -319,21 +320,16 @@ nav.short{top:1.4em;right:1.6em;font-size:clamp(12px,1vw,16px)}
   width:4.15em;height:4.15em;color:var(--c);
 }
 .skill:last-child{--rim:#ffda68;--ink:#6b361e;--glint:#ab5e31;margin-left:.45em}
-.skill kbd,.tile small{position:absolute;top:100%;font-size:clamp(12px,.84em,16px);font-weight:400}
-.skill kbd{transform:translateY(-46%);min-width:2.08em;line-height:1em}
-.tile small{margin-top:.85em;text-align:center;color:white;text-shadow:0 2px #140b28,1px 0 #140b28,-1px 0 #140b28;width:calc(100% + 2.15em);white-space:normal;line-height:1.15;hyphens:manual;overflow-wrap:anywhere}
+.skill kbd{position:absolute;top:100%;font-size:clamp(12px,.84em,16px);font-weight:400;transform:translateY(-46%);min-width:2.08em;line-height:1em}
 .skill strong{position:absolute;inset:var(--px);background:#19102dbb;color:white;display:grid;place-items:center;text-shadow:0 2px #27143a;font-size:1.48em;clip-path:var(--notch)}
 .skill strong:empty{display:none}
-.tile>.pixel-icon{width:81%}
-.skill>.pixel-icon{transform:translateY(-3%)}
+.tile>.pixel-icon{width:81%;transform:translateY(-3%)}
 .skill.cooling{--rim:#6c6084}
-#bag{position:absolute;bottom:4.7em;right:1.55em;gap:var(--slot-gap)}
+#bag{position:absolute;right:1.55em}
 .passive{pointer-events:auto}
 @media (prefers-reduced-motion:reduce){button,.panel,.choice,.timebar b{transition:none;animation:none}}
 @media(max-width:1080px){
- #hud{font-size:clamp(12px,1.42vw,max(14px,2.05vh));--slot-gap:1.55em}
- .tile small{width:calc(100% + 1.35em)}
- #bag{bottom:5.1em}
+ #hud{font-size:clamp(12px,1.42vw,max(14px,2.05vh))}
  #bag{right:1.15em}
 }
 #feed{position:absolute;right:1.6em;top:5.1em;display:flex;flex-direction:column;gap:.4em;align-items:end}
@@ -346,13 +342,13 @@ nav.short{top:1.4em;right:1.6em;font-size:clamp(12px,1vw,16px)}
 #joystick,#jump{display:none;position:absolute;border:2px solid #ffffff91;background:#22143463;clip-path:var(--corner);color:white}
 /* Preserve touch controls for landscape tablets. */
 @media (pointer:coarse){
- #bag{bottom:2em;right:1.6em;gap:.8em}
+ .bottom,#bag{bottom:2em}
+ #bag{right:1.6em}
  .note{display:block}
  #joystick{display:flex;align-items:center;justify-content:center;top:80%;left:13%;transform:translate(-50%,-50%);width:90px;height:90px}
  #joystick b{width:46%;height:46%;background:#ffffff87;clip-path:var(--corner)}
  #jump{display:flex;font-size:1.7em;bottom:4.7em;right:1.4em;width:2.3em;height:2.3em}
- .skill kbd,.tile small{display:none}
- .bottom{bottom:2em}
+ .skill kbd{display:none}
 }
 .solo-mode{margin-top:.55em}
 .solo-mode .tab{font-size:.92em;flex:auto}

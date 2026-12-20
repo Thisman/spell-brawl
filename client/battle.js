@@ -15,12 +15,6 @@ const {sin,cos,hypot}=Math
 const slots=['Mouse0','KeyQ','KeyE','KeyF','KeyR']
 const teamColor=(p,me)=>p.team===1?'#52ceff':p.team===2?'#ff6485':p.id===me?'#ffee64':'#ff6c5a'
 const point=new T.Vector3()
-// Allow a break at a syllable boundary only in the narrow combat captions.
-const itemNames={
-  boots:'Сапоги-скоро\u00adходы',
-  anchor:'Кар\u00adманный якорь',potion:'Кар\u00adманное зелье',cloak:'Плащ стран\u00adника',
-  plate:'Зер\u00adкальная броня'
-}
 const status={stun:'Оглушение',silence:'Немота',root:'Капкан',slow:'Замедление',rage:'Берсерк',reflect:'Отражение',phase:'Неуязвимость',ice:'Скользко!',haste:'Ускорение'}
 // Only the renderable scene is staged. Input, HUD and players belong to the match.
 function makeScene(software,map){
@@ -281,7 +275,7 @@ export class Battle{
   }
   setupHud(p){
     $('#bar').innerHTML=['bolt',...p.picks.slice(0,4)].map((s,i)=>`<button class="tile skill" data-control="${i}" style="--c:${book[s].color}" aria-label="${book[s].name} (${keys[i]})" title="${book[s].desc}">${illustration(book[s])}<strong></strong><kbd>${keys[i]}</kbd></button>`).join('')
-    $('#bag').innerHTML=p.picks.slice(4).map(s=>`<div class="tile passive" style="--c:${book[s].color}" title="${book[s].name} — ${book[s].desc}">${illustration(book[s])}<small>${itemNames[s]||book[s].name}</small></div>`).join('')
+    $('#bag').innerHTML=p.picks.slice(4).map(s=>`<div class="tile passive" role="img" style="--c:${book[s].color}" aria-label="${esc(book[s].name)}" title="${esc(book[s].desc)}">${illustration(book[s])}</div>`).join('')
     this.bars=[...$$('.skill')].map(b=>b.querySelector('strong'))
     this.hudPlayer=p.id
   }
