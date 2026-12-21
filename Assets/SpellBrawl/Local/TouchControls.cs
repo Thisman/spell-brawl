@@ -97,7 +97,7 @@ namespace SpellBrawl
             Cast = -1;
         }
 
-        public void Read(Rect area,float scale,bool spectator)
+        public void Read(Rect area,float scale,bool spectator,Rect navigation = default)
         {
             var layout = new TouchLayout(area.width/scale,area.height/scale);
             float tapRadius = .24f*layout.Unit*scale;
@@ -114,6 +114,7 @@ namespace SpellBrawl
                 Vector2 point = LocalUi.ScreenToUi(t.screenPosition,area,scale);
                 if (t.began)
                 {
+                    if (navigation.Contains(point)) continue;
                     int hit = layout.Hit(point);
                     if (hit==TouchLayout.Blocked) continue;
                     if (spectator) hit = TouchLayout.Arena;

@@ -38,7 +38,7 @@ namespace SpellBrawl
             if (player.outside || Time.unscaledTime-hurtAt < .24f)
                 Vignette(w,h,player.outside ? .68f : .55f*(1-(Time.unscaledTime-hurtAt)/.24f));
             WorldLabels(w,Max(14,em));
-            Overview(w,em);
+            Overview(w,em,layout);
             KillFeed(w,em);
 
             if (Room.phase == "countdown" && count > 0)
@@ -288,7 +288,7 @@ namespace SpellBrawl
             }
         }
 
-        void Overview(float w,float em)
+        void Overview(float w,float em,TouchLayout layout)
         {
             int blue = 0, red = 0, alive = 0;
             foreach (var q in frame.players)
@@ -317,6 +317,16 @@ namespace SpellBrawl
             float frags = textOffset+ui.TextWidth(kills,font,false);
             float width = 2*pad+group+2*gap+zone+frags;
             var panel = new Rect((w-width)*.5f-(narrow && teams ? 40 : 0),1.45f*size,width,(small ? 2.88f : 3.1f)*size);
+            if (ShowTouchHud)
+            {
+                var nav = ui.NavigationBounds(true);
+                panel.x = Min(panel.x,nav.x-12-width);
+                if (panel.x < layout.Tile(5).xMax+8)
+                {
+                    panel.x = (w-width)*.5f;
+                    panel.y = nav.yMax+8;
+                }
+            }
             HudPanel(panel,Hex("#9074aa"),Hex("#211532ec"));
             ui.Fill(new Rect(panel.x+6,panel.yMax-5,panel.width-12,3),Hex("#160f29"));
             float mid = panel.center.y;
@@ -343,6 +353,7 @@ namespace SpellBrawl
         void KillFeed(float w,float em)
         {
             int count = ShowTouchHud ? Min(feed.Count,2) : feed.Count;
+            float top = ShowTouchHud ? Max(5.1f*em,ui.NavigationBounds(true).yMax+10) : 5.1f*em;
             for (int i=0; i<count; ++i)
             {
                 var e = feed[feed.Count-1-i].death;
@@ -351,7 +362,7 @@ namespace SpellBrawl
                 float size = Max(14,.97f*em);
                 float first = ui.TextWidth(from,RoundToInt(size),false), last = ui.TextWidth(target,RoundToInt(size),false);
                 float width = first+last+16+2.52f*size;
-                var row = new Rect(w-1.6f*em-width,5.1f*em+i*(2.3f*size+.4f*em),width,2.3f*size);
+                var row = new Rect(w-1.6f*em-width,top+i*(2.3f*size+.4f*em),width,2.3f*size);
                 ui.Bevel(row,3,Hex("#251442bf"));
                 HudText(new Rect(row.x+.7f*size,row.y,first,row.height),from,size,Cream);
                 ui.Stamp(new Rect(row.x+1.26f*size+first,row.center.y-8,16,16),Icon.Skull,Hex("#ffb984"));

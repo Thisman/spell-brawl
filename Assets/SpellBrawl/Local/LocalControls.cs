@@ -31,7 +31,8 @@ namespace SpellBrawl
             bool useTouch = mobile && !prefersMouse;
             if (useTouch == ShowTouchHud) return;
             // Use the layout the user saw until the menu handles the release.
-            if (ui.PointerBusy && (frame==null || !CanControl || ui.ScreenToUi(GameInput.Position).y<TouchLayout.TopBar)) return;
+            if (ui.PointerBusy && (frame==null || !CanControl ||
+                ui.ScreenToUi(GameInput.Position).y<Max(TouchLayout.TopBar,ui.NavigationBounds(true).yMax))) return;
             ui.TouchMode = useTouch;
             ClearControls();
             if (useTouch) MouseMode();
@@ -73,7 +74,7 @@ namespace SpellBrawl
             pressedSlot = -1;
             if (ShowTouchHud)
             {
-                touch.Read(ScreenArea,ui.Scale,!Me.alive);
+                touch.Read(ScreenArea,ui.Scale,!Me.alive,ui.NavigationBounds(true));
                 if (!Me.alive)
                 {
                     if (touch.Cast==0) NextSpectator();

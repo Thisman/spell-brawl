@@ -514,7 +514,9 @@ namespace SpellBrawl.Editor
             await host.Key("Escape","Escape",27);
             Check(title!=await Header(),"Escape did not close settings");
             await host.Key("Escape","Escape",27);
-            Check(title==await Header(),"Escape did not reopen settings");
+            Check(title!=await Header(),"Escape opened settings on the main menu");
+            await host.Click(1094,51,400);
+            Check(title==await Header(),"The gear did not reopen settings");
             Check(sound==await host.Region(400,249,480,272),"Master volume changed when reopening settings");
             await host.Click(640,564);
             Check(title!=await Header(),"Done did not close settings");

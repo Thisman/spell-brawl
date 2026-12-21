@@ -156,7 +156,8 @@ namespace SpellBrawl
             if (mage) mage.gameObject.SetActive(visible);
         }
 
-        public void Tick(float time, float dt, int color, int clothes, float yaw, float speed = 0, float death = -1)
+        public void Tick(float time, float dt, int color, int clothes, float yaw, float speed = 0, float death = -1,
+            Rect preview = default)
         {
             float aspect = camera.aspect;
             float r = aspect * dusk.height / dusk.width;
@@ -179,10 +180,18 @@ namespace SpellBrawl
                 else mage.gameObject.SetActive(true);
             }
             float scale = Mathf.Min(.91f, aspect * .5f);
+            var center = new Vector2(.73f,.49f);
+            if (preview.width>0 && preview.height>0)
+            {
+                // At unit scale the idle mage occupies about 72% of the
+                // viewport height, with the hat extending above the pivot.
+                scale = Mathf.Min(preview.height/.76f,preview.width*aspect/.7f);
+                center = preview.center + Vector2.up*(.07f*scale);
+            }
             float fov = 2 * Mathf.Atan(Mathf.Tan(14.5f * Mathf.Deg2Rad) / scale) * Mathf.Rad2Deg;
             var projection = Matrix4x4.Perspective(fov, aspect, .05f, 110);
-            projection.m02 = -.46f;
-            projection.m12 = -.02f;
+            projection.m02 = 1-2*center.x;
+            projection.m12 = 2*center.y-1;
             camera.projectionMatrix = projection;
             mage.transform.rotation = Quaternion.Euler(0, 180 - yaw * Mathf.Rad2Deg, 0);
             mage.Tick(time, dt, speed, death: death);

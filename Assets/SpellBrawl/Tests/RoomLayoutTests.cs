@@ -33,7 +33,7 @@ namespace SpellBrawl.Tests
         [TestCase(true,false)]
         public void MainMenuFitsTheNarrowestLayout(bool touch,bool resume)
         {
-            var menu = new MainMenuLayout(980,720,touch,resume);
+            var menu = new MainMenuLayout(980,720,touch,resume,notice:true);
             var text = LocalGame.NoticeAbove(980,menu.Logo);
             Assert.AreEqual(menu.Logo.center.x,text.center.x,.01f);
             Assert.GreaterOrEqual(text.x,0);
@@ -54,6 +54,53 @@ namespace SpellBrawl.Tests
             Assert.Less(menu.Palette.yMax,menu.Customize.y);
             Assert.Less(menu.Customize.yMax,720);
             if (touch) Assert.IsFalse(menu.Name.Overlaps(menu.Dice));
+        }
+
+        [TestCase(480,270)]
+        [TestCase(568,320)]
+        [TestCase(667,375)]
+        [TestCase(750,369)]
+        [TestCase(844,390)]
+        [TestCase(1024,768)]
+        public void TouchMenuKeepsFortyEightPixelTargetsAndEightPixelGaps(int width,int height)
+        {
+            float scale = LocalUi.DisplayScale(width,height);
+            float w = width/scale, h = height/scale;
+            float target = LocalUi.TouchTarget(width,height);
+            var nav = new LocalUi.NavigationLayout(w,false,target);
+            foreach (bool resume in new[] {false,true})
+            {
+                var menu = new MainMenuLayout(w,h,true,resume,target,notice:true);
+                var controls = new System.Collections.Generic.List<Rect> {
+                    nav.Sound,nav.Settings,nav.Language,menu.Name,menu.Dice,menu.Primary,
+                    menu.Secondary(0),menu.Secondary(1),menu.Customize
+                };
+                if (resume) controls.Add(menu.Secondary(2));
+                for (int i=0;i<6;i++) controls.Add(menu.Swatch(i,0));
+                Assert.Greater(menu.Logo.height,0);
+                Assert.Greater(menu.Preview.width,0);
+                Assert.Greater(menu.Preview.height,0);
+                Assert.Greater(menu.Palette.y,nav.Bounds.yMax);
+                Assert.Less(menu.Palette.yMax,menu.Customize.y);
+                for (int i=0;i<controls.Count;i++)
+                {
+                    var box = controls[i];
+                    Assert.GreaterOrEqual(Mathf.Min(box.width,box.height)*scale,47.99f);
+                    Assert.GreaterOrEqual(Mathf.Min(box.x,box.y),0);
+                    Assert.LessOrEqual(box.xMax,w);
+                    Assert.LessOrEqual(box.yMax,h);
+                    Assert.IsFalse(box.Overlaps(menu.Logo));
+                    Assert.IsFalse(box.Overlaps(menu.Preview));
+                    Assert.IsFalse(box.Overlaps(menu.Footer));
+                    for (int j=0;j<i;j++)
+                    {
+                        var other = controls[j];
+                        float dx = Mathf.Max(box.x-other.xMax,other.x-box.xMax);
+                        float dy = Mathf.Max(box.y-other.yMax,other.y-box.yMax);
+                        Assert.GreaterOrEqual(Mathf.Max(dx,dy)*scale,7.99f);
+                    }
+                }
+            }
         }
 
         [Test]

@@ -14,6 +14,7 @@ namespace SpellBrawl
 
         readonly Transform[] feet = new Transform[2], cloth = new Transform[2];
         Transform body, face, hat, arm, staff, jewel, shadow;
+        internal const int NoCloak = 2; // Keep the existing outfit codes and save format.
         int cloak;
         float stride, attack;
         bool dying;
@@ -59,8 +60,8 @@ namespace SpellBrawl
             feet[1] = Attach(transform, "foot1");
             Attach(body, "suit" + cloak);
             face = Attach(body, "face");
-            cloth[0] = Attach(body, "cloak" + cloak + "0");
-            if (cloak == 0 || cloak == 2) cloth[1] = Attach(body, "cloak" + cloak + "1");
+            if (cloak != NoCloak) cloth[0] = Attach(body, "cloak" + cloak + "0");
+            if (cloak == 0) cloth[1] = Attach(body, "cloak01");
             hat = Attach(body, "hat" + (Outfit & 3));
             arm = Attach(body, "arm");
             staff = Attach(body, "staff" + wand);
@@ -107,6 +108,7 @@ namespace SpellBrawl
 
         void AnimateCloak(float a, float w)
         {
+            if (cloak == NoCloak) return;
             if (cloak == 1 || cloak == 3)
             {
                 bool north = cloak == 3;
@@ -116,13 +118,8 @@ namespace SpellBrawl
                 return;
             }
             for (int i = 0; i < 2; ++i)
-            {
-                float sign = i == 0 ? -1 : 1;
-                cloth[i].localRotation = cloak == 0
-                    ? Pose(0, -.56f-i*.4f+.13f*Cos(a*.75f+i)-w*.5f, 1.51f+i*.38f+.12f*Sin(a*1.28f+i)-w*.25f)
-                    : Pose(.114f+.089f*Sin(1.36f*a+i)+w*.435f, -sign*(.09f+.067f*Sin(.85f*a+i*2)+w*.103f),
-                        sign*(.047f+.056f*Cos(a+i)+w*.07f));
-            }
+                cloth[i].localRotation = Pose(0, -.56f-i*.4f+.13f*Cos(a*.75f+i)-w*.5f,
+                    1.51f+i*.38f+.12f*Sin(a*1.28f+i)-w*.25f);
         }
 
         // Keep the original material and any per-part glow or tint overrides

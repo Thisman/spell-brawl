@@ -104,6 +104,19 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
+        public void BottomOfTallMenuButtonsDoesNotFireIntoTheArena()
+        {
+            var nav = new LocalUi.NavigationLayout(area.width/scale,true,LocalUi.TouchTarget(844,390));
+            Vector2 point = ScreenPoint(nav.Settings.max-Vector2.one);
+            BeginTouch(1,point,time:1);
+            controls.Read(area,scale,false,nav.Bounds);
+            EndTouch(1,point,time:1.1);
+            controls.Read(area,scale,false,nav.Bounds);
+            Assert.AreEqual(-1,controls.Cast);
+            Assert.IsFalse(controls.Firing);
+        }
+
+        [Test]
         public void TappingUiNeverFiresAndHoldingAButtonDoesNotRepeatSpells()
         {
             int finger = 1;

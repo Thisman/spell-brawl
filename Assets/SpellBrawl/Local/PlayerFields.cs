@@ -99,6 +99,8 @@ namespace SpellBrawl
         static bool CodeCharacter(char ch) =>
             ch>='A'&&ch<='Z' || ch>='a'&&ch<='z' || ch>='0'&&ch<='9';
 
+        internal static int NameTextSize(Rect field) => Mathf.RoundToInt(field.height*.32f);
+
         public string Field(Rect r, string text, int length, string name, float padding = 0, bool code = false)
         {
             bool isName=name=="MageName";
@@ -151,7 +153,7 @@ namespace SpellBrawl
                         text=text.Insert(caret++,(code ? char.ToUpperInvariant(ch) : ch).ToString());
                     }
                 }
-                if(GameInput.Down(Key.Escape) || GameInput.Enter)Focus(null);
+                if(GameInput.Enter || (!isName && GameInput.Down(Key.Escape)))Focus(null);
             }
             if(code)
             {
@@ -162,23 +164,30 @@ namespace SpellBrawl
                 }
                 Fill(r,Hex("#7765b5"));Fill(Inset(r,2),Hex("#1b1436"));
                 string letters=String.IsNullOrEmpty(text) ? (length==5 ? "XXXXX" : "XXXXXX") : text;
+                int step=TouchMode?Mathf.Min(42,Mathf.FloorToInt((r.width-12)/length)):32;
                 for(int i=0;i<letters.Length;i++)
-                    Label(new Rect(r.center.x-letters.Length*16+32*i,r.y,32,r.height),letters[i].ToString(),32,
+                    Label(new Rect(r.center.x+(i-letters.Length*.5f)*step,r.y,step,r.height),letters[i].ToString(),step,
                         text.Length==0?Hex("#808080"):Cream);
                 return text;
             }
             Panel(r,editing?Gold:Hex("#9270ab"),Hex("#201534"));
             // The tall name field places its random-name button outside the text box.
-            bool largeName=isName && r.height>=70;
-            float leftInset=isName ? 50 : 12, rightInset=largeName ? 12 : leftInset;
+            float leftInset=isName ? padding : 12, rightInset=TouchMode ? 12 : leftInset;
             Rect line=new Rect(r.x+leftInset, r.y+5,r.width-leftInset-rightInset,r.height-10);
-            int size=largeName ? 22 : 17;
+            int size=TouchMode ? (isName ? NameTextSize(r) : 26) : 17;
+            float width=TextWidth(text,size,false);
+            if(TouchMode && isName && !editing && width>line.width)
+            {
+                size=Mathf.Max(22,Mathf.FloorToInt(size*(line.width-4)/width));
+                width=TextWidth(text,size,false);
+            }
             float offset=editing ? TextWidth(text.Substring(0,Mathf.Clamp(caret,0,text.Length)),size,false) : 0;
             float shift=Mathf.Max(0,offset-line.width+3);
             GUI.BeginGroup(line);
-            if(editing && selectAll)Fill(new Rect(0,5,TextWidth(text,size,false),line.height-10),Hex("#735fa2"));
-            Plain(new Rect(-shift,0,Mathf.Max(line.width,TextWidth(text,size,false)+4),line.height),text,size,Cream,TextAnchor.MiddleLeft);
-            if(editing && !selectAll && Time.unscaledTime%1<.55f)Fill(new Rect(offset-shift,line.height/2-10,2,20),Gold);
+            if(editing && selectAll)Fill(new Rect(0,5,width,line.height-10),Hex("#735fa2"));
+            Plain(new Rect(-shift,0,Mathf.Max(line.width,width+4),line.height),text,size,Cream,TextAnchor.MiddleLeft);
+            if(editing && !selectAll && Time.unscaledTime%1<.55f)
+                Fill(new Rect(offset-shift,(line.height-size-3)/2,2,size+3),Gold);
             GUI.EndGroup();
             return text;
         }

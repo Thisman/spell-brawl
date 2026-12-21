@@ -168,6 +168,8 @@ namespace SpellBrawl.Tests
                     mage.transform.position = Vector3.up;
                     mage.Tick(.12f, .06f, 3, .2f);
                     Assert.AreEqual(code, mage.Outfit);
+                    bool hasCloak = mage.GetComponentsInChildren<Transform>().Any(part => part.name.Contains("/cloak"));
+                    Assert.AreEqual(((code >> 2) & 3) != 2,hasCloak,"Cloak for outfit "+code);
                     counts.Clear();
                     int vertices = 0;
                     foreach (var filter in mage.GetComponentsInChildren<MeshFilter>())

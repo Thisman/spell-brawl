@@ -159,14 +159,24 @@ namespace SpellBrawl.PlayTests
             Assert.AreEqual(.75f,new GameSettings().MasterVolume);
         }
 
+        IEnumerator OpenMainSettings()
+        {
+            if (Headless) ui.OpenSettings();
+            else yield return Tap(new Vector2(Screen.width/ui.Scale-188,52));
+            Assert.IsTrue(ui.SettingsVisible);
+        }
+
         [UnityTest]
-        public IEnumerator EscapeTogglesMainSettingsAndBlocksTheMenuBehindThem()
+        public IEnumerator EscapeDoesNothingOnHomeAndClosesSettingsOpenedWithGear()
         {
             yield return Load<LocalGame>("Main");
             int skin = Read<int>(controller,"skin");
+            ui.Focus("MageName");
             yield return Press(Key.Escape);
-            Assert.IsTrue(ui.SettingsVisible);
+            Assert.IsTrue(ui.Focused("MageName"));
+            Assert.IsFalse(ui.SettingsVisible);
             Assert.IsFalse(Read<bool>(controller,"overlay"));
+            yield return OpenMainSettings();
             yield return Press(Key.RightArrow);
             Assert.AreEqual(skin,Read<int>(controller,"skin"));
             yield return DragMaster();
@@ -186,7 +196,7 @@ namespace SpellBrawl.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator EscapeCancelsCustomizationBeforeMainSettingsCanOpen()
+        public IEnumerator EscapeCancelsCustomizationAndStaysOnHome()
         {
             yield return OpenMainCustomization();
             var display = Read<DressingRoom>(controller,"display");
@@ -204,7 +214,7 @@ namespace SpellBrawl.PlayTests
             yield return null;
             Assert.IsFalse(ui.SettingsVisible,"Holding or releasing Escape must not reopen settings");
             yield return Press(Key.Escape);
-            Assert.IsTrue(ui.SettingsVisible);
+            Assert.IsFalse(ui.SettingsVisible);
         }
 
         [UnityTest]
@@ -274,7 +284,7 @@ namespace SpellBrawl.PlayTests
         {
             if (Headless) Assert.Ignore("Requires IMGUI rendering");
             yield return Load<LocalGame>("Main");
-            yield return Press(Key.Escape);
+            yield return OpenMainSettings();
             yield return DragMaster();
             var window = SettingsWindow;
             float width = window.height < 272 ? 462 : 480;
@@ -296,7 +306,7 @@ namespace SpellBrawl.PlayTests
         {
             if (Headless) Assert.Ignore("Requires IMGUI rendering");
             yield return Load<LocalGame>("Main");
-            yield return Press(Key.Escape);
+            yield return OpenMainSettings();
             yield return Tap(SettingsWindow.position+new Vector2(240,-43));
             Assert.AreEqual(720,ui.Settings.ResolutionHeight);
             var original = SettingsWindow;
@@ -315,7 +325,7 @@ namespace SpellBrawl.PlayTests
         {
             if (Headless) Assert.Ignore("Requires IMGUI rendering");
             yield return Load<LocalGame>("Main");
-            yield return Press(Key.Escape);
+            yield return OpenMainSettings();
             var window = SettingsWindow;
             yield return Tap(window.position+new Vector2(404,-43));
             float offset = Mathf.Max(0,(window.height-216)*.5f);

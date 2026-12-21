@@ -195,10 +195,24 @@ namespace SpellBrawl
             if (paused) OnApplicationFocus(false);
         }
 
+        // Convert the clear area between controls to top-left viewport coordinates.
+        Rect MobilePreview()
+        {
+            if (!ShowTouchHud || W<=0 || H<=0) return default;
+            Rect box = customization != null
+                ? new TouchOutfitLayout(W,H,ui.TouchSize).Preview
+                : new MainMenuLayout(W,H,true,false,ui.TouchSize).Preview;
+            Rect safe = LocalUi.ScreenArea;
+            float scale=LocalUi.DisplayScale(safe.width,safe.height);
+            return new Rect((safe.x + box.x*scale)/Screen.width,
+                (Screen.height-safe.yMax + box.y*scale)/Screen.height,
+                box.width*scale/Screen.width,box.height*scale/Screen.height);
+        }
+
         void UpdateMenuModel(float t, float dt)
         {
             turn *= Exp(-dt*9);
-            display.Tick(t, dt, skin, outfit, yaw + Sin(t*.86f)*.067f + turn);
+            display.Tick(t, dt, skin, outfit, yaw + Sin(t*.86f)*.067f + turn,preview:MobilePreview());
         }
 
         void Update()
@@ -223,7 +237,8 @@ namespace SpellBrawl
                 return;
             }
             blocked = false;
-            if (!leaving && GameInput.Down(Key.Escape))
+            if (!leaving && GameInput.Down(Key.Escape) &&
+                (ui.SettingsVisible || popup!=Popup.None || customization!=null || Room!=null))
             {
                 if (ui.SettingsVisible) { ui.CloseSettings(); audioFx.Play("back"); }
                 else if (popup != Popup.None) { popup = Popup.None; ui.Focus(null); audioFx.Play("back"); }
@@ -233,7 +248,6 @@ namespace SpellBrawl
                     UpdateMenuModel(t,dt);
                     audioFx.Play("back");
                 }
-                else if (Room==null) { ui.Focus(null); ui.OpenSettings(); audioFx.Play("click"); }
                 else ToggleMenu();
                 return;
             }
@@ -241,7 +255,7 @@ namespace SpellBrawl
             {
                 if (ui.SettingsVisible) { customization.StopDragging(); return; }
                 float angle = customization.Update(ref previewOutfit,dt);
-                display.Tick(t,dt,skin,previewOutfit,angle + Sin(t*.86f)*.067f);
+                display.Tick(t,dt,skin,previewOutfit,angle + Sin(t*.86f)*.067f,preview:MobilePreview());
                 return;
             }
             if (Room == null || Room.phase == "connecting" || Room.phase == "lobby")
