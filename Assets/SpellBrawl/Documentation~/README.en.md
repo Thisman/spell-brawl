@@ -1,0 +1,48 @@
+<p align="right"><a href="../../../README.md" lang="ru">Русский</a> · <strong>English</strong></p>
+
+<p align="center">
+  <a href="https://melongeno.itch.io/spell-brawl"><img src="./readme/hero.svg" width="100%" alt="Spell Brawl — two mages duel above the arena. Open the game on itch.io"></a>
+</p>
+
+<p align="center">
+  In <strong>Spell Brawl</strong>, up to ten mages battle it out in your browser.<br>
+  Knock a rival into the lava. Fell in first? Cast Switcheroo to trade places.
+</p>
+
+<p align="center"><strong><a href="https://melongeno.itch.io/spell-brawl">▶ Play on itch.io</a></strong></p>
+
+![A mage in a purple hat casts Black Hole in the middle of the arena, surrounded by a ring of lava.](./readme/black-hole.png)
+
+## Your first match
+
+1. Select **Run game** on itch.io. Use **RU / EN** in the top right to switch to English, then select **Quick Play** to face nine bots.
+2. Draft **three spells, one ultimate and three passive items**. Each pick gives you three cards to choose from. Every mage starts with Spark as a basic attack.
+3. Stay inside the circle. It starts shrinking after 90 seconds, and the lava outside drains your health. The last mage or team standing wins.
+
+**Try this combo.** Pull your rivals together with Black Hole, then cast Chain Lightning while they’re close. A single bolt can hit up to four mages.
+
+## Play with friends
+
+Select **Create Room** and share the code. Your friends can enter it under **Join by Code** in the main menu.
+
+- **Duel.** Choose **Free-for-All** and turn off **Fill empty slots with bots**.
+- **5v5.** Split into two teams. If you have fewer than ten players, leave bots on to fill the empty slots.
+
+Once everyone is in, select **Start battle**. The host needs to keep the game tab open and active until the match ends.
+
+## Controls
+
+| Action | Desktop | Touch |
+| --- | --- | --- |
+| Move | `W` `A` `S` `D` | Arrows on the right |
+| Jump | Space | Double arrow |
+| Camera | Arrow keys or right-drag | Left joystick |
+| Spark | Left click | Tap the arena |
+| Spells | `Q` `E` `F` | Middle three icons |
+| Ultimate | `R` | Rightmost icon |
+
+Turn your phone or tablet sideways to play. The attack icons sit below the health bar. For continuous fire, hold the first icon or the left mouse button on desktop.
+
+---
+
+Pixeloid Sans by GGBotNet · [Super Pixel Effects Gigapack](https://untiedgames.itch.io/super-pixel-effects-gigapack) by Will Tice / unTied Games · [Asset licenses](../Licenses)
