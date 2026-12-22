@@ -1,0 +1,5 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Label name="attacker" enable-rich-text="false" />
+    <ui:VisualElement name="elimination" class="hud-symbol frag-icon" />
+    <ui:Label name="victim" enable-rich-text="false" />
+</ui:UXML>

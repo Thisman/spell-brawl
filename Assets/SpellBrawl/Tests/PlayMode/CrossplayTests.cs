@@ -36,6 +36,7 @@ namespace SpellBrawl.PlayTests
                         Assert.Fail($"Timed out at {stage}. Host {host.Room.phase}/{host.Room.step}, guest {guest.Room.phase}/{guest.Room.step}.");
                     now+=1d/30;
                     server.Update();
+                    arena.Tick();
                     host.Update(now);
                     guest.Update(now);
                     Assert.IsNull(error,stage);

@@ -1,0 +1,77 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="CardArt" src="../Components/CardArt.uxml" />
+    <ui:Template name="Button" src="../Components/Button.uxml" />
+    <ui:Template name="Playback" src="Playback.uxml" />
+    <ui:Template name="Health" src="Health.uxml" />
+    <Style src="../Game.uss" />
+    <Style src="Trials.uss" />
+    <Style src="Spells.uss" />
+    <ui:VisualElement name="content" class="game screen" picking-mode="Ignore">
+        <ui:VisualElement name="trials" class="trials" picking-mode="Ignore">
+            <ui:VisualElement class="screen panel-frame" picking-mode="Ignore" />
+            <ui:Label name="title" text="Испытания магии" picking-mode="Ignore" />
+            <ui:VisualElement name="tabs" class="row trial-tabs" picking-mode="Ignore">
+                <ui:Instance name="spells" template="Button" class="mixed-case" />
+                <ui:Instance name="ultimates" template="Button" class="mixed-case" />
+                <ui:Instance name="items" template="Button" class="mixed-case" />
+            </ui:VisualElement>
+            <ui:VisualElement name="tiles" picking-mode="Ignore">
+                <ui:Instance name="tile-0" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-1" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-2" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-3" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-4" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-5" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-6" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-7" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-8" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-9" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-10" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-11" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-12" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-13" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-14" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-15" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-16" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-17" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-18" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-19" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-20" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-21" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-22" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-23" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-24" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-25" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-26" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-27" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-28" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-29" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-30" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-31" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-32" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-33" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-34" template="Button" class="spell-tile" />
+                <ui:Instance name="tile-35" template="Button" class="spell-tile" />
+            </ui:VisualElement>
+            <ui:Instance name="preview" template="CardArt" picking-mode="Ignore" />
+            <ui:VisualElement name="details" picking-mode="Ignore">
+                <ui:VisualElement name="divider" picking-mode="Ignore" />
+                <ui:Label name="card-name" picking-mode="Ignore" />
+                <ui:Label name="cooldown" picking-mode="Ignore" />
+                <ui:Label name="description" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="spell-controls" picking-mode="Ignore">
+            <ui:VisualElement class="track" picking-mode="Ignore">
+                <ui:VisualElement name="progress" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Instance name="playback" template="Playback" />
+        </ui:VisualElement>
+        <ui:VisualElement name="actors" class="screen" picking-mode="Ignore">
+            <ui:Instance name="actor-0" template="Health" />
+            <ui:Instance name="actor-1" template="Health" />
+            <ui:Instance name="actor-2" template="Health" />
+            <ui:Instance name="actor-3" template="Health" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

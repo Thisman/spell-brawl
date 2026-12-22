@@ -1,0 +1,142 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Button" src="../Components/Button.uxml" />
+    <ui:Template name="Slot" src="HudSlot.uxml" />
+    <ui:Template name="Plate" src="HudPlate.uxml" />
+    <ui:Template name="Feed" src="HudFeed.uxml" />
+    <Style src="Hud.uss" />
+    <ui:VisualElement name="battle-hud" class="battle-hud" picking-mode="Ignore">
+        <ui:VisualElement name="danger-edges" class="hud-layer">
+            <ui:VisualElement class="hud-layer danger-band band-1" />
+            <ui:VisualElement class="hud-layer danger-band band-2" />
+            <ui:VisualElement class="hud-layer danger-band band-3" />
+            <ui:VisualElement class="hud-layer danger-band band-4" />
+            <ui:VisualElement class="hud-layer danger-band band-5" />
+        </ui:VisualElement>
+        <ui:VisualElement name="defeat" class="hud-layer">
+            <ui:Label name="defeat-text" />
+            <ui:VisualElement class="defeat-track">
+                <ui:VisualElement name="defeat-time" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="playing" class="hud-layer">
+            <!-- The local camera follows one of the ten seats. -->
+            <ui:Instance template="Plate" name="plate-0" class="hud-plate" />
+            <ui:Instance template="Plate" name="plate-1" class="hud-plate" />
+            <ui:Instance template="Plate" name="plate-2" class="hud-plate" />
+            <ui:Instance template="Plate" name="plate-3" class="hud-plate" />
+            <ui:Instance template="Plate" name="plate-4" class="hud-plate" />
+            <ui:Instance template="Plate" name="plate-5" class="hud-plate" />
+            <ui:Instance template="Plate" name="plate-6" class="hud-plate" />
+            <ui:Instance template="Plate" name="plate-7" class="hud-plate" />
+            <ui:Instance template="Plate" name="plate-8" class="hud-plate" />
+            <!-- The most recent hits and heals reuse these labels in place. -->
+            <ui:VisualElement name="damage-numbers" class="hud-layer">
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+                <ui:Label class="hud-number" />
+            </ui:VisualElement>
+            <ui:VisualElement name="overview-anchor">
+                <ui:VisualElement name="overview">
+                    <ui:VisualElement name="people" class="hud-symbol" />
+                    <ui:Label name="survivors" />
+                    <ui:Label name="red-team" />
+                    <ui:VisualElement class="overview-split" />
+                    <ui:VisualElement name="zone-icon" class="hud-symbol" />
+                    <ui:Label name="zone-time" />
+                    <ui:VisualElement class="overview-split" />
+                    <ui:VisualElement name="skull" class="hud-symbol" />
+                    <ui:Label name="kills" />
+                </ui:VisualElement>
+                <ui:Label name="watching" enable-rich-text="false" />
+            </ui:VisualElement>
+            <ui:VisualElement name="kill-feed">
+                <ui:Instance template="Feed" name="death-0" class="hud-feed" />
+                <ui:Instance template="Feed" name="death-1" class="hud-feed" />
+                <ui:Instance template="Feed" name="death-2" class="hud-feed" />
+                <ui:Instance template="Feed" name="death-3" class="hud-feed" />
+                <ui:Instance template="Feed" name="death-4" class="hud-feed" />
+                <ui:Instance template="Feed" name="death-5" class="hud-feed" />
+                <ui:Instance template="Feed" name="death-6" class="hud-feed" />
+                <ui:Instance template="Feed" name="death-7" class="hud-feed" />
+                <ui:Instance template="Feed" name="death-8" class="hud-feed" />
+                <ui:Instance template="Feed" name="death-9" class="hud-feed" />
+            </ui:VisualElement>
+            <ui:Label name="countdown" />
+            <ui:VisualElement name="target">
+                <ui:VisualElement class="target-dot" />
+            </ui:VisualElement>
+            <ui:VisualElement name="impact">
+                <ui:VisualElement class="impact-top" />
+                <ui:VisualElement class="impact-bottom" />
+                <ui:VisualElement class="impact-left" />
+                <ui:VisualElement class="impact-right" />
+            </ui:VisualElement>
+            <ui:VisualElement name="conditions">
+                <ui:Label name="condition-text" />
+            </ui:VisualElement>
+            <ui:VisualElement name="health-track">
+                <ui:VisualElement name="health">
+                    <ui:VisualElement class="health-mid" />
+                    <ui:VisualElement class="health-light" />
+                    <ui:VisualElement class="health-shine" />
+                </ui:VisualElement>
+                <ui:Label name="health-text" class="hud-layer" />
+            </ui:VisualElement>
+            <ui:Instance template="Slot" name="attack" class="hud-slot" />
+            <ui:Instance template="Slot" name="spell-one" class="hud-slot" />
+            <ui:Instance template="Slot" name="spell-two" class="hud-slot" />
+            <ui:Instance template="Slot" name="spell-three" class="hud-slot" />
+            <ui:Instance template="Slot" name="ultimate" class="hud-slot" />
+            <ui:Instance template="Slot" name="item-one" class="hud-slot" />
+            <ui:Instance template="Slot" name="item-two" class="hud-slot" />
+            <ui:Instance template="Slot" name="item-three" class="hud-slot" />
+            <ui:VisualElement name="touch-input" class="hud-layer">
+                <ui:VisualElement name="camera-stick">
+                    <ui:VisualElement class="tick north" />
+                    <ui:VisualElement class="tick south" />
+                    <ui:VisualElement class="tick east" />
+                    <ui:VisualElement class="tick west" />
+                </ui:VisualElement>
+                <ui:VisualElement name="camera-knob">
+                    <ui:VisualElement class="knob-core">
+                        <ui:VisualElement class="tick north" />
+                        <ui:VisualElement class="tick south" />
+                        <ui:VisualElement class="tick east" />
+                        <ui:VisualElement class="tick west" />
+                        <ui:VisualElement class="target-dot" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Instance template="Button" name="up" class="touch-key compact" />
+                <ui:Instance template="Button" name="down" class="touch-key compact" />
+                <ui:Instance template="Button" name="left" class="touch-key compact" />
+                <ui:Instance template="Button" name="right" class="touch-key compact" />
+                <ui:VisualElement name="jump" class="touch-key compact">
+                    <ui:Instance template="Button" name="jump-button" />
+                    <ui:VisualElement name="double-arrow" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="card-tip" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

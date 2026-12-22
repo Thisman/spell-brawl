@@ -1,0 +1,19 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement class="row level-caption" picking-mode="Ignore">
+        <ui:Label name="title" class="body stretch" enable-rich-text="false" />
+        <ui:Label name="percent" enable-rich-text="false" />
+    </ui:VisualElement>
+    <ui:VisualElement name="track" class="pixel-bar" picking-mode="Ignore">
+        <ui:VisualElement class="bar-ends" picking-mode="Ignore" />
+        <ui:VisualElement class="bar-fill" picking-mode="Ignore">
+            <ui:VisualElement name="progress" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="thumb" class="pixel-bar" picking-mode="Ignore">
+        <ui:VisualElement class="bar-ends" picking-mode="Ignore" />
+        <ui:VisualElement class="bar-fill" picking-mode="Ignore">
+            <ui:VisualElement class="thumb-face" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:Slider name="slider" high-value="1" value="1" page-size="0" focusable="false" picking-mode="Ignore" />
+</ui:UXML>

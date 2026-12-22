@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Button" src="../Components/Button.uxml" />
+    <ui:VisualElement class="row playback-buttons" picking-mode="Ignore">
+        <ui:Instance name="previous" template="Button" class="playback-step compact" />
+        <ui:Instance name="pause" template="Button" class="playback-action" />
+        <ui:Instance name="replay" template="Button" class="playback-action primary" />
+        <ui:Instance name="next" template="Button" class="playback-step compact" />
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,31 +1,16 @@
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
-using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
-using UnityEngine;
 
 namespace SpellBrawl.Editor
 {
     public static class WebBuild
     {
         const string Paths = "Assets/SpellBrawl/Scenes/";
+        internal static string[] PlayerScenes => new[] { Paths + "Main.unity", Paths + "Frontend.unity", Paths + "Battle.unity" };
         [MenuItem("Spell Brawl/Build/Web player")]
-        public static void Build()
-        {
-            if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL, BuildTarget.WebGL))
-                throw new BuildFailedException("Install Web Build Support for this Editor.");
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
-                target = BuildTarget.WebGL, locationPathName = "Builds/Web",
-                // Inspection scenes must stay in the Editor even if added to Build Settings.
-                scenes = new[] { Paths + "Main.unity" },
-                options = BuildOptions.None
-            });
-            if (report.summary.result != BuildResult.Succeeded)
-                throw new BuildFailedException("Web build failed: " + report.summary.result);
-            Debug.Log("Web player ready in Builds/Web.");
-        }
+        public static void Build() => ClientBuild.Build(BuildTarget.WebGL);
 
         // Fit the standard Unity Minimal template to the viewport. The player
         // and its loader come unmodified from the editor's Web build support.

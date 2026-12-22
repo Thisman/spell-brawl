@@ -1,0 +1,16 @@
+#animations {
+    position: absolute;
+    left: 73%;
+    top: 94%;
+    margin: -100px 0 0 -188px;
+    width: 376px;
+    height: 43px;
+    justify-content: space-between;
+}
+#animations > TemplateContainer {
+    width: 120px;
+    height: 100%;
+}
+#animations .action { font-size: 16px; padding-left: 3px; padding-right: 3px; }
+#animations #caption { white-space: nowrap; }
+#animations #run #icon { width: 16px; height: 16px; }

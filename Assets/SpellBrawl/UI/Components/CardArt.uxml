@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement class="card-art" picking-mode="Ignore">
+        <ui:VisualElement name="rim" picking-mode="Ignore">
+            <ui:VisualElement name="art" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,170 +1,19 @@
-using System;
 using System.Collections.Generic;
-using System.IO;
-using System.IO.Compression;
 using NUnit.Framework;
 
 namespace SpellBrawl.Tests
 {
-    // Frozen, independently recorded inputs and results of the pre-migration game.
-    // Cases 216 and 219 keep those inputs with revised results for Ghost Form
-    // plus Mirror, recorded with the intangible body excluded from projectile scans.
-    // Cases 007, 071, 075 and 220–225 keep the original inputs with updated
-    // results for freeze, immediate roots and casting Leap while rooted.
-    // SBR1: case count, then (label, compressed length, gzip payload) per match.
-    // Every payload starts with a roster and seed. Each tick stores external
-    // fixture edits and controller commands followed by the expected snapshot.
-    // Only the inputs go into Match. Expected physics never feed the next tick.
     public sealed class CombatReplayTests
     {
         const string FileName = "Assets/SpellBrawl/Tests/Fixtures~/Battles.bin";
-        BinaryReader data;
-        int tick;
 
         static IEnumerable<TestCaseData> Cases()
         {
-            using var index = new BinaryReader(File.OpenRead(FileName));
-            if (index.ReadUInt32() != 0x31524253 || index.ReadInt32() != 227)
-                throw new InvalidDataException("Invalid combat recording");
-            for (int i=0; i<227; ++i)
-            {
-                string name = index.ReadString();
-                int size = index.ReadInt32();
-                yield return new TestCaseData(index.BaseStream.Position, size).SetName("Combat_" + name);
-                index.BaseStream.Seek(size, SeekOrigin.Current);
-            }
-        }
-
-        string Text() => data.ReadString();
-        int Count() => data.ReadByte();
-        int Int() => data.ReadInt32();
-        double Number() => data.ReadDouble();
-        bool Flag() => data.ReadBoolean();
-        string[] List()
-        {
-            var values = new string[Count()];
-            for(int i=0; i<values.Length; ++i) values[i]=Text();
-            return values;
-        }
-
-        // Fast path avoids allocating millions of NUnit constraints.
-        void Check(string value, string key)
-        {
-            string expected=Text();
-            if ((value ?? "") != expected) Assert.AreEqual(expected,value,"Step " + tick + ", " + key);
-        }
-        void Check(double value, string key)
-        {
-            double expected=Number();
-            if (!(Math.Abs(expected-value)<1e-8)) Assert.AreEqual(expected,value,1e-8,"Step " + tick + ", " + key);
-        }
-        void Check(bool value, string key)
-        {
-            bool expected=Flag();
-            if (expected!=value) Assert.AreEqual(expected,value,"Step " + tick + ", " + key);
-        }
-        void Size(int length, string key)
-        {
-            int expected=Int();
-            if (expected!=length) Assert.AreEqual(expected,length,"Step " + tick + ", " + key);
-        }
-        void Position(Point p) { Check(p.x,"x"); Check(p.y,"y"); Check(p.z,"z"); }
-        void Cooldowns(Fighter p)
-        {
-            for(int i=0; i<5; ++i) Check(p.cd[i],"cooldown");
+            foreach (var item in CombatReplay.Cases(FileName))
+                yield return new TestCaseData(item.offset, item.size).SetName("Combat_" + item.name);
         }
 
         [TestCaseSource(nameof(Cases))]
-        public void Replay(long offset,int size)
-        {
-            using var file = new BinaryReader(File.OpenRead(FileName));
-            file.BaseStream.Position=offset;
-            using var stream = new GZipStream(new MemoryStream(file.ReadBytes(size)),CompressionMode.Decompress);
-            using var reader = new BinaryReader(new BufferedStream(stream,65536));
-            data=reader;
-            string mode=Text(), map=Text();
-            long seed=data.ReadInt64();
-            var roster=new Player[Count()];
-            for(int i=0;i<roster.Length;++i)
-                roster[i]=new Player { id=Text(), name=Text(), team=Int(), skin=Int(), outfit=Int(), bot=Flag(), picks=List() };
-            var match=new Match(roster,mode,()=>.5,map);
-            if (seed>=0) match.seed=(uint)seed;
-            int steps=Int();
-            for(tick=1;tick<=steps;++tick)
-            {
-                double dt=Number();
-                for(int n=Count();n>0;--n)
-                {
-                    var p=match.players[Count()];
-                    int key=Count();
-                    if (key==0) p.x=Number();
-                    else if(key==1) p.z=Number();
-                    else p.hp=Number();
-                }
-                for(int n=Count();n>0;--n)
-                {
-                    string id=Text();
-                    int command=Count();
-                    if (command==3) match.Remove(id);
-                    else if (command!=0) match.SetBot(id,command==2);
-                    else match.Input(id,new MatchInput { x=Number(),z=Number(),ax=Number(),az=Number(),d=Number(),
-                        jump=Flag(),cast=Int(),seq=Int() });
-                }
-                match.Step(dt);
-                Verify(match.Snapshot());
-                foreach(var p in match.players)
-                {
-                    Position(p); Check(p.hp,"health"); Check(p.vx,"vx"); Check(p.vy,"vy"); Check(p.vz,"vz");
-                    Check(p.walkX,"walkX"); Check(p.walkZ,"walkZ"); Check(p.pushX,"pushX"); Check(p.pushZ,"pushZ");
-                    Check(p.shield,"shield"); Cooldowns(p);
-                }
-            }
-            Assert.AreEqual(-1,data.BaseStream.ReadByte());
-        }
-
-        void Verify(MatchState state)
-        {
-            Check(state.map,"map"); Check(state.time,"time"); Check(state.radius,"radius");
-            Check(state.winner!=null,"result");
-            if(state.winner!=null)
-            {
-                Check(state.winner.id,"winner"); Check(state.winner.name,"name");
-                Size(state.winner.team,"winning team");
-            }
-            Size(state.players.Length,"players");
-            foreach(var p in state.players)
-            {
-                Position(p); Check(p.id,"player"); Check(p.name,"name");
-                if(Count()!=p.picks.Length) Assert.Fail("Loadout length changed");
-                foreach(string id in p.picks) Check(id,"pick");
-                Check(p.skin,"skin"); Check(p.outfit,"outfit"); Check(p.team,"team"); Check(p.kills,"kills");
-                Check(p.vx,"vx"); Check(p.vz,"vz"); Check(p.ax,"aim X"); Check(p.az,"aim Z");
-                Check(p.hp,"hp"); Check(p.maxHp,"max hp"); Check(p.healed,"healing"); Check(p.shield,"shield"); Cooldowns(p);
-                Check(p.alive,"alive"); Check(p.bot,"bot"); Check(p.outside,"outside"); Check(p.haste,"haste");
-                Check(p.slow,"slow"); Check(p.phase,"phase"); Check(p.ice,"ice"); Check(p.stun,"stun");
-                Check(p.silence,"silence"); Check(p.root,"root"); Check(p.reflect,"reflect"); Check(p.rage,"rage");
-            }
-            Size(state.shots.Length,"projectiles");
-            foreach(var s in state.shots)
-            {
-                Position(s); Check(s.owner,"owner"); Check(s.kind,"kind"); Check(s.spell,"spell"); Check(s.color,"colour");
-                Check(s.id,"id"); Check(s.r,"radius"); Check(s.vx,"vx"); Check(s.vz,"vz");
-            }
-            Size(state.zones.Length,"zones");
-            foreach(var z in state.zones)
-            {
-                Position(z); Check(z.owner,"owner"); Check(z.kind,"kind"); Check(z.spell,"spell"); Check(z.color,"colour");
-                Check(z.id,"id"); Check(z.r,"radius"); Check(z.target,"target"); Check(z.left,"remaining time");
-                Check(z.duration,"duration"); Check(z.x2,"end X"); Check(z.z2,"end Z");
-            }
-            Size(state.events.Length,"events");
-            foreach(var e in state.events)
-            {
-                Position(e); Check(e.kind,"kind"); Check(e.color,"colour"); Check(e.owner,"owner"); Check(e.target,"target");
-                Check(e.spell,"spell"); Check(e.strike,"strike"); Check(e.seq,"sequence"); Check(e.x2,"end X");
-                Check(e.y2,"end Y"); Check(e.z2,"end Z"); Check(e.r,"radius"); Check(e.amount,"amount"); Check(e.damage,"damage");
-                Check(e.applied,"applied"); Check(e.blocked,"blocked"); Check(e.push,"push");
-            }
-        }
+        public void Replay(long offset, int size) => new CombatReplay().Run(FileName, offset, size);
     }
 }

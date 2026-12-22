@@ -1,0 +1,37 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Button" src="../Components/Button.uxml" />
+    <ui:Template name="Playback" src="Playback.uxml" />
+    <ui:Template name="EffectRow" src="EffectRow.uxml" />
+    <Style src="../Game.uss" />
+    <Style src="Trials.uss" />
+    <Style src="Effects.uss" />
+    <ui:VisualElement name="content" class="game screen" picking-mode="Ignore">
+        <ui:VisualElement name="trials" class="trials" picking-mode="Ignore">
+            <ui:VisualElement class="screen panel-frame" picking-mode="Ignore" />
+            <ui:VisualElement class="row effect-header" picking-mode="Ignore">
+                <ui:VisualElement class="effect-sparkles" picking-mode="Ignore" />
+                <ui:Label name="title" class="heading stretch" text="Эффекты" picking-mode="Ignore" />
+                <ui:Instance name="clear" template="Button" class="compact" />
+            </ui:VisualElement>
+            <ui:VisualElement name="tabs" class="row trial-tabs" picking-mode="Ignore">
+                <ui:Instance name="single" template="Button" />
+                <ui:Instance name="combine" template="Button" />
+            </ui:VisualElement>
+            <ui:VisualElement name="effects" picking-mode="Ignore">
+                <ui:Instance name="stun" template="EffectRow" class="effect-row" />
+                <ui:Instance name="freeze" template="EffectRow" class="effect-row" />
+                <ui:Instance name="poison" template="EffectRow" class="effect-row" />
+                <ui:Instance name="root" template="EffectRow" class="effect-row" />
+                <ui:Instance name="silence" template="EffectRow" class="effect-row" />
+                <ui:Instance name="disarm" template="EffectRow" class="effect-row" />
+                <ui:Instance name="pull" template="EffectRow" class="effect-row" />
+                <ui:Instance name="haste" template="EffectRow" class="effect-row" />
+                <ui:Instance name="veil" template="EffectRow" class="effect-row" />
+                <ui:Instance name="rage" template="EffectRow" class="effect-row" />
+                <ui:Instance name="shield" template="EffectRow" class="effect-row" />
+                <ui:Instance name="reflect" template="EffectRow" class="effect-row" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Instance name="playback" template="Playback" class="effect-controls" />
+    </ui:VisualElement>
+</ui:UXML>

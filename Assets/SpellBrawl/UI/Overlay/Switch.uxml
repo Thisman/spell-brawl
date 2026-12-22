@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Button" src="../Components/Button.uxml" />
+    <Style src="Switch.uss" />
+    <ui:VisualElement class="toggle-control" picking-mode="Ignore">
+        <ui:Instance class="screen flat" template="Button" />
+        <ui:VisualElement class="switch-track" picking-mode="Ignore">
+            <ui:VisualElement class="switch-ends" picking-mode="Ignore" />
+            <ui:VisualElement class="switch-thumb" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

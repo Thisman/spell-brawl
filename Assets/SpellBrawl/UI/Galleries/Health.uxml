@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement class="health-bar" picking-mode="Ignore">
+        <ui:VisualElement name="hp" picking-mode="Ignore" />
+        <ui:Label name="value" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

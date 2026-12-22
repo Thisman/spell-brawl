@@ -1,0 +1,39 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Button" src="../Components/Button.uxml" />
+    <ui:VisualElement class="row outfit-names" picking-mode="Ignore">
+        <ui:Label name="slot" text="Шапка" picking-mode="Ignore" />
+        <ui:Label name="selected" class="body" text="Звездочёт" picking-mode="Ignore" />
+    </ui:VisualElement>
+    <ui:VisualElement class="row outfit-options" picking-mode="Ignore">
+        <ui:Instance template="Button" name="previous" class="arrow outfit-step" />
+        <ui:VisualElement name="tile-0" class="outfit-tile" picking-mode="Ignore">
+            <ui:VisualElement class="outfit-frame" picking-mode="Ignore">
+                <ui:VisualElement class="outfit-inset" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Instance template="Button" name="choice-0" class="flat outfit-button" />
+            <ui:VisualElement class="outfit-check" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="tile-1" class="outfit-tile" picking-mode="Ignore">
+            <ui:VisualElement class="outfit-frame" picking-mode="Ignore">
+                <ui:VisualElement class="outfit-inset" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Instance template="Button" name="choice-1" class="flat outfit-button" />
+            <ui:VisualElement class="outfit-check" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="tile-2" class="outfit-tile" picking-mode="Ignore">
+            <ui:VisualElement class="outfit-frame" picking-mode="Ignore">
+                <ui:VisualElement class="outfit-inset" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Instance template="Button" name="choice-2" class="flat outfit-button" />
+            <ui:VisualElement class="outfit-check" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="tile-3" class="outfit-tile" picking-mode="Ignore">
+            <ui:VisualElement class="outfit-frame" picking-mode="Ignore">
+                <ui:VisualElement class="outfit-inset" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Instance template="Button" name="choice-3" class="flat outfit-button" />
+            <ui:VisualElement class="outfit-check" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Instance template="Button" name="next" class="arrow outfit-step" />
+    </ui:VisualElement>
+</ui:UXML>

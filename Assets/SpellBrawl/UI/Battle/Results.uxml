@@ -1,0 +1,36 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Button" src="../Components/Button.uxml" />
+    <ui:Template name="ScoreRow" src="ScoreRow.uxml" />
+    <Style src="Results.uss" />
+    <ui:VisualElement class="screen center shade">
+        <ui:VisualElement name="score-panel" class="panel">
+            <ui:VisualElement name="score-summary" class="score-block">
+                <ui:VisualElement class="row score-title">
+                    <ui:VisualElement name="trophy" class="glyph" />
+                    <ui:Label name="winner" class="heading" enable-rich-text="false" text="Победа!" />
+                </ui:VisualElement>
+                <ui:Label name="summary" class="body" enable-rich-text="false" />
+            </ui:VisualElement>
+            <ui:VisualElement name="score-table" class="score-block">
+                <ui:VisualElement name="score-header" class="row table-head">
+                    <ui:Label name="player" class="stretch" text="Маг" />
+                    <ui:Label name="kills" class="stat" text="Выбито" />
+                    <ui:Label name="health" class="stat" text="Здоровье" />
+                </ui:VisualElement>
+                <ui:Instance name="score0" template="ScoreRow" class="row score stripe" />
+                <ui:Instance name="score1" template="ScoreRow" class="row score" />
+                <ui:Instance name="score2" template="ScoreRow" class="row score stripe" />
+                <ui:Instance name="score3" template="ScoreRow" class="row score" />
+                <ui:Instance name="score4" template="ScoreRow" class="row score stripe" />
+                <ui:Instance name="score5" template="ScoreRow" class="row score" />
+                <ui:Instance name="score6" template="ScoreRow" class="row score stripe" />
+                <ui:Instance name="score7" template="ScoreRow" class="row score" />
+                <ui:Instance name="score8" template="ScoreRow" class="row score stripe" />
+                <ui:Instance name="score9" template="ScoreRow" class="row score" />
+            </ui:VisualElement>
+            <ui:Instance name="home" template="Button" class="result-action" />
+            <ui:Instance name="again" class="result-action primary" template="Button" />
+            <ui:Label name="waiting" class="result-action" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -112,6 +112,7 @@ namespace SpellBrawl.Editor
             {
                 foreach (string folder in new[] {"Assets", "Packages", "ProjectSettings"})
                     AddTree(archive, folder, folder);
+                if (Directory.Exists("Tools")) AddTree(archive, "Tools", "Tools");
                 Add(archive, "README.md", "README.md");
                 Add(archive, "AGENTS.md", "AGENTS.md");
                 Add(archive, ".gitignore", ".gitignore");

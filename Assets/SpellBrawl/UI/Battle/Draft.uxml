@@ -1,0 +1,27 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Card" src="../Components/Card.uxml" />
+    <Style src="Draft.uss" />
+    <ui:VisualElement class="screen center draft">
+        <ui:VisualElement class="row" name="picks">
+            <ui:Label name="pick0" class="pick" enable-rich-text="false" text="" />
+            <ui:Label name="pick1" class="pick" enable-rich-text="false" text="" />
+            <ui:Label name="pick2" class="pick" enable-rich-text="false" text="" />
+            <ui:Label name="pick3" class="pick" enable-rich-text="false" text="" />
+            <ui:Label name="pick4" class="pick item-pick" enable-rich-text="false" text="" />
+            <ui:Label name="pick5" class="pick item-pick" enable-rich-text="false" text="" />
+            <ui:Label name="pick6" class="pick item-pick" enable-rich-text="false" text="" />
+        </ui:VisualElement>
+        <ui:Label name="prompt" class="heading" enable-rich-text="false" text="Выберите заклинание" />
+        <ui:Label name="step" class="body" enable-rich-text="false" text="Шаг 1 из 7" />
+        <ui:VisualElement name="cards" class="row">
+            <ui:Instance name="choice0" class="choice" template="Card" />
+            <ui:Instance name="choice1" class="choice" template="Card" />
+            <ui:Instance name="choice2" class="choice" template="Card" />
+        </ui:VisualElement>
+        <ui:VisualElement class="row" name="timer">
+            <ui:VisualElement name="clock" class="glyph" />
+            <ui:Label name="remaining" enable-rich-text="false" text="" />
+            <ui:VisualElement class="inset" name="duration"><ui:VisualElement name="progress" /></ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

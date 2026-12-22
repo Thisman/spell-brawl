@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { runInNewContext } = require('node:vm');
 
-const source = readFileSync(join(__dirname, '../../Local/WebClipboard.jslib'), 'utf8');
+const source = readFileSync(join(__dirname, '../../Plugins/WebGL/WebClipboard.jslib'), 'utf8');
 const code = 'ABC123', link = 'https://game.example/?room=ABC123&lang=en';
 
 function bridge(writeText, allowSelection = true) {

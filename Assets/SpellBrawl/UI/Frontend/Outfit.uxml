@@ -1,0 +1,34 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Button" src="../Components/Button.uxml" />
+    <ui:Template name="OutfitRack" src="OutfitRack.uxml" />
+    <Style src="Outfit.uss" />
+    <ui:VisualElement name="outfit-screen" class="screen outfit-screen" picking-mode="Ignore">
+        <ui:VisualElement class="screen home-shade" picking-mode="Ignore" />
+        <ui:VisualElement name="outfit-form" class="outfit-form" picking-mode="Ignore">
+            <ui:VisualElement name="outfit-panel" class="panel-frame outfit-panel" picking-mode="Ignore" />
+            <ui:VisualElement name="outfit-header" class="row outfit-header" picking-mode="Ignore">
+                <ui:VisualElement class="outfit-sparkle" picking-mode="Ignore" />
+                <ui:Label name="outfit-title" text="Облик мага" class="heading" picking-mode="Ignore" />
+                <ui:Instance name="outfit-close" template="Button" class="compact close outfit-close" />
+            </ui:VisualElement>
+            <ui:Instance name="hat" class="outfit-rack" template="OutfitRack" picking-mode="Ignore" />
+            <ui:Instance name="cloak" class="outfit-rack" template="OutfitRack" picking-mode="Ignore">
+                <ui:AttributeOverrides element-name="slot" text="Плащ" />
+                <ui:AttributeOverrides element-name="selected" text="Шарф" />
+            </ui:Instance>
+            <ui:Instance name="staff" class="outfit-rack" template="OutfitRack" picking-mode="Ignore">
+                <ui:AttributeOverrides element-name="slot" text="Посох" />
+                <ui:AttributeOverrides element-name="selected" text="Кристалл" />
+            </ui:Instance>
+            <ui:VisualElement name="outfit-actions" class="row outfit-actions" picking-mode="Ignore">
+                <ui:Instance template="Button" name="outfit-cancel" />
+                <ui:Instance template="Button" name="outfit-save" class="primary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="outfit-turns" class="row outfit-turns" picking-mode="Ignore">
+            <ui:Instance template="Button" name="turn-left" class="compact outfit-step" />
+            <ui:Instance template="Button" name="turn-around" />
+            <ui:Instance template="Button" name="turn-right" class="compact outfit-step" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

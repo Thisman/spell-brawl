@@ -4,6 +4,23 @@ namespace SpellBrawl.Tests
 {
     public sealed class RelayRouteTests
     {
+        [Test]
+        public void NativeRoomProfileLoadsAndSpecifiesAUsableRoute()
+        {
+            var settings=RoomNetworkSettings.Current;
+            Assert.IsNotNull(settings);
+            Assert.IsTrue(settings.UsesRelay || !string.IsNullOrEmpty(settings.Endpoint));
+        }
+
+        [TestCase("https://play.example.org","https://play.example.org/api")]
+        [TestCase("https://play.example.org:2443/api","https://play.example.org:2443/api")]
+        [TestCase("http://play.example.org","")]
+        [TestCase("https://play.example.org/home","")]
+        [TestCase("https://name@play.example.org","")]
+        [TestCase("https://play.example.org/?room=ABCDE","")]
+        public void NativeDedicatedSettingsOnlyAcceptTheServerOrigin(string address,string expected) =>
+            Assert.AreEqual(expected,RoomNetworkSettings.Api(address));
+
         [TestCase("https://html-classic.itch.zone/html/42/index.html",true)]
         [TestCase("https://game.itch.io/brawl",true)]
         [TestCase("https://html.itch.ovh/game/index.html",true)]

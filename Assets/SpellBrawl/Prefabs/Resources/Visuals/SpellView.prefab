@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1776246883471465205
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3295986445681696778}
+  - component: {fileID: 3758284362619281013}
+  m_Layer: 0
+  m_Name: SpellView
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3295986445681696778
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1776246883471465205}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3758284362619281013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1776246883471465205}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f90ea6cb0fa8042d38a13f552bcf961a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SpellBrawl::SpellBrawl.SpellView
+  sheet: {fileID: 2800000, guid: 99d1567cfe8a143c7972219dbfaac5e4, type: 3}
+  shader: {fileID: 4800000, guid: 627ec7c418e5c4e529dbc3d729fd5b3e, type: 3}
+  projectiles:
+  - {fileID: 7582582309550355094, guid: 78462ef92c77e46408f688ba69024576, type: 3}
+  - {fileID: 295203644603107245, guid: fb536ecd67a34451981f97b40fd585b0, type: 3}
+  - {fileID: 5159448918621181678, guid: 63ef43e3e34034d008e902b66c2abf41, type: 3}
+  - {fileID: 6798774380996883878, guid: 0e901c808335b4594b9058006ee8a410, type: 3}
+  - {fileID: 4543427266970757223, guid: d01f63658afe7493a80008ddee873d56, type: 3}
+  - {fileID: 9081217522637978439, guid: 92fdc1fb1c4254f77bdca8de9ca32c3f, type: 3}
+  - {fileID: 2148647325375565007, guid: 41048d57e80a946168fc39d96334eebd, type: 3}
+  - {fileID: 3644675168940852160, guid: fd83567d6c08241a2b62f3aa675fc702, type: 3}
+  - {fileID: 4915078426604963891, guid: 6e20c2521de0645beb0bbf06bebf0dc7, type: 3}
+  - {fileID: 1712921775586576696, guid: a92d57eebab334053ba1a1494208b816, type: 3}
+  - {fileID: 2512039745257296818, guid: 0831f0aae76b0424bb9bde7f2674713f, type: 3}
+  - {fileID: 5263544222663365478, guid: 15f39e3f161514b8d99ff09a0bf7e593, type: 3}
+  - {fileID: 811098421836756188, guid: 133449b56efcd4d5da6c7dda34046d36, type: 3}

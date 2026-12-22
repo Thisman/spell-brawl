@@ -1,0 +1,28 @@
+.seat-inner { flex-grow: 1; padding: 0 9px; background-color: rgba(17,10,38,0.68); border-radius: 4px; }
+.seat-inner #mage { -unity-text-align: middle-left; overflow: hidden; text-overflow: ellipsis; }
+.seat-inner #host { background-image: url("../../Art/UI/Resources/Icons/Menu/Crown.png"); -unity-background-image-tint-color: #ffdc65; }
+.seat-inner #offline { background-image: url("../../Art/UI/Resources/Icons/Menu/WifiOff.png"); }
+.seat-inner #avatar { margin-right: 9px; width: 28px; height: 28px; }
+.seat.mine .seat-inner { background-color: #664898; }
+.seat.empty .seat-inner { background-color: rgba(26,19,51,0.42); color: #afa2d1; }
+.lobby #blue .action { color: #8ddfff; }
+.lobby #red .action { color: #ff899d; }
+.lobby #code .action { padding: 0 2px; }
+.lobby #code #icon { width: 17px; height: 17px; }
+.lobby #code #caption { white-space: nowrap; flex-shrink: 0; }
+.lobby #share .action { font-size: 13px; padding: 0 6px; }
+.lobby #share #icon { width: 17px; height: 17px; }
+.touch .lobby #share .action, .touch .lobby #code .action { font-size: 21px; }
+.lobby #occupancy { font-size: 14px; }
+.touch .lobby #occupancy { font-size: 21px; }
+.lobby #waiting { color: #d3c7ef; -unity-text-align: middle-right; }
+.lobby #direct-note { font-size: 14px; color: #d9cef3; -unity-text-align: middle-left; }
+.touch .lobby #direct-note { font-size: 19px; }
+.lobby .option #caption { -unity-text-align: middle-left; font-size: 16px; }
+.touch .lobby .option #caption { font-size: 23px; }
+.seat-inner #avatar { -unity-background-image-tint-color: #ffffff; }
+.seat.empty .seat-inner #avatar { -unity-background-image-tint-color: #ffce4d; width: 20px; height: 20px; }
+.seat-inner #you { font-size: 13px; color: #e0d2ff; }
+.seat-inner #host, .seat-inner #offline { margin-left: 7px; width: 18px; height: 18px; }
+.touch .seat-inner #you { font-size: 17px; }
+.touch .lobby #room-title { font-size: 35px; }

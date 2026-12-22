@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Wardrobe Shadow 9
+  m_Shader: {fileID: 4800000, guid: 7045f8a43bd3142aba019c393893fb5d, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Brightness: 1
+    - _DepthTest: 4
+    - _DstBlend: 10
+    - _Opacity: 1
+    - _Shadow: 1
+    - _SkyCoverage: 0
+    - _Stage: 2
+    m_Colors:
+    - _Tint: {r: 0.015996294, g: 0.0036765074, b: 0.034339808, a: 0.96}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

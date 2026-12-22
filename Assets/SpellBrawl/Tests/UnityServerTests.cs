@@ -25,11 +25,16 @@ namespace SpellBrawl.Tests
             public string code;
             public double now=2500;
 
-            public Game() => Restart();
+            readonly bool backgroundSaves;
+            public Game(bool backgroundSaves=false)
+            {
+                this.backgroundSaves=backgroundSaves;
+                Restart();
+            }
             public void Restart()
             {
                 api?.Dispose();
-                api=new UnityArenaServer(()=>now,dir);
+                api=new UnityArenaServer(()=>now,dir,backgroundSaves:backgroundSaves);
             }
             public string PathFor(string room) => Path.Combine(dir,"rooms",room+".json");
             public JToken Call(int i,string t,object fields=null)
@@ -273,6 +278,100 @@ namespace SpellBrawl.Tests
             Check(late.Items("acks").Single(q=>q.Str("id")==guest).Integer("seq")==2 &&
                 !late.Items("eventRows").SelectMany(r=>r.Items("events")).Any(e=>e.Str("kind")=="jump"),
                 "stale actions are consumed without replay");
+        }
+
+        [TestCase(30)]
+        [TestCase(60)]
+        [TestCase(120)]
+        public void ClockRunsThirtyStepsWithoutPollingAndPersistsTheLastRevision(int fps)
+        {
+            using var g=new Game(backgroundSaves:true);
+            g.Call(0,"create",new {fill=false});
+            g.Call(1,"join");
+            g.Draft(2);
+            var start=g.Call(0,"sync",new {protocol=2,cursor=1});
+            var begin=g.now;
+            double expected=Checkpoint.Decode(start.Str("sim")).time+1;
+            var queued=g.Call(0,"sync",new {protocol=2,cursor=2,actions=new[]{new {jump=true,seq=1}}});
+            Assert.AreEqual(0,queued.Integer("ack"));
+            for (int i=1;i<=fps;i++)
+            {
+                g.now=begin+(double)i/fps;
+                g.api.Tick();
+                g.api.Tick(); // two callbacks at a single timestamp
+            }
+            g.api.Flush();
+            var disk=JObject.Parse(File.ReadAllText(g.PathFor(g.code)));
+            Assert.AreEqual(begin,disk.Number("touched"),1e-8,"Only clients renew the lease");
+            Assert.AreEqual(start.Integer("rev")+30,disk.Integer("rev"));
+            Assert.AreEqual(expected,Checkpoint.Decode(disk.Str("checkpoint")).time,1e-8);
+            var sync=g.Call(0,"sync",new {protocol=2,since=start.Integer("rev"),cursor=3});
+            Assert.AreEqual(1,sync.Integer("ack"));
+            Assert.AreEqual(disk.Integer("rev"),sync.Integer("rev"),"Polling did not advance an extra tick");
+            Assert.AreEqual(disk.Str("checkpoint"),sync.Str("sim"));
+            Assert.AreEqual(1,sync.Items("eventRows").SelectMany(row=>row.Items("events"))
+                .Count(e=>e.Str("kind")=="jump"));
+            g.Restart();
+            var resume=g.Call(0,"resume",new {protocol=2,cursor=4});
+            Assert.AreEqual(1,resume.Integer("ack"));
+            Assert.AreEqual(expected,Checkpoint.Decode(resume.Str("sim")).time,1e-8);
+        }
+
+        [Test]
+        public void DraftDeadlineRunsWithoutTrafficAndDoesNotRenewLease()
+        {
+            using var g=new Game(backgroundSaves:true);
+            g.Call(0,"create");
+            var choice=g.Call(0,"start").Field("room").Items("choices").First().ToString();
+            g.now+=20.1;
+            g.api.Tick();
+            g.api.Flush();
+            var disk=JObject.Parse(File.ReadAllText(g.PathFor(g.code)));
+            Assert.AreEqual(choice,disk.Items("players").First().Items("picks").Single().ToString());
+            g.now+=100;
+            g.api.Tick();
+            Assert.IsTrue(g.Call(0,"resume").Flag("expired"));
+        }
+
+        [Test]
+        public void RejectedCommandDoesNotAdvanceOrInjectActionsIntoTheLiveBattle()
+        {
+            using var g=new Game();
+            g.Call(0,"create",new {fill=false});
+            g.Call(1,"join");
+            g.Draft(2);
+            var start=g.Call(0,"sync",new {protocol=2,cursor=1});
+            g.now+=Match.Tick;
+            var rejected=g.Call(0,"settings",new {mode="teams",cursor=9,actions=new[]{new {jump=true,seq=1}}});
+            Assert.AreEqual("error.lobbyOnly",rejected.Str("messageKey"));
+            g.api.Tick();
+            var sync=g.Call(0,"sync",new {protocol=2,cursor=2,since=start.Integer("rev")});
+            var battle=Checkpoint.Decode(sync.Str("sim"));
+            Assert.AreEqual(Checkpoint.Decode(start.Str("sim")).time+Match.Tick,battle.time,1e-8);
+            Assert.AreEqual(0,battle.players[0].y);
+            Assert.AreEqual(0,sync.Integer("ack"));
+            Assert.IsFalse(sync.Items("eventRows").Any());
+        }
+
+        [Test]
+        public void BackgroundSaveCannotOvertakeASynchronousCommandOrResurrectADeletedRoom()
+        {
+            using var g=new Game(backgroundSaves:true);
+            g.Call(0,"create");
+            string path=g.PathFor(g.code);
+            g.now+=.6;
+            g.Call(0,"sync");
+            g.api.Tick();
+            var updated=g.Call(0,"settings",new {fill=false});
+            var disk=JObject.Parse(File.ReadAllText(path));
+            Assert.AreEqual(updated.Integer("rev"),disk.Integer("rev"));
+            Assert.IsFalse(disk.Flag("fill",true));
+            g.now+=.6;
+            g.Call(0,"sync");
+            g.api.Tick();
+            Assert.IsTrue(g.Call(0,"leave").Flag("left"));
+            g.api.Flush();
+            Assert.IsFalse(File.Exists(path) || File.Exists(path+".bak") || File.Exists(path+".new"));
         }
 
         [Test]

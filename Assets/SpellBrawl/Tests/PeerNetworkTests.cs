@@ -84,6 +84,18 @@ namespace SpellBrawl.Tests
             Assert.AreEqual(2,received.Count);
             StringAssert.Contains("\"id\":\"a\"",received[0]);
             StringAssert.Contains("\"n\":3",received[1]);
+
+            // Reuse a connection in another room. Neither the old fan-out
+            // group nor the first room's sequence should follow that socket.
+            using var switched=a.Send("c",0);
+            Pump(host,()=>switched.Done,a,b,c);
+            a.Relay(ControlFrame.Create(4,7,new MatchInput(),Array.Empty<MatchInput>()));
+            using var returned=a.Send("a",0);
+            Pump(host,()=>returned.Done,a,b,c);
+            a.Relay(frame);
+            Pump(host,()=>received.Count>=3,a,b,c);
+            Assert.AreEqual(3,received.Count);
+            StringAssert.Contains("\"n\":1",received[2]);
         }
     }
 }

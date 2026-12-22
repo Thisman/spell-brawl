@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 915ae45aec6de4884a74fe38668a0ace, type: 3}
+  m_Name: MageParts
+  m_EditorClassIdentifier: SpellBrawl::SpellBrawl.MageParts
+  arena: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  preview: {fileID: 8877733728863390148, guid: f75057a0a85f1413d83f58bae0a3af5b, type: 3}
+  platform: {fileID: 9054029393525963065, guid: 5cb7f32821c5d4ecab82c91532a24c82, type: 3}
+  echo: {fileID: 2100000, guid: 7325ba84e56fd494a9e9895e805831e0, type: 2}
+  jewelEmission:
+  - {r: 0.032041904, g: 0.21508232, b: 0.2371245, a: 1}
+  - {r: 0.07343018, g: 0.24168402, b: 0.27503017, a: 1}
+  - {r: 0.28, g: 0.072291195, b: 0.02246155, a: 1}
+  - {r: 0.056435753, g: 0.23038001, b: 0.12156302, a: 1}
+  - {r: 0.23939793, g: 0.09707714, b: 0.28, a: 1}
+  - {r: 0.28, g: 0.16537328, b: 0.024823565, a: 1}
+  jewelGlow:
+  - {r: 0.114435375, g: 0.76815116, b: 0.8468732, a: 1}
+  - {r: 0.26225066, g: 0.8631572, b: 0.9822506, a: 1}
+  - {r: 1, g: 0.25818285, b: 0.08021982, a: 1}
+  - {r: 0.20155625, g: 0.82278574, b: 0.43415365, a: 1}
+  - {r: 0.8549926, g: 0.34670407, b: 1, a: 1}
+  - {r: 1, g: 0.59061885, b: 0.08865558, a: 1}

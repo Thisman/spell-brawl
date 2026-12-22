@@ -1,0 +1,53 @@
+/* Desktop anchors follow the camera composition. Touch overrides only the
+   rectangles required to preserve physical target sizes and the 3D preview. */
+.home > * { position: absolute; }
+.home #logo { left: 27%; top: 49%; margin: -297px 0 0 -198.5px; width: 397px; height: 264.6px; }
+.home #name { left: 27%; top: 49%; margin: -27px 0 0 -155px; width: 310px; height: 49px; }
+.home #dice { left: 27%; top: 49%; margin: -23px 0 0 108px; width: 41px; height: 41px; }
+.home #play, .home #invite, .home #create, .home #join, .home #resume {
+    left: 27%; top: 49%; margin: 41px 0 0 -155px; width: 310px; height: 63px;
+}
+.home #create, .home.invited #play { margin-top: 122px; height: 51px; }
+.home #join, .home.invited #create { margin-top: 187px; height: 51px; }
+.home #resume { margin-top: 252px; height: 51px; }
+.home #palette { left: 73%; top: 96%; margin: -101px 0 0 -108px; width: 216px; height: 46px; }
+.home #prev, .home #next { left: 73%; top: 96%; margin: -101px 0 0 -152px; width: 34px; height: 46px; }
+.home #next { margin-left: 118px; }
+.home #customize { left: 73%; top: 96%; margin: -45px 0 0 -123px; width: 246px; height: 45px; }
+/* Cover the raised edge and lower shadow without moving the artwork. */
+.home #customize .action {
+    margin: -2px 0 -6px 0;
+    border-width: 2px 0 6px 0;
+    border-color: transparent;
+}
+.home #footer { bottom: 32px; left: 32px; right: 32px; height: 18px; }
+.home .swatch { left: 73%; top: 96%; margin-top: -91px; width: 26px; height: 26px; }
+.home #color0 { margin-left: -93px; }
+.home #color1 { margin-left: -61px; }
+.home #color2 { margin-left: -29px; }
+.home #color3 { margin-left: 3px; }
+.home #color4 { margin-left: 35px; }
+.home #color5 { margin-left: 67px; }
+.touch .home > * { margin: 0; }
+.touch .home #footer { bottom: auto; right: auto; }
+.home #logo { background-image: url("../../Art/UI/Resources/Title.png"); -unity-background-scale-mode: scale-to-fit; }
+.home #name .unity-base-text-field__input { padding-left: 46px; padding-right: 48px; }
+.touch .home #name .unity-base-text-field__input { padding: 2px 12px; }
+.home .primary .action { font-size: 22px; }
+.home .swatch .action { padding: 0; border-radius: 3px; border-width: 2px; border-color: #20132d; }
+.home .swatch.picked .action, .home .swatch .action:hover { border-color: #fff6df; border-width: 3px; }
+.home .swatch .action #icon { width: 16px; height: 16px; }
+.touch .home .swatch .action #icon { width: 40px; height: 40px; }
+#footer { font-size: 14px; color: #e7ddfe; }
+#status { -unity-text-align: middle-left; }
+#customize #icon { -unity-background-image-tint-color: #ffdc65; }
+.home #user {
+    left: 27%; top: 49%; margin: -14px 0 0 -141px; width: 22px; height: 22px;
+    background-image: url("../../Art/UI/Resources/Icons/Menu/UserRound.png");
+    -unity-background-image-tint-color: #e0d2ff;
+}
+.touch .home #user { display: none; }
+.home #dice #icon { -unity-background-image-tint-color: #ffd865; }
+.home #play #icon { width: 22px; height: 22px; }
+.touch .home #dice .button-frame, .touch .home #dice .button-light { display: flex; }
+.touch .home #dice #icon { width: 40px; height: 40px; }

@@ -47,6 +47,23 @@ namespace SpellBrawl.Tests
         public void ResolutionPreservesTheWindowAspect(int w,int h,int target,int x,int y) =>
             Assert.AreEqual(new Vector2Int(x,y),GameSettings.RenderSize(w,h,target));
 
+        [TestCase(2400,1080,720,1600,720)]
+        [TestCase(1080,2400,720,720,1600)]
+        [TestCase(2048,1536,900,1200,900)]
+        [TestCase(1280,720,2160,1280,720)]
+        [TestCase(2732,2048,0,2732,2048)]
+        [TestCase(0,0,720,0,0)]
+        public void MobileRenderingFitsTheShortEdgeAndNeverUpscales(int w,int h,int target,int x,int y) =>
+            Assert.AreEqual(new Vector2Int(x,y),GameSettings.MobileRenderSize(w,h,target));
+
+        [TestCase(900,1,1080,0)]
+        [TestCase(0,-1,1080,900)]
+        [TestCase(0,-1,720,0)]
+        [TestCase(0,1,720,0)]
+        [TestCase(2160,-1,1536,1440)]
+        public void HandheldSelectorSkipsDuplicateNativeSizes(int current,int direction,int edge,int expected) =>
+            Assert.AreEqual(expected,GameSettings.NextResolution(current,direction,edge));
+
         [Test]
         public void DeathDurationIsAnInspectorValueWithNoPlayerSetting()
         {

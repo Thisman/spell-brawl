@@ -1,0 +1,42 @@
+.draft { background-color: rgba(24,16,50,0.52); }
+.draft #picks { margin-bottom: 22px; }
+.game .pick {
+    width: 52px; height: 52px; margin: 0 5px;
+    border-width: 2px; border-color: #9482be; border-radius: 0;
+    background-color: #210f32;
+    background-size: 84% 84%;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+.game .pick.item-pick { background-size: 68% 68%; }
+.game .pick.current { border-color: #ffd865; background-color: #643742; color: #ffd865; }
+.draft #prompt { font-size: 32px; }
+.draft #step { height: 40px; color: #efdeff; }
+.draft #cards { margin: 26px 0; }
+.choice { width: 281px; height: 376px; margin: 0 9px; }
+.choice .spell {
+    flex-direction: column;
+    padding: 14px 16px;
+    align-items: stretch;
+}
+.spell:hover, .spell:focus { translate: 0 -7px; }
+.spell:active { translate: 0 2px; }
+.spell #type { font-size: 16px; }
+.spell #title { font-size: 17px; color: white; white-space: normal; }
+.spell #preview {
+    margin: 10px 0; width: 128px; height: 128px; align-self: center;
+    flex-shrink: 0;
+}
+.spell #description { flex-grow: 1; font-size: 16px; }
+.spell #cooldown { -unity-text-align: middle-left; font-size: 15px; margin-left: 6px; }
+.spell .key { background-color: #180e33; border-radius: 4px; color: #f7eaff; width: 30px; height: 30px; }
+.draft #clock { background-image: url("../../Art/UI/Resources/Icons/Menu/Timer.png"); }
+.draft #remaining { width: 68px; }
+.draft #duration { width: 210px; height: 16px; }
+.draft #progress { background-color: #ffc43b; border-top-width: 3px; border-top-color: #ffea96; height: 100%; }
+.touch .draft #picks { margin-top: 42px; margin-bottom: 8px; }
+.touch .draft #cards { width: 96%; margin: 10px 0; }
+.touch .choice { width: 31.7%; height: 434px; }
+.touch .spell .key { display: none; }
+.touch .spell #description { font-size: 20px; }
+.touch .spell #title { font-size: 23px; }

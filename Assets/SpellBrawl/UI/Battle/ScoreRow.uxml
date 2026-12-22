@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="state" class="glyph" />
+    <ui:Label name="mage" class="stretch" enable-rich-text="false" />
+    <ui:Label name="kos" class="stat" />
+    <ui:Label name="hp" class="stat" />
+</ui:UXML>

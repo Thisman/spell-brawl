@@ -1,0 +1,34 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Button" src="../Components/Button.uxml" />
+    <ui:Template name="Seat" src="Seat.uxml" />
+    <ui:Template name="Switch" src="../Overlay/Switch.uxml" />
+    <Style src="Lobby.uss" />
+    <ui:VisualElement class="screen shade lobby">
+        <ui:VisualElement name="room-panel" class="panel" />
+        <ui:Label name="room-title" class="heading" enable-rich-text="false" text="Комната" />
+        <ui:Label name="occupancy" class="inset" enable-rich-text="false" />
+        <ui:Instance name="share" template="Button" />
+        <ui:Label name="code-title" class="body" enable-rich-text="false" />
+        <ui:Instance name="code" class="selected" template="Button" />
+        <ui:Instance name="ffa" template="Button" />
+        <ui:Instance name="teams" template="Button" />
+        <ui:Instance name="blue" class="flat" template="Button" />
+        <ui:Instance name="red" class="flat" template="Button" />
+        <ui:Instance name="seat0" class="seat" template="Seat" />
+        <ui:Instance name="seat1" class="seat" template="Seat" />
+        <ui:Instance name="seat2" class="seat" template="Seat" />
+        <ui:Instance name="seat3" class="seat" template="Seat" />
+        <ui:Instance name="seat4" class="seat" template="Seat" />
+        <ui:Instance name="seat5" class="seat" template="Seat" />
+        <ui:Instance name="seat6" class="seat" template="Seat" />
+        <ui:Instance name="seat7" class="seat" template="Seat" />
+        <ui:Instance name="seat8" class="seat" template="Seat" />
+        <ui:Instance name="seat9" class="seat" template="Seat" />
+        <ui:Instance name="fill" class="option" template="Switch" />
+        <ui:Instance name="direct" class="option" template="Switch" />
+        <ui:Label name="direct-note" class="body" picking-mode="Ignore" enable-rich-text="false" />
+        <ui:Instance name="leave" template="Button" />
+        <ui:Instance name="start" class="primary" template="Button" />
+        <ui:Label name="waiting" class="body" enable-rich-text="false" />
+    </ui:VisualElement>
+</ui:UXML>

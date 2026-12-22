@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Label name="player-name" class="plate-name" enable-rich-text="false" />
+    <ui:VisualElement class="plate-track">
+        <ui:VisualElement name="hp" class="plate-health" />
+    </ui:VisualElement>
+</ui:UXML>

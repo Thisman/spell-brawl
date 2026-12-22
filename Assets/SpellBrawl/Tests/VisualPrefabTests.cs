@@ -1,0 +1,136 @@
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace SpellBrawl.Tests
+{
+    public sealed class VisualPrefabTests
+    {
+        [TestCase(true)]
+        [TestCase(false)]
+        public void WardrobeAndBattleUseEditableMeshesForAllEquipment(bool preview)
+        {
+            var library = MageParts.Shared;
+            var prefab = preview ? library.preview : library.arena;
+            Assert.IsTrue(PrefabUtility.IsPartOfPrefabAsset(prefab));
+            Assert.IsTrue(PrefabUtility.IsPartOfPrefabAsset(library.platform));
+            Assert.AreEqual(4,prefab.styles.Length);
+            for (int i = 0; i < 4; i++)
+            {
+                var slot = prefab.styles[i];
+                var mage = MageModel.Create(4,i*21,preview,"ruins");
+                try
+                {
+                    Assert.AreEqual(i == MageModel.NoCloak,slot.cape == null);
+                    var meshes = mage.GetComponentsInChildren<MeshFilter>();
+                    foreach (var piece in new[] {slot.suit,slot.hat,slot.staff,slot.jewel})
+                    {
+                        var mesh = piece.GetComponent<MeshFilter>().sharedMesh;
+                        Assert.IsTrue(AssetDatabase.Contains(mesh));
+                        Assert.IsTrue(meshes.Any(active => active.sharedMesh == mesh),piece.name);
+                    }
+                    var jewel = mage.styles[i].jewel.GetComponent<MeshRenderer>().sharedMaterial;
+                    Assert.AreEqual(preview ? 2 : 1, jewel.GetFloat("_Stage"));
+                    Assert.AreEqual((4.5f/6),jewel.GetFloat("_Row"),1e-5);
+                }
+                finally { Object.DestroyImmediate(mage.gameObject); }
+            }
+        }
+
+        [Test]
+        public void SeparateArenasShareStaticMeshesButCanShrinkIndependently()
+        {
+            var source = Resources.Load<ArenaReference>("Visuals/isles").prefab;
+            Assert.IsTrue(PrefabUtility.IsPartOfPrefabAsset(source));
+            var camera = new GameObject("Test eye").AddComponent<Camera>();
+            var one = ArenaView.Create("isles",camera);
+            var two = ArenaView.Create("isles",camera);
+            try
+            {
+                Mesh MeshOf(ArenaView view,string part) =>
+                    view.transform.Find(part).GetComponent<MeshFilter>().sharedMesh;
+                Material Ground(ArenaView view) =>
+                    view.transform.Find("Ground").GetComponent<Renderer>().sharedMaterial;
+
+                var count = MeshOf(source,"Shore").GetIndexCount(0);
+                one.Tick(1,14);
+                Assert.AreSame(MeshOf(source,"Meadow"),MeshOf(one,"Meadow"));
+                Assert.AreNotSame(MeshOf(source,"Shore"),MeshOf(one,"Shore"));
+                Assert.AreNotSame(Ground(one), Ground(two));
+                Assert.Less(MeshOf(one,"Shore").GetIndexCount(0),count);
+                Assert.AreEqual(count, MeshOf(source,"Shore").GetIndexCount(0));
+                Assert.AreEqual(count, MeshOf(two,"Shore").GetIndexCount(0));
+                Assert.AreEqual(24, Ground(two).GetFloat("_Radius"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(one.gameObject);
+                Object.DestroyImmediate(two.gameObject);
+                Object.DestroyImmediate(camera.gameObject);
+            }
+        }
+
+        [Test]
+        public void EveryProjectileKindUsesAPrefabAndHundredsOfShotsShareFiveBatches()
+        {
+            var camera = new GameObject("Test eye").AddComponent<Camera>();
+            var fx = SpellView.Create(camera);
+            try
+            {
+                var kinds = new[]{"bolt","rocket","hook","fireball","scatter","swarm","boomerang",
+                    "boulder","frost","dart","ricochet","orb","ball"};
+                CollectionAssert.AreEquivalent(kinds,fx.projectiles.Select(p => p.kind));
+                Assert.IsTrue(fx.projectiles.All(p => PrefabUtility.IsPartOfPrefabAsset(p)));
+
+                var state = new MatchState {
+                    players = new PlayerState[0], radius = 24,
+                    shots = Enumerable.Range(1,220).Select(i =>
+                        new ShotState { id=i,kind=kinds[i%kinds.Length],r=.5,vx=18 }).ToArray()
+                };
+                fx.Tick(.05f,state);
+                Assert.AreEqual(5,fx.GetComponentsInChildren<MeshRenderer>().Length);
+                Assert.IsEmpty(fx.GetComponentsInChildren<ProjectileView>());
+            }
+            finally { Object.DestroyImmediate(fx.gameObject); Object.DestroyImmediate(camera.gameObject); }
+        }
+
+        [Test]
+        public void EditingProjectileChangesTheRenderedMeshWithoutChangingTheSnapshot()
+        {
+            var camera = new GameObject("Test eye").AddComponent<Camera>();
+            var fx = SpellView.Create(camera);
+            var style = Object.Instantiate(fx.projectiles.Single(p => p.kind=="bolt"));
+            try
+            {
+                var shot = new ShotState { id=42,kind="bolt",color="#ffdd99",r=.26,vx=23 };
+                string source = JsonUtility.ToJson(shot);
+                var mesh = fx.transform.Find("Sprites").GetComponent<MeshFilter>().sharedMesh;
+                fx.PreviewShot(style,shot,0);
+                float size = Width(mesh);
+                style.scale *= 2;
+                style.glowIntensity = 0;
+                style.sparks = style.trailSteps = 0;
+                fx.PreviewShot(style,shot,0);
+                Assert.Greater(size,0);
+                Assert.AreEqual(2*size, Width(mesh),1e-5);
+                Assert.AreEqual(6,mesh.GetIndexCount(0));
+                Assert.IsFalse(fx.transform.Find("Halos").GetComponent<MeshRenderer>().enabled);
+                Assert.AreEqual(source,JsonUtility.ToJson(shot));
+            }
+            finally
+            {
+                Object.DestroyImmediate(style.gameObject);
+                Object.DestroyImmediate(fx.gameObject);
+                Object.DestroyImmediate(camera.gameObject);
+            }
+        }
+
+        static float Width(Mesh mesh)
+        {
+            var vertices = new System.Collections.Generic.List<Vector4>();
+            mesh.GetUVs(0,vertices);
+            return vertices[0].z;
+        }
+    }
+}

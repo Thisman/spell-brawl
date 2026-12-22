@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement class="row seat-inner">
+        <ui:VisualElement name="avatar" class="glyph" />
+        <ui:Label name="mage" class="stretch" enable-rich-text="false" text="" />
+        <ui:Label name="you" enable-rich-text="false" />
+        <ui:VisualElement name="offline" class="glyph" />
+        <ui:VisualElement name="host" class="glyph" />
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="CardArt" src="CardArt.uxml" />
+    <ui:Button class="spell panel-frame">
+        <ui:Label name="type" text="Заклинание" picking-mode="Ignore" />
+        <ui:Instance name="preview" template="CardArt" picking-mode="Ignore" />
+        <ui:Label name="title" text="Огненный шар" picking-mode="Ignore" />
+        <ui:Label name="description" class="body" picking-mode="Ignore" />
+        <ui:VisualElement class="row" picking-mode="Ignore">
+            <ui:VisualElement name="kind" class="glyph" picking-mode="Ignore" />
+            <ui:Label name="cooldown" class="stretch" picking-mode="Ignore" />
+            <ui:Label name="shortcut" class="key" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:Button>
+</ui:UXML>

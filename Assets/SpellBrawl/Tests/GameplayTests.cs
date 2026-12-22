@@ -165,7 +165,6 @@ namespace SpellBrawl.Tests
         public void CompleteCatalogIsLocalizedWithUniqueArt()
         {
             Assert.AreEqual(59, Cards.All.Length);
-            var bytes = Resources.Load<TextAsset>("CardArt").bytes;
             var paintings = new HashSet<string>();
             for (int i=0;i<Cards.All.Length;i++)
             {
@@ -174,10 +173,11 @@ namespace SpellBrawl.Tests
                 Assert.IsNotEmpty(card.nameEn);
                 Assert.IsNotEmpty(card.descRu);
                 Assert.IsNotEmpty(card.descEn);
-                var tile = new byte[48*48*4];
-                for(int y=0;y<48;y++)
-                    Buffer.BlockCopy(bytes, ((i/8*48+y)*384+i%8*48)*4, tile, y*48*4,48*4);
-                Assert.IsTrue(paintings.Add(Convert.ToBase64String(tile)));
+                var icon = Icons.Card(card.id);
+                Assert.AreEqual(48,icon.width);
+                Assert.AreEqual(48,icon.height);
+                Assert.AreEqual(FilterMode.Point,icon.filterMode);
+                Assert.IsTrue(paintings.Add(Convert.ToBase64String(icon.GetRawTextureData())),card.id);
             }
         }
 
@@ -193,10 +193,10 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
-        public void MainIsTheOnlyEnabledPlayerScene()
+        public void MainBootsWithTheTwoAdditivePlayerScenes()
         {
             const string main = "Assets/SpellBrawl/Scenes/Main.unity";
-            CollectionAssert.AreEqual(new[] { main },
+            CollectionAssert.AreEqual(new[] { main,"Assets/SpellBrawl/Scenes/Frontend.unity","Assets/SpellBrawl/Scenes/Battle.unity" },
                 EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path));
             Assert.AreEqual(0, SceneUtility.GetBuildIndexByScenePath(main));
         }

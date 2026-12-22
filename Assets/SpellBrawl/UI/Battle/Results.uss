@@ -1,0 +1,41 @@
+#score-panel {
+    width: 580px;
+    margin-top: 42px;
+    padding-bottom: 97px;
+}
+#score-panel .score-title { justify-content: center; }
+#score-panel #trophy { width: 36px; height: 36px; margin-right: 12px; -unity-background-image-tint-color: #ffda64; }
+#score-panel #winner { -unity-text-align: middle-center; font-size: 34px; color: #ffda64; }
+#score-panel #summary { min-height: 51px; padding: 8px 0; -unity-text-align: middle-center; }
+#score-panel .table-head { color: #d3bdf7; height: 35px; padding-left: 9px; font-size: 16px; }
+#score-panel .stat { width: 22%; -unity-text-align: middle-center; flex-shrink: 0; }
+#score-panel .score { height: 35px; padding-left: 9px; font-size: 16px; border-radius: 3px; }
+#score-panel .score, #score-panel .table-head {
+    -unity-font-definition: initial;
+    -unity-font: url("../../Art/Fonts/Resources/SpellBrawlRegular.ttf");
+}
+#score-panel #player, #score-panel #mage { -unity-text-align: middle-left; }
+#score-panel #mage { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 9px; }
+#score-panel .stripe { background-color: rgba(19,12,39,0.5); }
+#score-panel .mine { background-color: #614297; }
+#score-panel .result-action { position: absolute; bottom: 26px; width: 43%; height: 50px; }
+#score-panel #home { left: 30px; }
+#score-panel #again, #score-panel #waiting { right: 30px; }
+#score-panel #waiting { color: #e0d2ff; white-space: normal; -unity-text-align: middle-center; }
+#score-panel .action #icon { margin-right: 9px; }
+.touch #score-panel {
+    width: 100%; height: 100%;
+    margin: 0; padding: 0;
+    border-width: 0;
+    background-image: none;
+}
+.touch #score-panel .score-block {
+    padding: 16px;
+    justify-content: center;
+}
+.touch #score-panel #again, .touch #score-panel #waiting, .touch #score-panel #home {
+    right: auto; bottom: auto;
+}
+.touch #score-panel #summary, .touch #score-panel #waiting { font-size: 23px; }
+.touch #score-panel #winner { font-size: 38px; }
+.touch #score-panel .stat { width: 22%; }

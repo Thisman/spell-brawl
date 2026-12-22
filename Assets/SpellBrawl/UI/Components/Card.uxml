@@ -1,0 +1,3 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:sb="SpellBrawl">
+    <sb:PrefabSlot class="button-slot" prefab="project://database/Assets/SpellBrawl/Prefabs/UI/SpellButton.prefab?fileID=4256241384236427303&amp;guid=5d8c0b5a29313444fbe94dbc96b9e4d8&amp;type=3#SpellButton" />
+</ui:UXML>

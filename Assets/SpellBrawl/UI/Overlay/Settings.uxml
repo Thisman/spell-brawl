@@ -1,0 +1,39 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Button" src="../Components/Button.uxml" />
+    <ui:Template name="Level" src="Level.uxml" />
+    <ui:Template name="Switch" src="Switch.uxml" />
+    <Style src="Settings.uss" />
+    <ui:VisualElement class="screen shade">
+        <ui:VisualElement name="settings-form">
+            <ui:VisualElement name="settings-panel" class="screen panel-frame" picking-mode="Ignore" />
+            <ui:Label name="heading" class="setting heading" enable-rich-text="false" text="Настройки" />
+            <ui:Instance name="close" class="setting close compact" template="Button" />
+            <ui:Instance name="sound" class="setting compact" template="Button" />
+            <ui:Instance name="graphics" class="setting compact" template="Button" />
+            <ui:Instance name="controls" class="setting compact" template="Button" />
+            <ui:VisualElement name="settings-body" class="setting">
+                <ui:VisualElement name="audio-page" class="screen">
+                    <ui:Instance name="master" class="setting level" template="Level" />
+                    <ui:Instance name="menu" class="setting level" template="Level" />
+                    <ui:Instance name="battle" class="setting level" template="Level" />
+                    <ui:Instance name="mute" class="setting" template="Switch" />
+                </ui:VisualElement>
+                <ui:VisualElement name="graphics-page" class="screen">
+                    <ui:Label name="resolution" class="setting" enable-rich-text="false" />
+                    <ui:Instance name="lower" class="setting compact" template="Button" />
+                    <ui:Label name="pixels" class="setting inset" enable-rich-text="false" />
+                    <ui:Instance name="higher" class="setting compact" template="Button" />
+                </ui:VisualElement>
+                <ui:VisualElement name="controls-page" class="screen">
+                    <ui:Instance name="camera" class="setting level" template="Level" />
+                    <ui:Instance name="zoom" class="setting level" template="Level" />
+                    <ui:Instance name="invert" class="setting" template="Switch" />
+                </ui:VisualElement>
+                <ui:VisualElement name="settings-scroll" picking-mode="Ignore">
+                    <ui:VisualElement name="settings-scroll-thumb" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Instance name="done" class="setting primary" template="Button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

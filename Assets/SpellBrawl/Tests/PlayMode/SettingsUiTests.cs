@@ -7,6 +7,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+using MouseButton = UnityEngine.InputSystem.LowLevel.MouseButton;
 
 namespace SpellBrawl.PlayTests
 {
@@ -30,7 +32,6 @@ namespace SpellBrawl.PlayTests
                 preferences[path] = PlayerPrefs.HasKey(path) ? PlayerPrefs.GetInt(path) : (int?)null;
                 PlayerPrefs.DeleteKey(path);
             }
-            PlayerPrefs.SetInt("spellbrawl.mute",1);
             RoomClient.Endpoint = "http://127.0.0.1:1/"+System.Guid.NewGuid().ToString("N");
         }
 
@@ -63,7 +64,6 @@ namespace SpellBrawl.PlayTests
             yield return null;
             InputSystem.QueueStateEvent(keys,new KeyboardState());
             yield return null;
-            if (!Headless) BatchRepaint(controller);
         }
 
         Vector2 ScreenPoint(Vector2 point)
@@ -77,7 +77,6 @@ namespace SpellBrawl.PlayTests
             var state = new MouseState {position=ScreenPoint(point)};
             InputSystem.QueueStateEvent(mouse,held ? state.WithButton(MouseButton.Left) : state);
             yield return null;
-            if (!Headless) BatchRepaint(controller);
             yield return null;
         }
 
@@ -127,7 +126,6 @@ namespace SpellBrawl.PlayTests
                 var drag = new MouseState {position=ScreenPoint(to),delta=ScreenPoint(to)-ScreenPoint(from)};
                 InputSystem.QueueStateEvent(mouse,drag.WithButton(MouseButton.Left));
                 yield return null;
-                BatchRepaint(controller);
                 yield return Move(to,false);
             }
             Assert.That(Read<float>(ui,"settingsOffset"),
@@ -196,6 +194,33 @@ namespace SpellBrawl.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator CustomizeOpensOnFirstReleaseAcrossTheFrameAndFooter()
+        {
+            if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
+            yield return Load<LocalGame>("Main");
+            var home = GameObject.Find("Frontend").GetComponent<UIDocument>().rootVisualElement.Q("home");
+            var slot = home.Q("customize");
+            Rect face = slot.worldBound;
+            float footer = Mathf.Clamp(home.Q("footer").worldBound.center.y,face.yMin+5,face.yMax-5);
+            foreach (var point in new[]
+            {
+                new Vector2(face.center.x,face.yMin+1),
+                new Vector2(face.xMin+2,footer),
+                new Vector2(face.center.x,footer),
+                new Vector2(face.xMax-2,footer),
+                new Vector2(face.center.x,face.yMax+4) // the six-pixel lower edge
+            })
+            {
+                yield return Move(point,true);
+                Assert.IsNull(Read<object>(controller,"customization"));
+                yield return Move(Vector2.MoveTowards(point,face.center,3),false);
+                Assert.IsNotNull(Read<object>(controller,"customization"),"First click at "+point);
+                yield return Press(Key.Escape);
+                Assert.IsNull(Read<object>(controller,"customization"));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator EscapeCancelsCustomizationAndStaysOnHome()
         {
             yield return OpenMainCustomization();
@@ -220,7 +245,7 @@ namespace SpellBrawl.PlayTests
         [UnityTest]
         public IEnumerator SettingsGearKeepsThePendingOutfitUntilSave()
         {
-            if (Headless) Assert.Ignore("Requires IMGUI rendering");
+            if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
             yield return OpenMainCustomization();
             yield return Press(Key.RightArrow);
             yield return Tap(new Vector2(ui.Width-188,52));
@@ -268,7 +293,7 @@ namespace SpellBrawl.PlayTests
         [UnityTest]
         public IEnumerator ModelInspectionKeepsTheAnimationButtons()
         {
-            if (Headless) Assert.Ignore("Requires IMGUI rendering");
+            if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
             yield return Load<ModelGallery>("Customization");
             var mage = Read<DressingRoom>(controller,"display").Hero;
             yield return TapAnimation(-1);
@@ -282,7 +307,7 @@ namespace SpellBrawl.PlayTests
         [UnityTest]
         public IEnumerator SoundPageSavesAllThreeVolumesAndMute()
         {
-            if (Headless) Assert.Ignore("Requires IMGUI rendering");
+            if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
             yield return Load<LocalGame>("Main");
             yield return OpenMainSettings();
             yield return DragMaster();
@@ -291,7 +316,17 @@ namespace SpellBrawl.PlayTests
             yield return Tap(window.position+new Vector2(width/2,123));
             yield return ScrollToBottom(272);
             yield return Tap(new Vector2(window.x+12+.25f*(width-24),window.yMax-76));
-            yield return Tap(new Vector2(window.x+20,window.yMax-25));
+            // Exercise both channels from the default, audible state. Only
+            // this test needs to mute, never setup for unrelated UI tests.
+            var channels = controller.GetComponents<AudioSource>();
+            Assert.AreEqual(2,channels.Length);
+            Assert.IsFalse(channels[0].mute || channels[1].mute);
+            var mute = new Vector2(window.x+20,window.yMax-25);
+            yield return Tap(mute);
+            Assert.IsTrue(channels[0].mute && channels[1].mute);
+            Assert.IsTrue(new GameSettings().Muted);
+            yield return Tap(mute);
+            Assert.IsFalse(channels[0].mute || channels[1].mute);
             var saved = new GameSettings();
             Assert.AreEqual(.75f,saved.MasterVolume);
             Assert.AreEqual(.5f,saved.UiVolume);
@@ -304,7 +339,7 @@ namespace SpellBrawl.PlayTests
         [UnityTest]
         public IEnumerator GraphicsArrowsSaveScreenResolutionInBothDirections()
         {
-            if (Headless) Assert.Ignore("Requires IMGUI rendering");
+            if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
             yield return Load<LocalGame>("Main");
             yield return OpenMainSettings();
             yield return Tap(SettingsWindow.position+new Vector2(240,-43));
@@ -323,7 +358,7 @@ namespace SpellBrawl.PlayTests
         [UnityTest]
         public IEnumerator ControlsSaveCameraScrollAndInversion()
         {
-            if (Headless) Assert.Ignore("Requires IMGUI rendering");
+            if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
             yield return Load<LocalGame>("Main");
             yield return OpenMainSettings();
             var window = SettingsWindow;

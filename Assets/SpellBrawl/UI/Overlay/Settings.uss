@@ -1,0 +1,92 @@
+#settings-form, #settings-form .setting { position: absolute; }
+#settings-form #heading { -unity-text-align: middle-left; }
+#settings-body { overflow: hidden; }
+#settings-form .level-caption {
+    height: 25px;
+    align-items: center;
+    justify-content: space-between;
+}
+#settings-form .level-caption Label {
+    padding: 0;
+    margin: 0;
+    font-size: 17px;
+    color: #fff6e9;
+    -unity-text-align: middle-left;
+}
+#settings-form .level-caption #percent { color: #ffd865; -unity-text-align: middle-right; }
+#settings-form .pixel-bar { position: absolute; }
+#settings-form .bar-ends {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 0;
+    right: 0;
+    background-color: #210f32;
+}
+#settings-form .bar-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3px;
+    right: 3px;
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+    border-color: #210f32;
+}
+#settings-form .level #track {
+    top: 38px;
+    left: 0;
+    right: 0;
+    height: 16px;
+}
+#settings-form #track .bar-fill { background-color: #1b1333; }
+#settings-form .level #progress {
+    height: 100%;
+    border-top-width: 4px;
+    border-top-color: #bf8bee;
+    background-color: #8855c4;
+}
+#settings-form .level #slider {
+    position: absolute;
+    top: 25px;
+    left: 0;
+    right: 0;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    opacity: 0;
+}
+#settings-form .level #thumb {
+    width: 24px;
+    height: 30px;
+    top: 31px;
+}
+#settings-form .thumb-face {
+    height: 100%;
+    border-top-width: 4px;
+    border-top-color: #fff5bb;
+    border-bottom-width: 5px;
+    border-bottom-color: #d87324;
+    background-color: #ffd865;
+}
+#settings-form .lit .thumb-face { background-color: #ffe983; }
+#settings-form #settings-scroll {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    background-color: #210f32;
+}
+#settings-form #settings-scroll-thumb {
+    position: absolute;
+    width: 100%;
+    background-color: #aa85d3;
+}
+#settings-form #resolution { -unity-text-align: middle-center; }
+#settings-form #pixels { -unity-text-align: middle-center; color: #ffd865; }
+.touch #settings-form .level-caption { height: 40%; }
+.touch #settings-form .level #track { top: 67%; margin-top: 1px; translate: 0 -50%; }
+.touch #settings-form .level #slider { top: 67%; translate: 0 -50%; height: 56px; }
+.touch #settings-form .level #thumb { top: 67%; margin-top: 1px; translate: 0 -50%; width: 40px; height: 46px; }

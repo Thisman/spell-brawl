@@ -1,6 +1,7 @@
 {
   "name": "SpellBrawl.PlayTests",
   "references": [
+    "SpellBrawl.Simulation",
     "SpellBrawl",
     "Unity.Networking.Transport",
     "Unity.Collections",

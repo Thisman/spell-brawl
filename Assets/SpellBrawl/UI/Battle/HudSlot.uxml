@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Button" src="../Components/Button.uxml" />
+    <ui:Instance template="Button" name="spell" class="screen spell-tile" />
+    <ui:VisualElement name="rim" class="slot-rim" picking-mode="Ignore" />
+    <ui:Label name="cooldown" class="slot-cooldown" />
+    <ui:Label name="key" class="slot-key" />
+</ui:UXML>

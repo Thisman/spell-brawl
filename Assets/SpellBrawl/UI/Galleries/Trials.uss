@@ -1,0 +1,34 @@
+.trials, .trial-tabs, .spell-controls, .effect-controls {
+    position: absolute;
+}
+.trials {
+    left: 27%;
+    top: 50%;
+    translate: -50% -50%;
+    width: 400px;
+    height: 648px;
+}
+.trial-tabs, .playback-buttons {
+    justify-content: space-between;
+}
+.trial-tabs > TemplateContainer {
+    height: 100%;
+}
+.trial-tabs .action, .playback-action .action {
+    padding-left: 2px;
+    padding-right: 2px;
+}
+.trial-tabs .action #caption, .playback-action .action #caption {
+    white-space: nowrap;
+}
+.spell-controls, .effect-controls {
+    width: 416px;
+    margin-left: -208px;
+}
+.playback-buttons > TemplateContainer {
+    height: 48px;
+}
+.playback-step { width: 52px; }
+.playback-step .action #icon { width: 25px; height: 25px; }
+.playback-action { width: 145px; }
+.playback-action .action { font-size: 16px; }

@@ -192,6 +192,32 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
+        public void InputBetweenReceiveAndFlushIsPredictedAndSentInTheSameFrame()
+        {
+            client.Join("ABC23","Guest",0,0);
+            client.Update(0);
+            var sim=Match.CreateSeeded(new[]{new Player {id="guest"},new Player {id="other"}},17);
+            response.Body=Reply("play",1).Insert(1,"\"round\":1,\"sim\":\""+Checkpoint.Encode(sim)+"\",");
+            int previews=0;
+            client.Frame+=frame=>
+            {
+                if (Array.Exists(frame.events,e=>e.kind=="jump" && e.predicted)) previews++;
+            };
+            client.BeginFrame(.035);
+            Assert.IsTrue(client.Predicting);
+            client.Input(new MatchInput {jump=true});
+            Assert.AreEqual(1,requests);
+            client.EndFrame();
+            client.EndFrame(); // LateUpdate fallback after the renderer
+            Assert.AreEqual(2,requests);
+            Assert.AreEqual(1,previews);
+            Assert.IsTrue(last.actions[0].jump);
+            response.Body=Reply("play",1);
+            client.Update(.04);
+            End(.05);
+        }
+
+        [Test]
         public void LostPollKeepsOriginalAndQueuedActionsUntilAckOrPhaseChange()
         {
             client.Join("ABC23","Guest",0,0);

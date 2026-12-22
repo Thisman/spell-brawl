@@ -2,8 +2,10 @@
 using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace SpellBrawl.PlayTests
 {
@@ -29,9 +31,64 @@ namespace SpellBrawl.PlayTests
         {
             while (demo.Steps < step) demo.Step();
             yield return null;
-            if (!Headless) BatchRepaint(gallery);
             Assert.AreEqual(step,demo.Steps);
             Assert.That(Frame.time,Is.EqualTo(demo.match.time).Within(.006));
+        }
+
+        [UnityTest]
+        public IEnumerator SpellTabsUseSharedButtonsAndKeepMixedCaseInBothLanguages()
+        {
+            yield return Open("Spells");
+            gallery = Camera.main.GetComponent<SpellGallery>();
+            var scene = gallery.gameObject.scene;
+            var document = System.Array.Find(scene.GetRootGameObjects(),go => go.name == "Gallery");
+            Assert.IsNotNull(document);
+            var root = document.GetComponent<UIDocument>().rootVisualElement.Q("content");
+            var tabs = root.Q("tabs");
+            Assert.AreEqual(3,tabs.childCount);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/SpellBrawl/Prefabs/UI/ActionButton.prefab");
+            Assert.IsNotNull(prefab);
+            foreach (var button in root.Query<Button>().ToList())
+                Assert.AreSame(prefab,button.GetFirstAncestorOfType<PrefabSlot>()?.Prefab);
+
+            if (!Headless)
+            {
+                yield return null;
+                var tiles = root.Q("tiles");
+                Assert.AreEqual(tiles[0].worldBound.y,tiles[5].worldBound.y,.1f,"Six spells per row");
+                Assert.Greater(tiles[6].worldBound.y,tiles[5].worldBound.y);
+                Assert.Less(tiles[Cards.UltimateStart-1].worldBound.yMax,root.Q("divider").worldBound.y,
+                    "The final row must not cover the description");
+            }
+            var language = typeof(DocumentView).GetField("english",BindingFlags.NonPublic | BindingFlags.Instance);
+            foreach (bool english in new[] { false, true })
+            {
+                language.SetValue(gallery,english);
+                yield return null;
+                var captions = english ? new[] { "Spells","Ultimates","Items" } : new[] { "Заклинания","Ульты","Предметы" };
+                foreach (int index in new[] { 1, 2, 0 })
+                {
+                    var button = tabs[index].Q<Button>();
+                    using (var submit = NavigationSubmitEvent.GetPooled())
+                    {
+                        submit.target = button;
+                        button.SendEvent(submit);
+                    }
+                    yield return null;
+                    Assert.AreEqual(index,Read<int>(gallery,"tab"));
+                    for (int i = 0; i < tabs.childCount; i++)
+                    {
+                        Assert.AreEqual(i == index,tabs[i].ClassListContains("primary"));
+                        Assert.AreEqual(captions[i],tabs[i].Q<Label>("caption").text);
+                    }
+                    var card = Cards.All[Read<SpellDemo>(gallery,"demo").index];
+                    Assert.AreEqual(english ? card.nameEn : card.nameRu,root.Q<Label>("card-name").text);
+                    var selected = root.Q("tiles").Query(className:"primary").ToList();
+                    Assert.AreEqual(1,selected.Count);
+                    var icon = selected[0].Q("icon").style.backgroundImage.value.texture;
+                    Assert.AreEqual("Assets/SpellBrawl/Art/UI/Resources/Icons/Cards/"+card.id+".png",AssetDatabase.GetAssetPath(icon));
+                }
+            }
         }
 
         [UnityTest]

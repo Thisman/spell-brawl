@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Button" src="../Components/Button.uxml" />
+    <ui:Instance name="select" template="Button" class="screen flat" />
+    <ui:VisualElement class="effect-stripe" picking-mode="Ignore" />
+    <ui:VisualElement class="effect-box" picking-mode="Ignore" />
+    <ui:VisualElement class="effect-check" picking-mode="Ignore" />
+</ui:UXML>

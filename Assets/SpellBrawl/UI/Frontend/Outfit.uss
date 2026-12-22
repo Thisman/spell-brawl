@@ -1,0 +1,197 @@
+.outfit-form {
+    position: absolute;
+    left: 25%;
+    top: 50%;
+    translate: -50% -50%;
+    width: 449px;
+    height: 530px;
+}
+.outfit-form .outfit-panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    bottom: -6px;
+}
+.outfit-header,
+.outfit-rack,
+.outfit-actions,
+.outfit-turns {
+    position: absolute;
+}
+.outfit-header {
+    left: 28px;
+    top: 27px;
+    width: 393px;
+    height: 42px;
+    align-items: center;
+}
+.outfit-sparkle {
+    width: 28px;
+    height: 28px;
+    margin-right: 11px;
+    background-image: url("../../Art/UI/Resources/Icons/Menu/Sparkles.png");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: #ffd865;
+}
+.outfit-header .heading {
+    flex-grow: 1;
+    -unity-text-align: middle-left;
+    font-size: 28px;
+}
+.outfit-header .outfit-close {
+    width: 42px;
+    height: 100%;
+}
+.outfit-rack {
+    height: 97px;
+    width: 393px;
+    left: 28px;
+}
+.outfit-form #hat { top: 89px; }
+.outfit-form #cloak { top: 206.5px; }
+.outfit-form #staff { top: 324px; }
+.outfit-names {
+    width: 100%;
+    height: 25px;
+    justify-content: space-between;
+    align-items: center;
+    padding-left: 3px;
+    padding-right: 5px;
+}
+.outfit-names #slot {
+    font-size: 19px;
+    color: #fff6e9;
+}
+.outfit-names #selected {
+    font-size: 17px;
+    color: #ffd865;
+    white-space: nowrap;
+    -unity-text-align: middle-right;
+}
+.outfit-options {
+    position: absolute;
+    width: 100%;
+    height: 65px;
+    bottom: 0;
+    justify-content: space-between;
+}
+.outfit-options .outfit-step,
+.outfit-turns .outfit-step {
+    width: 46px;
+    height: 100%;
+}
+.outfit-tile {
+    width: 65px;
+    height: 100%;
+}
+.outfit-frame {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 65px;
+    height: 68px;
+    padding: 3px;
+    background-color: #8060ab;
+    border-bottom-width: 3px;
+    border-bottom-color: #1a112b;
+}
+.outfit-inset {
+    flex-grow: 1;
+    background-color: #201434;
+    border-top-width: 5px;
+    border-top-color: #160e29;
+}
+.outfit-tile.chosen .outfit-frame { background-color: #ffd865; }
+.outfit-tile.chosen .outfit-inset {
+    background-color: #533976;
+    border-top-color: #372259;
+}
+.outfit-button {
+    width: 100%;
+    height: 100%;
+}
+.outfit-tile .flat .action,
+.outfit-tile .flat .action:hover {
+    padding: 0;
+    margin: 0;
+    background-color: transparent;
+    border-width: 0;
+    translate: 0 0;
+}
+.outfit-tile .flat .action #icon {
+    position: absolute;
+    left: 6.5px;
+    top: 6.5px;
+    width: 52px;
+    height: 52px;
+    margin: 0;
+    -unity-background-image-tint-color: white;
+}
+.outfit-tile.no-cloak .action #icon {
+    left: 16.9px;
+    top: 16.9px;
+    width: 31.2px;
+    height: 31.2px;
+    -unity-background-image-tint-color: #e0d2ff;
+}
+.outfit-check {
+    display: none;
+    position: absolute;
+    left: 49px;
+    top: 49px;
+    height: 20px;
+    width: 18px;
+    border-bottom-width: 2px;
+    border-bottom-color: #210f32;
+    background-color: #ffd865;
+    background-image: url("../../Art/UI/Resources/Icons/Menu/Check.png");
+    background-size: 78% 78%;
+    background-position: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: #352041;
+}
+.outfit-tile.chosen .outfit-check { display: flex; }
+.outfit-tile:hover .outfit-frame,
+.outfit-tile:hover .outfit-check,
+.outfit-tile:hover .flat .action #icon { translate: 0 -2px; }
+.outfit-actions {
+    top: 446px;
+    left: 28px;
+    width: 393px;
+    height: 53px;
+    justify-content: space-between;
+}
+.outfit-actions #outfit-cancel { width: 169px; height: 100%; }
+.outfit-actions #outfit-save { width: 211px; height: 100%; }
+.outfit-actions .action { font-size: 19px; }
+.outfit-actions #outfit-save #icon { width: 24px; height: 24px; }
+.outfit-turns {
+    left: 73%;
+    top: 94%;
+    translate: -50% -100%;
+    width: 280px;
+    height: 46px;
+    justify-content: space-between;
+}
+.outfit-turns #turn-around {
+    width: 168px;
+    height: 100%;
+}
+.outfit-turns #turn-around #icon {
+    width: 20px;
+    height: 20px;
+    -unity-background-image-tint-color: #ffd865;
+}
+.outfit-turns .action { font-size: 16px; }
+.outfit-turns #turn-around .action { padding-left: 3px; padding-right: 3px; }
+.outfit-turns #caption { white-space: nowrap; }
+.outfit-touch .outfit-form,
+.outfit-touch .outfit-turns { translate: 0 0; }
+.outfit-touch .outfit-panel { bottom: auto; }
+.outfit-touch .outfit-names { padding-left: 10px; padding-right: 10px; }
+.outfit-touch .outfit-sparkle {
+    width: 40px;
+    height: 40px;
+    margin-right: 14px;
+}

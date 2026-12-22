@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Button class="action" focusable="true">
+        <ui:VisualElement class="button-frame" picking-mode="Ignore" />
+        <ui:VisualElement class="button-light" picking-mode="Ignore" />
+        <ui:VisualElement class="button-sheen" picking-mode="Ignore" />
+        <ui:VisualElement name="icon" picking-mode="Ignore" />
+        <ui:Label name="caption" text="Играть" picking-mode="Ignore" enable-rich-text="false" />
+    </ui:Button>
+</ui:UXML>

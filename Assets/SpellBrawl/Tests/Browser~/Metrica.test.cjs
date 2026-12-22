@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { runInNewContext } = require('node:vm');
 
-const source = readFileSync(join(__dirname, '../../Local/Metrica.jslib'), 'utf8');
+const source = readFileSync(join(__dirname, '../../Plugins/WebGL/Metrica.jslib'), 'utf8');
 const game = 'https://melongeno.itch.io/spell-brawl';
 const player = 'https://html-classic.itch.zone/html/42/index.html?room=PRIVATE&seat=SECRET';
 

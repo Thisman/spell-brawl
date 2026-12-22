@@ -448,6 +448,39 @@ namespace SpellBrawl.Editor
                     await Task.Delay(hold);
                 }
             }
+            // A resize can span several WebGL frames. Verify the canvas first,
+            // then compare the label only after UI Toolkit has repainted it.
+            public async Task<string> Resolution(int height)
+            {
+                var document=await Call("DOM.getDocument",new {depth=0});
+                var canvas=await Call("DOM.querySelector",new {nodeId=(int)document["root"]["nodeId"],selector="canvas"});
+                int nodeId=(int)canvas["nodeId"];
+                int width=height*Width/Height;
+                var elapsed=Stopwatch.StartNew();
+                string previous=null;
+                while (elapsed.Elapsed.TotalSeconds<8)
+                {
+                    var response=await Call("DOM.getAttributes",new {nodeId});
+                    var values=(JArray)response["attributes"];
+                    string Attribute(string name)
+                    {
+                        for (int i=0;i<values.Count;i+=2)
+                            if ((string)values[i]==name) return (string)values[i+1];
+                        return null;
+                    }
+                    if (Attribute("height")==height.ToString() && Attribute("width")==width.ToString())
+                    {
+                        // Stay inside the pixel frame at fractional canvas scales.
+                        var label=await Region(480,369,320,32);
+                        if (previous==label) return label;
+                        previous=label;
+                    }
+                    else previous=null;
+                    await Task.Delay(150);
+                }
+                throw new TimeoutException($"Expected a {width} × {height} canvas and a stable resolution label");
+            }
+
             public async Task<string> Region(int x,int y,int width,int height)
             {
                 var result=await Call("Page.captureScreenshot",new {format="png",clip=new {x,y,width,height,scale=1}});
@@ -489,22 +522,26 @@ namespace SpellBrawl.Editor
             await Change(422,496,"Mute");
             await host.Screenshot("settings-sound");
             await Change(422,496,"Unmute");
-            string sound = await host.Region(400,249,480,272);
+            // UI Toolkit preserves keyboard focus on the last button.
+            // Compare only the restored values, excluding focused arrows.
+            Task<string> Levels() => host.Region(400,249,480,218);
+            string sound = await Levels();
 
             await host.Click(640,206);
-            Check(sound!=await host.Region(400,249,480,272),"Graphics tab did not open");
-            string graphics = await host.Region(400,285,480,200);
+            Check(sound!=await Levels(),"Graphics tab did not open");
+            string graphics = await host.Resolution(720);
             await host.Screenshot("settings-graphics");
             await host.Click(856,385,700);
-            string at900 = await host.Region(400,285,480,200);
-            Check(graphics!=at900,"Resolution did not change");
+            string at900 = await host.Resolution(900);
+            Check(graphics!=at900,"Resolution label did not change to 900p");
             // Both arrows must stay at the same viewport coordinates at 900p and 1080p.
             await host.Click(856,385,700);
-            Check(at900!=await host.Region(400,285,480,200),"Resolution did not change to 1080p");
+            string at1080 = await host.Resolution(1080);
+            Check(at900!=at1080,"Resolution label did not change to 1080p");
             await host.Click(424,385,700);
-            Check(at900==await host.Region(400,285,480,200),"Resolution did not return to 900p");
+            Check(at900==await host.Resolution(900),"Resolution label did not return to 900p");
             await host.Click(424,385,700);
-            Check(graphics==await host.Region(400,285,480,200),"Resolution did not return to 720p");
+            Check(graphics==await host.Resolution(720),"Resolution label did not return to 720p");
 
             await host.Click(804,206);
             await Change(738,322,"Camera sensitivity");
@@ -517,13 +554,17 @@ namespace SpellBrawl.Editor
             Check(title!=await Header(),"Escape opened settings on the main menu");
             await host.Click(1094,51,400);
             Check(title==await Header(),"The gear did not reopen settings");
-            Check(sound==await host.Region(400,249,480,272),"Master volume changed when reopening settings");
+            Check(sound==await Levels(),"Master volume changed when reopening settings");
             await host.Click(640,564);
             Check(title!=await Header(),"Done did not close settings");
         }
 
         static async Task CheckSolo(Tab host)
         {
+            // Touch emulation starts Chromium in the phone layout, where
+            // (342,349) is Play. Establish mouse mode on the empty gutter
+            // before using desktop field coordinates.
+            await host.Click(625,170,400);
             await host.Click(342,349);
             await host.TypeLetter();
             await host.Click(584,190,360);

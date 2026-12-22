@@ -133,16 +133,13 @@ namespace SpellBrawl.Tests
         [Test]
         public void EveryMenuIconAndEquipmentStyleHasPixels()
         {
-            var bytes = Resources.Load<TextAsset>("MenuArt").bytes;
-            Assert.AreEqual(256*160*4,bytes.Length);
             for (int i = 0; i < 112; i++)
             {
                 if (i > (int)Icon.Star && i < 40) continue;
-                int filled = 0;
-                for (int y = 0; y < 16; y++)
-                    for (int x = 0; x < 16; x++)
-                        if (bytes[((159-i/16*16-y)*256+i%16*16+x)*4+3] != 0) filled++;
-                Assert.That(filled, Is.GreaterThan(8), "Empty tile "+i);
+                var icon = Icons.Menu((Icon)i);
+                Assert.AreEqual(16, icon.width);
+                Assert.AreEqual(16, icon.height);
+                Assert.Greater(System.Array.FindAll(icon.GetPixels32(), p => p.a != 0).Length, 8, "Empty icon "+i);
             }
         }
     }

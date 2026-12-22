@@ -2,7 +2,6 @@
 using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -56,7 +55,6 @@ namespace SpellBrawl.PlayTests
         [UnityTearDown]
         public IEnumerator TearDown()
         {
-            if (window) window.Close();
             if (previous.IsValid() && previous.isLoaded) SceneManager.SetActiveScene(previous);
             if (scene.IsValid() && scene.isLoaded) yield return SceneManager.UnloadSceneAsync(scene);
             if (mouse != null && mouse.added) InputSystem.RemoveDevice(mouse);
@@ -75,7 +73,7 @@ namespace SpellBrawl.PlayTests
         protected IEnumerator Open(string name)
         {
             yield return TestScenes.Load(name,LoadSceneMode.Additive);
-            scene = SceneManager.GetSceneAt(SceneManager.sceneCount-1);
+            scene = SceneManager.GetSceneByName(name);
             Assert.AreEqual(name,scene.name);
             SceneManager.SetActiveScene(scene);
             yield return null;
@@ -89,35 +87,6 @@ namespace SpellBrawl.PlayTests
             return (T)info.GetValue(instance);
         }
 
-        // A batch Editor has no Game view window. Drive the same IMGUI pass
-        // inside a temporary Editor window, with the controller unchanged.
-        sealed class ClickView : EditorWindow
-        {
-            public Component controller;
-            void OnGUI()
-            {
-                if (controller && Event.current.type == EventType.Repaint)
-                    controller.SendMessage("OnGUI");
-            }
-        }
-
-        ClickView window;
-        protected void BatchRepaint(Component controller)
-        {
-            if (!Application.isBatchMode) return;
-            if (!window)
-            {
-                window = ScriptableObject.CreateInstance<ClickView>();
-                float dpi = EditorGUIUtility.pixelsPerPoint;
-                window.position = new Rect(0,0,Screen.width/dpi,Screen.height/dpi);
-                window.ShowPopup();
-            }
-            window.controller = controller;
-            window.SendEvent(new Event { type = EventType.Repaint });
-        }
-
-        // A null graphics device cannot host an EditorWindow at all. In that
-        // configuration exercise the controller's actual input and hit-test path.
         protected static bool Headless => Application.isBatchMode && SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null;
 
         protected static Rect SpellTab(LocalUi ui,int index)
@@ -133,8 +102,10 @@ namespace SpellBrawl.PlayTests
             var read = typeof(LocalUi).GetMethod("ReadPointer",BindingFlags.Instance|BindingFlags.NonPublic);
             Assert.IsNotNull(read);
             read.Invoke(ui,null);
-            Assert.AreEqual(expected,ui.Hit(button));
-            Assert.IsFalse(ui.Hit(button),"The click must be consumed only once");
+            var release = typeof(LocalUi).GetMethod("ReleasedInside",BindingFlags.Instance|BindingFlags.NonPublic);
+            bool Hit() => (bool)release.Invoke(ui,new object[] {button});
+            Assert.AreEqual(expected,Hit());
+            Assert.IsFalse(Hit(),"The click must be consumed only once");
         }
 
         protected IEnumerator Click(Component controller,Rect button,string field,int expected,bool moveAway)
@@ -147,7 +118,7 @@ namespace SpellBrawl.PlayTests
             var state = new MouseState {position=position};
             InputSystem.QueueStateEvent(mouse,state.WithButton(MouseButton.Left));
             yield return null;
-            if (Headless) CheckHit(ui,button,false); else BatchRepaint(controller);
+            if (Headless) CheckHit(ui,button,false);
             Assert.AreEqual(before,Read<int>(controller,field),"Press alone should not activate a button");
             InputSystem.QueueStateEvent(mouse,new MouseState {position=position});
             if (moveAway)
@@ -161,14 +132,11 @@ namespace SpellBrawl.PlayTests
                 CheckHit(ui,button,true);
                 yield break;
             }
-            BatchRepaint(controller);
-            // The test runner resumes before OnGUI, and the Editor can render
-            // less frequently than the input loop during a batch test run.
+            // Controllers dispatch queued releases during LateUpdate.
             for (int i=0; i<24 && Read<int>(controller,field)==before; ++i) yield return null;
             Assert.Greater(ui.Width,0,"Game view did not repaint "+scene.name+" in this Editor session");
             Assert.AreEqual(expected,Read<int>(controller,field),scene.name+(moveAway ? " release + move" : " ordinary click"));
             yield return null;
-            BatchRepaint(controller);
             Assert.AreEqual(expected,Read<int>(controller,field),"The same click fired twice");
         }
 

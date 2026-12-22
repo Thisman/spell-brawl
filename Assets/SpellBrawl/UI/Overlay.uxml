@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Button" src="Components/Button.uxml" />
+    <ui:Template name="Pause" src="Overlay/Pause.uxml" />
+    <ui:Template name="Dialog" src="Overlay/Dialog.uxml" />
+    <ui:Template name="Settings" src="Overlay/Settings.uxml" />
+    <Style src="Game.uss" />
+    <ui:VisualElement name="overlay" class="game screen" picking-mode="Ignore">
+        <ui:Instance name="dialog" style="display: none;" class="screen" template="Dialog" />
+        <ui:VisualElement name="nav" class="screen" picking-mode="Ignore">
+            <ui:Instance name="sound" template="Button" />
+            <ui:Instance name="gear" template="Button" />
+            <ui:Instance name="language" class="compact" template="Button" />
+        </ui:VisualElement>
+        <ui:Instance name="pause" style="display: none;" class="screen" template="Pause" />
+        <ui:Instance name="settings" style="display: none;" class="screen" template="Settings" />
+        <ui:Label name="notice" style="display: none;" class="toast" picking-mode="Ignore" enable-rich-text="false" text="" />
+        <ui:Label name="hint" style="display: none;" class="toast" picking-mode="Ignore" enable-rich-text="false" text="" />
+        <ui:VisualElement name="orientation" style="display: none;" class="screen center curtain">
+            <ui:VisualElement name="notice-logo" />
+            <ui:Label name="message" class="heading" enable-rich-text="false" text="" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

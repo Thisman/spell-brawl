@@ -1,0 +1,16 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="home" src="Frontend/Home.uxml" />
+    <ui:Template name="outfit" src="Frontend/Outfit.uxml" />
+    <ui:Template name="lobby" src="Frontend/Lobby.uxml" />
+    <ui:Template name="Button" src="Components/Button.uxml" />
+    <Style src="Game.uss" />
+    <ui:VisualElement name="frontend" class="game screen" picking-mode="Ignore">
+        <ui:Instance name="home" class="screen" template="home" />
+        <ui:Instance name="outfit" style="display: none;" class="screen" template="outfit" />
+        <ui:Instance name="lobby" style="display: none;" class="screen" template="lobby" />
+        <ui:VisualElement name="connecting" style="display: none;" class="screen center shade">
+            <ui:Label name="heading" class="heading" />
+            <ui:Instance name="cancel" template="Button" style="width: 320px; height: 86px; margin-top: 24px;" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

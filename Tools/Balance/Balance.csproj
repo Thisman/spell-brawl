@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Game>../../Assets/SpellBrawl</Game>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Game)/Scripts/Simulation/*.cs" Link="Simulation/%(Filename)%(Extension)" />
+    <Compile Include="$(Game)/Tests/CombatReplay.cs" Link="Tests/CombatReplay.cs" />
+    <None Include="$(Game)/Tests/Fixtures~/Battles.bin" Link="Battles.bin" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

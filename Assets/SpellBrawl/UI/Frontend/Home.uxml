@@ -1,0 +1,30 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Button" src="../Components/Button.uxml" />
+    <Style src="Home.uss" />
+    <ui:VisualElement class="screen home">
+        <ui:VisualElement class="screen home-shade" picking-mode="Ignore" />
+        <ui:VisualElement name="logo" />
+        <ui:TextField name="name" class="field" max-length="16" value="Магистр Бум" />
+        <ui:VisualElement name="user" class="glyph" picking-mode="Ignore" />
+        <ui:Instance name="dice" class="flat" template="Button" />
+        <ui:Instance name="invite" style="display: none;" class="primary" template="Button" />
+        <ui:Instance name="play" class="primary" template="Button" />
+        <ui:Instance name="create" template="Button" />
+        <ui:Instance name="join" template="Button" />
+        <ui:Instance name="resume" style="display: none;" template="Button" />
+        <ui:VisualElement name="palette" class="inset" />
+        <ui:Instance name="prev" class="arrow" template="Button" />
+        <ui:Instance name="next" class="arrow" template="Button" />
+        <ui:Instance name="color0" class="swatch" template="Button" />
+        <ui:Instance name="color1" class="swatch" template="Button" />
+        <ui:Instance name="color2" class="swatch" template="Button" />
+        <ui:Instance name="color3" class="swatch" template="Button" />
+        <ui:Instance name="color4" class="swatch" template="Button" />
+        <ui:Instance name="color5" class="swatch" template="Button" />
+        <ui:Instance name="customize" template="Button" />
+        <ui:VisualElement name="footer" class="row" picking-mode="Ignore">
+            <ui:Label name="status" class="stretch" enable-rich-text="false" picking-mode="Ignore" />
+            <ui:Label name="version" enable-rich-text="false" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

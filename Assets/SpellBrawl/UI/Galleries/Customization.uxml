@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Outfit" src="../Frontend/Outfit.uxml" />
+    <ui:Template name="Button" src="../Components/Button.uxml" />
+    <Style src="../Game.uss" />
+    <Style src="Customization.uss" />
+    <ui:VisualElement name="content" class="game screen" picking-mode="Ignore">
+        <ui:Instance name="outfit" class="screen" template="Outfit" />
+        <ui:VisualElement name="animations" class="row" picking-mode="Ignore">
+            <ui:Instance name="run" class="compact" template="Button" />
+            <ui:Instance name="attack" class="compact" template="Button" />
+            <ui:Instance name="death" class="compact" template="Button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
