@@ -13,6 +13,8 @@
 
 ![Маг в фиолетовой шляпе применяет «Чёрную дыру» в центре арены. По краям уже кипит лава.](./Assets/SpellBrawl/Documentation~/readme/black-hole.png)
 
+[Спецификация игры](./Assets/SpellBrawl/Documentation~/Specification/README.md) · [Механики](./Assets/SpellBrawl/Documentation~/mechanics.md) · [Разработка](./Assets/SpellBrawl/Documentation~/Development.md)
+
 ## Первый бой
 
 1. На itch.io нажмите **Run game**, затем **«Быстрая игра»**, чтобы сразиться с девятью ботами. Сменить язык можно кнопкой **RU / EN** в правом верхнем углу.

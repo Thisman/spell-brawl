@@ -1,0 +1,27 @@
+# Подключение и согласование боя
+
+[Спецификация Spell Brawl](../README.md)
+
+## Владение и восстановление
+
+| ID | Цель | Условие и ожидаемый результат | Реализация | Проверка |
+|---|---|---|---|---|
+| NET-01 | SOCIAL | В браузере выбрать Relay при network=relay либо на itch.zone, itch.io, itch.ovh, chatgpt.site и их поддоменах. В остальных случаях использовать Dedicated. Установленный клиент читает NetworkSettings, сейчас выбран Relay. При отсутствии адреса веб-клиента для Relay делиться кодом. | RelayPlay RoomNetworkSettings RoomClient | RelayRoute.SelectsBackend RelayRoute.NativeRoomProfileLoadsAndSpecifiesAUsableRoute |
+| NET-02 | SOCIAL | Сервер Dedicated проверяет пять символов из A…Z и 2…9. Генератор и клиентский разбор ссылки исключают также I и O. Relay принимает 6…12 заглавных латинских букв или цифр. Приглашение сохраняет путь к игре и нужные параметры, без ключа возврата и тестовых переключателей. | RelayPlay Protocol RoomClient | RelayRoute.ValidatesRelayInvites RelayRoute.LinkRetainsOnlyGameLocationAndRoom |
+| NET-03 | SOCIAL | Для Relay создатель ведёт симуляцию в памяти и публикует код после подтверждения выделения. Хозяин и гость используют назначенный код и WSS. Выход или потеря экземпляра хозяина завершает комнату без миграции. Гость может вернуться к живому хозяину. | RelayAllocation RoomClientRelay UnityRoomHost UnityRoomTransport UnityArenaServer | RelayTransport.HostWaitsForRelayAcknowledgementBeforeAdvertising RelayArena.TwoPlayersCanDraftPlayAndResumeThroughSeparateEntryPoints |
+| NET-04 | SOCIAL | Удалённый гость Relay может использовать только join, resume, sync, pick, team, direct, leave. Запретить присвоение места владельца и сохранение размещения Relay на диск. | ArenaApi RelayAllocation UnityArenaServer | RelayArena.GuestCommandsAreExplicitlyLimited RelayArena.RemotePeerCannotUseHostCredentialOrInheritTheAllocation RelayArena.FixedAllocationIsNeverWrittenToServerStorage |
+| NET-05 | SOCIAL | Профиль возврата в PlayerPrefs разделять по маршруту, адресу сервиса, приглашению и метке seat. Изменение языка не меняет место. В Dedicated WebGL дополнительно доступна cookie места на HTTPS либо loopback. Явный выход очищает привязку. | BrowserSession RoomClient SeatSession | RoomClient.SessionScopeSeparatesInvitationsButIgnoresLanguageAndGallery SeatSession.TwoPlayersInOneCookieJarCanReloadAndClearIndependently |
+| NET-06 | SOCIAL | Для Dedicated обращаться к /ws, при сбое доступен резервный HTTP /api того же сервера. При повторах create и leave сохранять идентичность операции. Не терять неподтверждённые действия при пропуске ответа. | RoomClient UnityRoomTransport | RoomClient.ExplicitCreateRetriesOnceWithSameOperationAndReturnsToLobby RoomClient.LostPollKeepsOriginalAndQueuedActionsUntilAckOrPhaseChange |
+
+## Время и обмен
+
+| ID | Цель | Условие и ожидаемый результат | Реализация | Проверка |
+|---|---|---|---|---|
+| NET-07 | SOCIAL | В упорядоченном потоке собирать фрагменты UTF-8 по номеру запроса, размеру и смещению. Номер 0 зарезервирован для пересылаемых входов. Лимиты транспорта 64 КиБ на запрос и 2 МиБ на снимок. Отмена запроса не присваивает ему последующий ответ. | RoomWire UnityRoomTransport UnityRoomHost | PeerNetwork.LoopbackReassemblesLargeUnicodeCheckpointsAndCorrelatesOverlappingPolls PeerNetwork.CancelledRequestsDoNotConsumeLaterReplies |
+| NET-08 | SOCIAL | Поддерживать обычный кадр и protocol=2. Для новой ревизии выдавать полный checkpoint версии 1 в Base64 с состоянием генератора, игроков, зон и снарядов. Подтверждения и события формировать для получателя. | Checkpoint Protocol Room ArenaApi | UnityServer.Protocol2 Prediction.CheckpointRestoresBotRngCastsReferencesAndInfiniteHitTimers |
+| NET-09 | SOCIAL | В начале кадра разобрать ответы и принять новейшую ревизию. После ввода пересчитать прогноз, отправить накопленное и лишь затем отрисовать. Повторный EndFrame в том же кадре безопасен. Не дублировать события запоздавших ответов. | RoomClient LocalGame Prediction | RoomClient.InputBetweenReceiveAndFlushIsPredictedAndSentInTheSameFrame RoomClient.OverlappingPollsKeepNewestCheckpointAndDoNotDuplicateEvents |
+| NET-10 | PLAY | Сохранять короткое движение между опросами и воспроизводить его один раз. После подтверждения повторять лишь неподтверждённые действия. Одинаковые номера действий разных участников независимы. | Controls RoomClient Prediction | Prediction.TapBetweenPollsSurvivesOnlyOnce Prediction.IdenticalSequencesFromTwoPeersRemainIndependentAndPlayOnce |
+| NET-11 | PLAY | Прогноз показывает перемещение, попадание, защиту и импульс до ответа без изменения базового снимка. Не присуждать смерть, победу или очки. При отклонении снять ошибочный урон, при длительном отсутствии связи прекратить продвижение прогноза. | Prediction Combat | Prediction.SpeculationCannotKillOrAwardPoints Prediction.RejectedImpactDropsSpeculativeDamage Prediction.NewActionsCanPassASlowCheckpointButOutageStopsSimulation |
+| NET-12 | SOCIAL | Быстрая передача идёт через хозяина. Привязать отправителя к участнику той же комнаты и раунда. Отбросить дубликаты и посторонние команды. Передавать ограниченное управление, а не произвольное состояние. PeerPing отражает задержку сервера при наличии быстрых связей. | PeerNetwork Controls UnityRoomHost RoomClient | PeerNetwork.RelayBindsSenderToRosterAndRejectsDuplicateWrongRoundAndCrossRoomInputs Prediction.PeerMaySendOnlyBoundedControlsForThisRound |
+
+[Последовательность кадра и диагностика](../../Networking.md) · [Настройки платформ](../../Platforms.md).
