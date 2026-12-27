@@ -90,8 +90,12 @@ namespace SpellBrawl.PlayTests
                 Visible(home,"name");
                 yield return Submit(home,"customize");
                 var outfit = Visible(frontend,"outfit");
+                Assert.Less(Visible(outfit,"palette").worldBound.yMax,Visible(outfit,"hat").worldBound.y);
+                int saved = PlayerPrefs.GetInt("spellbrawl.skin");
+                yield return Submit(outfit,"color"+((saved+1)%6));
                 yield return Submit(Visible(outfit,"hat"),"next");
                 yield return Submit(outfit,"outfit-cancel");
+                Assert.AreEqual(saved,PlayerPrefs.GetInt("spellbrawl.skin"));
                 yield return Submit(Visible(frontend,"home"),"play");
                 Assert.AreEqual(DisplayStyle.None,frontend.resolvedStyle.display);
                 var draft = Visible(battle,"draft");

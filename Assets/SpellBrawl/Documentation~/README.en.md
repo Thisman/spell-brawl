@@ -19,6 +19,8 @@
 2. Draft **three spells, one ultimate and three passive items**. Each pick gives you three cards to choose from. Every mage starts with Spark as a basic attack.
 3. Stay inside the circle. It starts shrinking after 90 seconds, and the lava outside drains your health. The last mage or team standing wins.
 
+To change your mage’s color, select **Customize** at the bottom of the menu. Pick a color above the hats and select **Save**.
+
 **Try this combo.** Pull your rivals together with Black Hole, then cast Chain Lightning while they’re close. A single bolt can hit up to four mages.
 
 ## Play with friends

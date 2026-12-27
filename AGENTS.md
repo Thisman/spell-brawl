@@ -2,6 +2,8 @@
 
 Используй [Semantic Versioning](https://semver.org/lang/ru/). Для выпуска игры записывай `MAJOR.MINOR.PATCH` тремя десятичными числами без ведущих нулей, префикса и суффиксов. Единственный источник версии игры — `PlayerSettings.bundleVersion` в `ProjectSettings/ProjectSettings.asset`. В игре читай `Application.version`, в инструментах редактора — `ReleaseVersion.Current`. Префикс `v` добавляй только при отображении.
 
+Каждое изменение игры отражай в [спецификации](Assets/SpellBrawl/Documentation~/Specification/README.md) и связанных проверках вместе с кодом. Следуй [порядку работы](Assets/SpellBrawl/Documentation~/Specification/Change.md). Выполни `python Tools/Spec/check.py --write`, просмотри изменения и запусти `python Tools/Spec/check.py`. Номер в заголовке спецификации берётся из `bundleVersion`. Команды повышения версии обновляют и заголовок.
+
 Перед выпуском сравни весь набор изменений с последним релизом. В меню **Spell Brawl → Version** один раз выбери команду для самого существенного изменения.
 
 - **Bump patch** для совместимых исправлений и оптимизаций без новых функций.

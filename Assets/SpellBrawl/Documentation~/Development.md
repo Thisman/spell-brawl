@@ -75,7 +75,7 @@ dotnet run -c Release --no-build --project Tools/Balance -- run --seed 42 --matc
 
 ## Версии и сборки
 
-Перед выпуском один раз повысьте версию в меню **Spell Brawl → Version** по [правилам проекта](../../../AGENTS.md). После изменения версии пересоберите веб-клиент и сервер из одной ревизии. Повторные сборки того же релиза сохраняют версию из Player Settings. Перед упаковкой выполните **Spell Brawl → Version → Validate**.
+Перед выпуском один раз повысьте версию в меню **Spell Brawl → Version** по [правилам проекта](../../../AGENTS.md). Команда повышения версии обновляет и заголовок [спецификации](Specification/README.md). При расхождении сборка останавливается. Проверьте требования и выполните `python Tools/Spec/check.py --write`, затем `python Tools/Spec/check.py`. После изменения версии пересоберите веб-клиент и сервер из одной ревизии. Повторные сборки того же релиза сохраняют версию из Player Settings. Перед упаковкой выполните **Spell Brawl → Version → Validate**.
 
 Выберите платформу в **File → Build Profiles**. Команды сборки и [упаковки](../Editor/PackageBuild.cs) находятся в меню **Spell Brawl → Build**.
 

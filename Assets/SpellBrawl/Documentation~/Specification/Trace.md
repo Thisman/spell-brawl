@@ -36,8 +36,8 @@
 | [Scripts/Local/LocalGame.cs](../../../../Assets/SpellBrawl/Scripts/Local/LocalGame.cs) | [CORE-01](Scripts/Core.md), [CORE-03](Scripts/Core.md), [CORE-05](Scripts/Core.md), [NET-09](Scripts/Networking.md), [UI-01](Scripts/Local.md), [UI-02](Scripts/Local.md), [UI-03](Scripts/Local.md), [UI-07](Scripts/Local.md), [UI-08](Scripts/Local.md), [UI-10](Scripts/Local.md), [UI-11](Scripts/Local.md), [UI-12](Scripts/Local.md), [UI-16](Scripts/Local.md), [UI-17](Scripts/Local.md), [UI-19](Scripts/Local.md), [UI-23](Scripts/Local.md) |
 | [Scripts/Local/LocalHud.cs](../../../../Assets/SpellBrawl/Scripts/Local/LocalHud.cs) | [UI-08](Scripts/Local.md), [UI-09](Scripts/Local.md), [UI-10](Scripts/Local.md) |
 | [Scripts/Local/LocalLobby.cs](../../../../Assets/SpellBrawl/Scripts/Local/LocalLobby.cs) | [UI-05](Scripts/Local.md), [UI-06](Scripts/Local.md) |
-| [Scripts/Local/LocalOutfit.cs](../../../../Assets/SpellBrawl/Scripts/Local/LocalOutfit.cs) | [UI-02](Scripts/Local.md) |
-| [Scripts/Local/LocalPanels.cs](../../../../Assets/SpellBrawl/Scripts/Local/LocalPanels.cs) | [UI-17](Scripts/Local.md), [UI-18](Scripts/Local.md) |
+| [Scripts/Local/LocalOutfit.cs](../../../../Assets/SpellBrawl/Scripts/Local/LocalOutfit.cs) | [GAL-02](Scripts/Galleries.md), [UI-02](Scripts/Local.md) |
+| [Scripts/Local/LocalPanels.cs](../../../../Assets/SpellBrawl/Scripts/Local/LocalPanels.cs) | [UI-01](Scripts/Local.md), [UI-17](Scripts/Local.md), [UI-18](Scripts/Local.md) |
 | [Scripts/Local/LocalResults.cs](../../../../Assets/SpellBrawl/Scripts/Local/LocalResults.cs) | [SIM-17](Scripts/Simulation.md), [UI-11](Scripts/Local.md) |
 | [Scripts/Local/LocalRooms.cs](../../../../Assets/SpellBrawl/Scripts/Local/LocalRooms.cs) | [UI-01](Scripts/Local.md), [UI-04](Scripts/Local.md), [UI-11](Scripts/Local.md), [UI-24](Scripts/Local.md) |
 | [Scripts/Local/LocalSettings.cs](../../../../Assets/SpellBrawl/Scripts/Local/LocalSettings.cs) | [UI-19](Scripts/Local.md), [UI-21](Scripts/Local.md), [UI-22](Scripts/Local.md) |
@@ -46,12 +46,12 @@
 | [Scripts/Local/MenuArt.cs](../../../../Assets/SpellBrawl/Scripts/Local/MenuArt.cs) | [UI-16](Scripts/Local.md), [UI-18](Scripts/Local.md) |
 | [Scripts/Local/MetricaReport.cs](../../../../Assets/SpellBrawl/Scripts/Local/MetricaReport.cs) | [STAT-04](Scripts/Statistics.md), [STAT-05](Scripts/Statistics.md) |
 | [Scripts/Local/OutfitEditor.cs](../../../../Assets/SpellBrawl/Scripts/Local/OutfitEditor.cs) | [GAL-02](Scripts/Galleries.md), [MODEL-01](Scripts/Models.md), [UI-02](Scripts/Local.md) |
-| [Scripts/Local/OverlayDocument.cs](../../../../Assets/SpellBrawl/Scripts/Local/OverlayDocument.cs) | [UI-16](Scripts/Local.md), [UI-17](Scripts/Local.md), [UI-18](Scripts/Local.md), [UI-22](Scripts/Local.md), [UI-24](Scripts/Local.md) |
+| [Scripts/Local/OverlayDocument.cs](../../../../Assets/SpellBrawl/Scripts/Local/OverlayDocument.cs) | [UI-01](Scripts/Local.md), [UI-16](Scripts/Local.md), [UI-17](Scripts/Local.md), [UI-18](Scripts/Local.md), [UI-22](Scripts/Local.md), [UI-24](Scripts/Local.md) |
 | [Scripts/Local/PlayerFields.cs](../../../../Assets/SpellBrawl/Scripts/Local/PlayerFields.cs) | [UI-01](Scripts/Local.md), [UI-03](Scripts/Local.md) |
 | [Scripts/Local/PrefabSlot.cs](../../../../Assets/SpellBrawl/Scripts/Local/PrefabSlot.cs) | [UI-18](Scripts/Local.md) |
 | [Scripts/Local/RoomClient.cs](../../../../Assets/SpellBrawl/Scripts/Local/RoomClient.cs) | [NET-01](Scripts/Networking.md), [NET-02](Scripts/Networking.md), [NET-05](Scripts/Networking.md), [NET-06](Scripts/Networking.md), [NET-09](Scripts/Networking.md), [NET-10](Scripts/Networking.md), [NET-12](Scripts/Networking.md), [UI-04](Scripts/Local.md), [UI-05](Scripts/Local.md), [UI-23](Scripts/Local.md), [UI-24](Scripts/Local.md) |
 | [Scripts/Local/RoomClientRelay.cs](../../../../Assets/SpellBrawl/Scripts/Local/RoomClientRelay.cs) | [NET-03](Scripts/Networking.md) |
-| [Scripts/Local/ScreenLayers.cs](../../../../Assets/SpellBrawl/Scripts/Local/ScreenLayers.cs) | [CORE-01](Scripts/Core.md), [UI-18](Scripts/Local.md) |
+| [Scripts/Local/ScreenLayers.cs](../../../../Assets/SpellBrawl/Scripts/Local/ScreenLayers.cs) | [CORE-01](Scripts/Core.md), [UI-01](Scripts/Local.md), [UI-18](Scripts/Local.md) |
 | [Scripts/Local/SettingsPanel.cs](../../../../Assets/SpellBrawl/Scripts/Local/SettingsPanel.cs) | [UI-19](Scripts/Local.md), [UI-22](Scripts/Local.md) |
 | [Scripts/Local/TouchControls.cs](../../../../Assets/SpellBrawl/Scripts/Local/TouchControls.cs) | [UI-14](Scripts/Local.md), [UI-15](Scripts/Local.md) |
 | [Scripts/Local/TouchHud.cs](../../../../Assets/SpellBrawl/Scripts/Local/TouchHud.cs) | [UI-08](Scripts/Local.md), [UI-14](Scripts/Local.md) |
@@ -122,7 +122,7 @@
 | [Tests/CombatReplayTests.cs](../../../../Assets/SpellBrawl/Tests/CombatReplayTests.cs) | [SIM-06](Scripts/Simulation.md), [SIM-10](Scripts/Simulation.md), [SIM-13](Scripts/Simulation.md), [SIM-14](Scripts/Simulation.md), [SIM-15](Scripts/Simulation.md), [SIM-30](Scripts/Simulation.md), [SIM-31](Scripts/Simulation.md), [SIM-32](Scripts/Simulation.md) |
 | [Tests/PlayMode/CrossplayTests.cs](../../../../Assets/SpellBrawl/Tests/PlayMode/CrossplayTests.cs) | [ROOM-06](Scripts/Server.md) |
 | [Tests/PlayMode/DeathTests.cs](../../../../Assets/SpellBrawl/Tests/PlayMode/DeathTests.cs) | [UI-10](Scripts/Local.md) |
-| [Tests/PlayMode/DocumentSceneTests.cs](../../../../Assets/SpellBrawl/Tests/PlayMode/DocumentSceneTests.cs) | [CORE-01](Scripts/Core.md) |
+| [Tests/PlayMode/DocumentSceneTests.cs](../../../../Assets/SpellBrawl/Tests/PlayMode/DocumentSceneTests.cs) | [CORE-01](Scripts/Core.md), [UI-02](Scripts/Local.md) |
 | [Tests/PlayMode/EffectGalleryTests.cs](../../../../Assets/SpellBrawl/Tests/PlayMode/EffectGalleryTests.cs) | [GAL-03](Scripts/Galleries.md) |
 | [Tests/GameInputTests.cs](../../../../Assets/SpellBrawl/Tests/GameInputTests.cs) | [UI-12](Scripts/Local.md), [UI-15](Scripts/Local.md) |
 | [Tests/GameSettingsTests.cs](../../../../Assets/SpellBrawl/Tests/GameSettingsTests.cs) | [MODEL-04](Scripts/Models.md), [UI-20](Scripts/Local.md), [UI-21](Scripts/Local.md), [UI-22](Scripts/Local.md) |
@@ -135,9 +135,9 @@
 | [Tests/MetricsTests.cs](../../../../Assets/SpellBrawl/Tests/MetricsTests.cs) | [SIM-17](Scripts/Simulation.md), [STAT-01](Scripts/Statistics.md), [STAT-02](Scripts/Statistics.md), [STAT-03](Scripts/Statistics.md), [STAT-04](Scripts/Statistics.md) |
 | [Tests/MobileViewportTests.cs](../../../../Assets/SpellBrawl/Tests/MobileViewportTests.cs) | [UI-16](Scripts/Local.md) |
 | [Tests/PlayMode/ModelGalleryTests.cs](../../../../Assets/SpellBrawl/Tests/PlayMode/ModelGalleryTests.cs) | [GAL-02](Scripts/Galleries.md) |
-| [Tests/OutfitDocumentTests.cs](../../../../Assets/SpellBrawl/Tests/OutfitDocumentTests.cs) | [MODEL-01](Scripts/Models.md) |
+| [Tests/OutfitDocumentTests.cs](../../../../Assets/SpellBrawl/Tests/OutfitDocumentTests.cs) | [MODEL-01](Scripts/Models.md), [UI-02](Scripts/Local.md) |
 | [Tests/PeerNetworkTests.cs](../../../../Assets/SpellBrawl/Tests/PeerNetworkTests.cs) | [NET-07](Scripts/Networking.md), [NET-12](Scripts/Networking.md) |
-| [Tests/PlayMode/PointerClickTests.cs](../../../../Assets/SpellBrawl/Tests/PlayMode/PointerClickTests.cs) | [UI-01](Scripts/Local.md) |
+| [Tests/PlayMode/PointerClickTests.cs](../../../../Assets/SpellBrawl/Tests/PlayMode/PointerClickTests.cs) | [UI-02](Scripts/Local.md) |
 | [Tests/PredictionTests.cs](../../../../Assets/SpellBrawl/Tests/PredictionTests.cs) | [CORE-05](Scripts/Core.md), [NET-08](Scripts/Networking.md), [NET-10](Scripts/Networking.md), [NET-11](Scripts/Networking.md), [NET-12](Scripts/Networking.md), [SIM-20](Scripts/Simulation.md), [SIM-33](Scripts/Simulation.md) |
 | [Tests/RelayArenaTests.cs](../../../../Assets/SpellBrawl/Tests/RelayArenaTests.cs) | [NET-03](Scripts/Networking.md), [NET-04](Scripts/Networking.md) |
 | [Tests/RelayRouteTests.cs](../../../../Assets/SpellBrawl/Tests/RelayRouteTests.cs) | [NET-01](Scripts/Networking.md), [NET-02](Scripts/Networking.md) |
@@ -150,14 +150,14 @@
 | [Tests/PlayMode/SceneTests.cs](../../../../Assets/SpellBrawl/Tests/PlayMode/SceneTests.cs) | [CORE-03](Scripts/Core.md), [UI-03](Scripts/Local.md) |
 | [Tests/ScreenDocumentTests.cs](../../../../Assets/SpellBrawl/Tests/ScreenDocumentTests.cs) | [UI-07](Scripts/Local.md), [UI-18](Scripts/Local.md) |
 | [Tests/SeatSessionTests.cs](../../../../Assets/SpellBrawl/Tests/SeatSessionTests.cs) | [NET-05](Scripts/Networking.md), [SRV-08](Scripts/Server.md) |
-| [Tests/PlayMode/SettingsUiTests.cs](../../../../Assets/SpellBrawl/Tests/PlayMode/SettingsUiTests.cs) | [GAL-02](Scripts/Galleries.md), [UI-02](Scripts/Local.md), [UI-17](Scripts/Local.md), [UI-19](Scripts/Local.md), [UI-22](Scripts/Local.md) |
+| [Tests/PlayMode/SettingsUiTests.cs](../../../../Assets/SpellBrawl/Tests/PlayMode/SettingsUiTests.cs) | [GAL-02](Scripts/Galleries.md), [UI-01](Scripts/Local.md), [UI-02](Scripts/Local.md), [UI-17](Scripts/Local.md), [UI-19](Scripts/Local.md), [UI-22](Scripts/Local.md) |
 | [Tests/SharingTests.cs](../../../../Assets/SpellBrawl/Tests/SharingTests.cs) | [SRV-02](Scripts/Server.md) |
 | [Tests/SimulationRulesTests.cs](../../../../Assets/SpellBrawl/Tests/SimulationRulesTests.cs) | [CORE-04](Scripts/Core.md), [SIM-02](Scripts/Simulation.md), [SIM-07](Scripts/Simulation.md), [SIM-12](Scripts/Simulation.md), [SIM-19](Scripts/Simulation.md) |
 | [Tests/PlayMode/SpellGalleryTests.cs](../../../../Assets/SpellBrawl/Tests/PlayMode/SpellGalleryTests.cs) | [GAL-01](Scripts/Galleries.md) |
 | [Tests/SpellVisualTests.cs](../../../../Assets/SpellBrawl/Tests/SpellVisualTests.cs) | [FX-03](Scripts/Effects.md), [FX-04](Scripts/Effects.md), [GAL-01](Scripts/Galleries.md) |
 | [Tests/StatusEffectTests.cs](../../../../Assets/SpellBrawl/Tests/StatusEffectTests.cs) | [SIM-11](Scripts/Simulation.md), [SIM-21](Scripts/Simulation.md), [SIM-23](Scripts/Simulation.md), [SIM-24](Scripts/Simulation.md), [SIM-26](Scripts/Simulation.md), [SIM-27](Scripts/Simulation.md), [SIM-28](Scripts/Simulation.md) |
 | [Tests/TouchControlsTests.cs](../../../../Assets/SpellBrawl/Tests/TouchControlsTests.cs) | [UI-14](Scripts/Local.md) |
-| [Tests/TouchMenuLayoutTests.cs](../../../../Assets/SpellBrawl/Tests/TouchMenuLayoutTests.cs) | [UI-05](Scripts/Local.md), [UI-11](Scripts/Local.md) |
+| [Tests/TouchMenuLayoutTests.cs](../../../../Assets/SpellBrawl/Tests/TouchMenuLayoutTests.cs) | [UI-02](Scripts/Local.md), [UI-05](Scripts/Local.md), [UI-11](Scripts/Local.md) |
 | [Tests/UnityServerTests.cs](../../../../Assets/SpellBrawl/Tests/UnityServerTests.cs) | [NET-08](Scripts/Networking.md), [ROOM-01](Scripts/Server.md), [ROOM-02](Scripts/Server.md), [ROOM-03](Scripts/Server.md), [ROOM-04](Scripts/Server.md), [ROOM-05](Scripts/Server.md), [ROOM-06](Scripts/Server.md), [ROOM-07](Scripts/Server.md), [ROOM-08](Scripts/Server.md), [ROOM-09](Scripts/Server.md), [ROOM-10](Scripts/Server.md), [SRV-03](Scripts/Server.md), [SRV-04](Scripts/Server.md), [SRV-05](Scripts/Server.md), [SRV-06](Scripts/Server.md), [SRV-07](Scripts/Server.md), [STAT-06](Scripts/Statistics.md), [UI-05](Scripts/Local.md) |
 | [Tests/VisualPrefabTests.cs](../../../../Assets/SpellBrawl/Tests/VisualPrefabTests.cs) | [ENV-01](Scripts/Environment.md), [FX-05](Scripts/Effects.md), [REL-07](Editor.md) |
 

@@ -96,7 +96,7 @@ namespace SpellBrawl
         }
 
         OutfitEditor customization;
-        int previewOutfit;
+        int previewSkin, previewOutfit;
 
         void OpenCustomization()
         {
@@ -104,6 +104,7 @@ namespace SpellBrawl
             ++menuVersion;
             ui.Focus(null);
             editingName = false;
+            previewSkin = skin;
             previewOutfit = outfit;
             customization = new OutfitEditor(ui);
         }
@@ -254,16 +255,11 @@ namespace SpellBrawl
             {
                 if (ui.SettingsVisible) { customization.StopDragging(); return; }
                 float angle = customization.Update(ref previewOutfit,dt);
-                display.Tick(t,dt,skin,previewOutfit,angle + Sin(t*.86f)*.067f,preview:MobilePreview());
+                display.Tick(t,dt,previewSkin,previewOutfit,angle + Sin(t*.86f)*.067f,preview:MobilePreview());
                 return;
             }
             if (Room == null || Room.phase == "connecting" || Room.phase == "lobby")
             {
-                if (Room == null && !overlay && !ui.SettingsVisible && popup == Popup.None && !editingName)
-                {
-                    int offset = (GameInput.Down(Key.RightArrow) ? 1 : 0) - (GameInput.Down(Key.LeftArrow) ? 1 : 0);
-                    if (offset != 0) { ChangeSkin(skin+offset); audioFx.Play("click"); }
-                }
                 if (Room == null && !overlay && !ui.SettingsVisible && popup == Popup.None && GameInput.Holding && GameInput.Position.x > Screen.width * .5f)
                     yaw += GameInput.Delta.x*.012f*ui.Settings.Sensitivity;
                 UpdateMenuModel(t,dt);

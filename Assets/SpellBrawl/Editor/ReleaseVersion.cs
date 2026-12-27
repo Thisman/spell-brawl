@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Numerics;
 using UnityEditor;
@@ -11,6 +12,9 @@ namespace SpellBrawl.Editor
 {
     public sealed class ReleaseVersion : IPreprocessBuildWithReport
     {
+        const string Specification = "Assets/SpellBrawl/Documentation~/Specification/README.md";
+        const string Heading = "# Spell Brawl · спецификация ";
+
         public enum Part { Major, Minor, Patch }
 
         public static string Current => Require(PlayerSettings.bundleVersion);
@@ -41,8 +45,12 @@ namespace SpellBrawl.Editor
 
         static void Bump(Part part)
         {
-            string before = PlayerSettings.bundleVersion;
-            PlayerSettings.bundleVersion = Next(before, part);
+            string before = Current;
+            string next = Next(before, part);
+            CheckSpecification(before);
+            string document = File.ReadAllText(Specification);
+            File.WriteAllText(Specification, Heading + next + document.Substring(Heading.Length + before.Length));
+            PlayerSettings.bundleVersion = next;
             AssetDatabase.SaveAssets();
             Debug.Log($"Spell Brawl version changed from {before} to {Current}.");
         }
@@ -56,7 +64,18 @@ namespace SpellBrawl.Editor
         [MenuItem("Spell Brawl/Version/Bump major")]
         public static void Major() => Bump(Part.Major);
 
+        static void CheckSpecification(string version)
+        {
+            if (!File.Exists(Specification) || File.ReadLines(Specification).FirstOrDefault() != Heading + version)
+                throw new BuildFailedException($"Expected specification {version} in {Specification}. " +
+                    "Review the requirements and run python Tools/Spec/check.py --write.");
+        }
+
         [MenuItem("Spell Brawl/Version/Validate")]
-        public static void Validate() => Debug.Log($"Spell Brawl v{Current}");
+        public static void Validate()
+        {
+            CheckSpecification(Current);
+            Debug.Log($"Spell Brawl v{Current}");
+        }
     }
 }

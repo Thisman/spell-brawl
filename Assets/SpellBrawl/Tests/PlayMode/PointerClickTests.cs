@@ -8,6 +8,9 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+using Cursor = UnityEngine.Cursor;
+using MouseButton = UnityEngine.InputSystem.LowLevel.MouseButton;
 
 namespace SpellBrawl.PlayTests
 {
@@ -80,6 +83,19 @@ namespace SpellBrawl.PlayTests
             yield return null;
         }
 
+        protected VisualElement Frontend => GameObject.Find("Frontend").GetComponent<UIDocument>().rootVisualElement;
+
+        protected IEnumerator WaitForLayout(string name)
+        {
+            // Frontend loads additively. Wait for the first UI Toolkit layout.
+            for (int i=0;i<120;i++)
+            {
+                if (GameObject.Find("Frontend") && Frontend.Q(name)?.worldBound.width>0) yield break;
+                yield return null;
+            }
+            Assert.Fail("Frontend did not finish layout for "+name);
+        }
+
         protected static T Read<T>(object instance,string field)
         {
             var info = instance.GetType().GetField(field,BindingFlags.NonPublic|BindingFlags.Instance);
@@ -147,7 +163,7 @@ namespace SpellBrawl.PlayTests
     public sealed class PointerClickTests : SceneInputTest
     {
         [UnityTest]
-        public IEnumerator MainChangesSkinOnceForEachClick()
+        public IEnumerator WardrobePreviewsEachColorWithoutSaving()
         {
             // Isolate this scene from a real player's pending reconnect token.
             RoomClient.Endpoint = "http://127.0.0.1:1/"+System.Guid.NewGuid().ToString("N");
@@ -155,13 +171,18 @@ namespace SpellBrawl.PlayTests
             yield return Open("Main");
             var game = Camera.main.GetComponent<LocalGame>();
             Assert.IsTrue(game);
-            float scale = Read<LocalUi>(game,"ui").Scale;
-            Rect Arrow(float dx) => new Rect(Screen.width*.73f/scale+dx,
-                Screen.height*.96f/scale-101,34,46);
-            yield return Click(game,Arrow(118),"skin",1,true);
-            if (!Headless) Assert.AreEqual(1,PlayerPrefs.GetInt(Skin));
-            yield return Click(game,Arrow(-152),"skin",0,false);
-            if (!Headless) Assert.AreEqual(0,PlayerPrefs.GetInt(Skin));
+            if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
+            game.SendMessage("OpenCustomization");
+            yield return WaitForLayout("color0");
+            var outfit = Frontend.Q("outfit");
+            for (int i=1;i<=6;i++)
+            {
+                var cell = outfit.Q("color"+(i%6));
+                yield return Click(game,cell.worldBound,"previewSkin",i%6,i%2==1);
+                Assert.IsTrue(cell.ClassListContains("picked"));
+                Assert.AreEqual(i%6,Read<DressingRoom>(game,"display").Hero.Skin);
+                Assert.AreEqual(0,PlayerPrefs.GetInt(Skin));
+            }
         }
 
         [UnityTest]
@@ -185,7 +206,7 @@ namespace SpellBrawl.PlayTests
             var ui = Read<LocalUi>(gallery,"ui");
             float w = Screen.width/ui.Scale, h = Screen.height/ui.Scale;
             float scale = Mathf.Min(1,w*.44f/449);
-            Rect Hat(int i) => new Rect(w*.25f+(-142+i*73.25f)*scale,h*.5f-144*scale,65*scale,65*scale);
+            Rect Hat(int i) => new Rect(w*.25f+(-142+i*73.25f)*scale,h*.5f-114*scale,65*scale,65*scale);
             int next = (initial+1)&3;
             yield return Click(gallery,Hat(next),"outfit",ModelGallery.Change(initial,0,next),true);
             yield return Click(gallery,Hat(initial&3),"outfit",initial,false);

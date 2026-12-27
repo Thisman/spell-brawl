@@ -103,6 +103,8 @@ namespace SpellBrawl.Tests
             var outfit = new TouchOutfitLayout(width,height,size);
             var buttons = new List<Rect> { navigation,outfit.Close(navigation),outfit.Cancel,outfit.Save,
                 outfit.TurnLeft,outfit.Turn,outfit.TurnRight };
+            for (int col=0;col<6;col++) buttons.Add(outfit.Swatch(col));
+            Assert.Less(outfit.Palette.yMax,outfit.Row(0).y);
             for (int slot=0;slot<3;slot++)
             for (int col=0;col<6;col++) buttons.Add(outfit.Item(slot,col));
             Check(buttons);

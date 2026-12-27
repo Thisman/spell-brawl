@@ -4,7 +4,7 @@
     top: 50%;
     translate: -50% -50%;
     width: 449px;
-    height: 530px;
+    height: 590px;
 }
 .outfit-form .outfit-panel {
     position: absolute;
@@ -43,14 +43,28 @@
     width: 42px;
     height: 100%;
 }
+.outfit-palette {
+    position: absolute;
+    top: 89px;
+    left: 28px;
+    width: 393px;
+    height: 42px;
+    justify-content: space-between;
+}
+.outfit-palette .swatch { width: 55px; height: 100%; }
+.swatch .action { padding: 0; border-radius: 3px; border-width: 3px; border-color: #20132d; }
+.swatch.picked .action { border-color: #ffd865; }
+.swatch .action:hover { border-color: #fff6df; }
+.swatch .action #icon { width: 24px; height: 24px; }
+.outfit-touch .swatch .action #icon { width: 40px; height: 40px; }
 .outfit-rack {
     height: 97px;
     width: 393px;
     left: 28px;
 }
-.outfit-form #hat { top: 89px; }
-.outfit-form #cloak { top: 206.5px; }
-.outfit-form #staff { top: 324px; }
+.outfit-form #hat { top: 149px; }
+.outfit-form #cloak { top: 266.5px; }
+.outfit-form #staff { top: 384px; }
 .outfit-names {
     width: 100%;
     height: 25px;
@@ -156,7 +170,7 @@
 .outfit-tile:hover .outfit-check,
 .outfit-tile:hover .flat .action #icon { translate: 0 -2px; }
 .outfit-actions {
-    top: 446px;
+    top: 506px;
     left: 28px;
     width: 393px;
     height: 53px;

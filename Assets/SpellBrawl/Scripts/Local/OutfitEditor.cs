@@ -5,7 +5,7 @@ namespace SpellBrawl
 {
     internal readonly struct TouchOutfitLayout
     {
-        public readonly Rect Panel, Preview, Cancel, Save, TurnLeft, Turn, TurnRight;
+        public readonly Rect Panel, Palette, Preview, Cancel, Save, TurnLeft, Turn, TurnRight;
         readonly float size, gap, rowGap;
         public float CaptionHeight => Mathf.Max(34,size/3);
 
@@ -14,16 +14,30 @@ namespace SpellBrawl
             // Six controls in each equipment row, three under the preview.
             size = Mathf.Min(Mathf.Max(68,touchSize),(width-84)/9);
             gap = Mathf.Min(size/6,(width-24-9*size)/10);
-            rowGap = Mathf.Min(size/6,(height-30-5*size)/6);
+            // If six rows cannot fit, put Save/Cancel under the preview
+            // and keep all four selection rows together on the left.
+            bool compact = height-30 < 6*size+7*size/6;
+            rowGap = Mathf.Min(size/6,compact ? (height-30-5*size)/6 : (height-30-6*size)/7);
             float w = Mathf.Max(Mathf.Min(width*.5f,940),6*size+7*gap);
             float bottom = height-18-size;
-            Panel = new Rect(12,12+size+rowGap,w,bottom-12-size-2*rowGap);
-            Preview = new Rect(Panel.xMax+gap,Panel.y,width-24-w-gap,Panel.height);
-            Cancel = new Rect(Panel.x,bottom,(w-gap)*.44f,size);
-            Save = new Rect(Cancel.xMax+gap,bottom,w-Cancel.width-gap,size);
-            TurnLeft = new Rect(Preview.x,bottom,size,size);
-            TurnRight = new Rect(Preview.xMax-size,bottom,size,size);
-            Turn = new Rect(TurnLeft.xMax+gap,bottom,Preview.width-2*(size+gap),size);
+            float panelTop = 12+size+rowGap;
+            float panelBottom = compact ? height-18 : bottom-rowGap;
+            Panel = new Rect(12,panelTop,w,panelBottom-panelTop);
+            Palette = new Rect(Panel.x+gap,Panel.y+rowGap,w-2*gap,size);
+            float turns = compact ? bottom-rowGap-size : bottom;
+            Preview = new Rect(Panel.xMax+gap,panelTop,width-24-w-gap,turns-rowGap-panelTop);
+            var actions = compact ? Preview : Panel;
+            Cancel = new Rect(actions.x,bottom,(actions.width-gap)*.44f,size);
+            Save = new Rect(Cancel.xMax+gap,bottom,actions.width-Cancel.width-gap,size);
+            TurnLeft = new Rect(Preview.x,turns,size,size);
+            TurnRight = new Rect(Preview.xMax-size,turns,size,size);
+            Turn = new Rect(TurnLeft.xMax+gap,turns,Preview.width-2*(size+gap),size);
+        }
+
+        public Rect Swatch(int index)
+        {
+            float w = (Palette.width-5*gap)/6;
+            return new Rect(Palette.x+index*(w+gap),Palette.y,w,size);
         }
 
         public Rect Close(Rect navigation) =>
@@ -31,8 +45,8 @@ namespace SpellBrawl
 
         public Rect Row(int slot)
         {
-            float h = (Panel.height-4*rowGap)/3;
-            return new Rect(Panel.x+gap,Panel.y+rowGap+slot*(h+rowGap),Panel.width-2*gap,h);
+            float h = (Panel.yMax-Palette.yMax-4*rowGap)/3;
+            return new Rect(Panel.x+gap,Palette.yMax+rowGap+slot*(h+rowGap),Panel.width-2*gap,h);
         }
 
         public Rect Item(int slot, int column)

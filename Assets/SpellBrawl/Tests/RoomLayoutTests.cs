@@ -28,6 +28,7 @@ namespace SpellBrawl.Tests
             }
         }
 
+        [TestCase(false,false)]
         [TestCase(false,true)]
         [TestCase(true,true)]
         [TestCase(true,false)]
@@ -47,12 +48,13 @@ namespace SpellBrawl.Tests
                 var button = menu.Secondary(i);
                 Assert.AreEqual(menu.Secondary(0).size,button.size);
                 Assert.Less(previous.yMax,button.y);
-                Assert.Less(button.xMax,menu.Palette.x);
                 Assert.Less(button.yMax,670);
                 previous = button;
             }
-            Assert.Less(menu.Palette.yMax,menu.Customize.y);
-            Assert.Less(menu.Customize.yMax,720);
+            Assert.AreEqual(menu.Secondary(0).size,menu.Customize.size);
+            Assert.Less(previous.yMax,menu.Customize.y);
+            Assert.Less(menu.Customize.yMax+6,720);
+            Assert.IsFalse(menu.Customize.Overlaps(menu.Footer));
             if (touch) Assert.IsFalse(menu.Name.Overlaps(menu.Dice));
         }
 
@@ -76,12 +78,13 @@ namespace SpellBrawl.Tests
                     menu.Secondary(0),menu.Secondary(1),menu.Customize
                 };
                 if (resume) controls.Add(menu.Secondary(2));
-                for (int i=0;i<6;i++) controls.Add(menu.Swatch(i,0));
+                Assert.AreEqual(menu.Secondary(0).size,menu.Customize.size);
+                Assert.AreEqual(menu.Secondary(1).size,menu.Customize.size);
+                Assert.Less(menu.Secondary(resume ? 2 : 1).yMax,menu.Customize.y);
                 Assert.Greater(menu.Logo.height,0);
                 Assert.Greater(menu.Preview.width,0);
                 Assert.Greater(menu.Preview.height,0);
-                Assert.Greater(menu.Palette.y,nav.Bounds.yMax);
-                Assert.Less(menu.Palette.yMax,menu.Customize.y);
+                Assert.Greater(menu.Preview.y,nav.Bounds.yMax);
                 for (int i=0;i<controls.Count;i++)
                 {
                     var box = controls[i];
@@ -104,15 +107,12 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
-        public void SwitchingInputKeepsTheSameColorUnderTheTap()
+        public void SwitchingInputKeepsCustomizeUnderTheTap()
         {
-            var tap = new Vector2(954,612);
-            foreach (bool touch in new[] { false, true })
-            {
-                var menu = new MainMenuLayout(1280,720,touch,false);
-                Assert.IsTrue(menu.Swatch(3,0).Contains(tap));
-                Assert.IsTrue(menu.Customize.Contains(new Vector2(935,667)));
-            }
+            var desktop = new MainMenuLayout(1280,720,false,false);
+            var touch = new MainMenuLayout(1280,720,true,false);
+            Assert.IsTrue(touch.Customize.Contains(desktop.Customize.center));
+            Assert.IsTrue(desktop.Customize.Contains(new Vector2(345,630)));
         }
     }
 }

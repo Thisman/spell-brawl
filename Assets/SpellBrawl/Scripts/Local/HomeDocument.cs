@@ -8,7 +8,7 @@ namespace SpellBrawl
     public sealed partial class LocalGame
     {
         TextField mageName;
-        (VisualElement root, float width, float height, float target, int skin, bool touch,
+        (VisualElement root, float width, float height, float target, bool touch,
             bool english, bool invited, bool resume, bool message) homeState;
 
         void SyncHome(VisualElement root,bool allow)
@@ -35,25 +35,12 @@ namespace SpellBrawl
             }
             if (mageName.value != playerName) mageName.SetValueWithoutNotify(playerName);
             if (editingName && GameInput.Enter) mageName.Blur();
-            var state = (root,W,H,ui.TouchSize,skin,ShowTouchHud,english,invited,resume,RoomMessage!=null);
+            var state = (root,W,H,ui.TouchSize,ShowTouchHud,english,invited,resume,RoomMessage!=null);
             if (state == homeState) return;
             homeState = state;
             var layout = new MainMenuLayout(W,H,ShowTouchHud,resume,ui.TouchSize,RoomMessage!=null);
-            root.Q(className:"home").EnableInClassList("invited",invited);
-            void Place(string name, Rect bounds)
-            {
-                var control = root.Q(name);
-                if (ShowTouchHud)
-                {
-                    control.style.marginLeft = control.style.marginTop = 0;
-                    Fit(control,bounds);
-                    return;
-                }
-                control.style.marginLeft = control.style.marginTop = StyleKeyword.Null;
-                control.style.position = StyleKeyword.Null;
-                control.style.left = control.style.top = StyleKeyword.Null;
-                control.style.width = control.style.height = StyleKeyword.Null;
-            }
+            void Place(string name, Rect bounds) => Fit(root.Q(name),bounds);
+            Place("user",new Rect(layout.Name.x+14,layout.Name.y+13,22,22));
             Place("logo",layout.Logo);
             Place("name",layout.Name);
             Place("dice",layout.Dice);
@@ -62,7 +49,6 @@ namespace SpellBrawl
             Place("create",layout.Secondary(invited ? 1 : 0));
             Place("join",layout.Secondary(1));
             Place("resume",layout.Secondary(2));
-            Place("palette",layout.Palette);
             Place("customize",layout.Customize);
             Place("footer",layout.Footer);
             Text(root,"version","v"+Application.version);
@@ -86,24 +72,6 @@ namespace SpellBrawl
                 popup = Popup.Join;
                 focusField = true;
             });
-            Show(root.Q("prev"),!ShowTouchHud);
-            Show(root.Q("next"),!ShowTouchHud);
-            if (!ShowTouchHud)
-            {
-                ActionButton(root,"prev","",Icon.ChevronLeft,()=>ChangeSkin(skin-1));
-                ActionButton(root,"next","",Icon.ChevronRight,()=>ChangeSkin(skin+1));
-            }
-            for (int i=0;i<palette.Length;i++)
-            {
-                int index = i;
-                string name = "color"+i;
-                var cell = layout.Swatch(i,skin);
-                Place(name,cell);
-                root.Q(name).EnableInClassList("picked",skin==i);
-                var swatch = ActionButton(root,name,"",skin==i ? Icon.Check : null,()=>ChangeSkin(index));
-                swatch.style.backgroundColor = Hex(palette[i]);
-                swatch.tooltip = (english ? skinEn : skinRu)[i];
-            }
             ActionButton(root,"customize",T("Изменить облик","Customize"),Icon.Sparkles,OpenCustomization);
         }
     }

@@ -11,6 +11,14 @@
                 <ui:Label name="outfit-title" text="Облик мага" class="heading" picking-mode="Ignore" />
                 <ui:Instance name="outfit-close" template="Button" class="compact close outfit-close" />
             </ui:VisualElement>
+            <ui:VisualElement name="palette" class="row outfit-palette" picking-mode="Ignore">
+                <ui:Instance name="color0" class="swatch" template="Button" />
+                <ui:Instance name="color1" class="swatch" template="Button" />
+                <ui:Instance name="color2" class="swatch" template="Button" />
+                <ui:Instance name="color3" class="swatch" template="Button" />
+                <ui:Instance name="color4" class="swatch" template="Button" />
+                <ui:Instance name="color5" class="swatch" template="Button" />
+            </ui:VisualElement>
             <ui:Instance name="hat" class="outfit-rack" template="OutfitRack" picking-mode="Ignore" />
             <ui:Instance name="cloak" class="outfit-rack" template="OutfitRack" picking-mode="Ignore">
                 <ui:AttributeOverrides element-name="slot" text="Плащ" />

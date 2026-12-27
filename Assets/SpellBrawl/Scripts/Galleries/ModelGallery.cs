@@ -72,7 +72,7 @@ namespace SpellBrawl
 
         protected override void Draw(VisualElement root)
         {
-            BindOutfit(root,editor,skin,outfit,Choose,Home,Save);
+            BindOutfit(root,editor,skin,outfit,value=>skin=value,Choose,Home,Save);
 
             bool replay = death >= 0;
             var state = (root,english,walk,replay);

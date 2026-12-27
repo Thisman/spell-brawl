@@ -13,7 +13,9 @@ namespace SpellBrawl.Tests
             Assert.IsNotNull(template);
             var view = template.CloneTree();
             var actions = view.Query<Button>().ToList();
-            Assert.AreEqual(24,actions.Count);
+            Assert.AreEqual(30,actions.Count);
+            var colors = view.Q("palette");
+            for (int i=0;i<6;i++) Assert.IsNotNull(colors.Q("color"+i).Q<Button>());
             foreach (var button in actions)
             {
                 Assert.IsNotNull(button.GetFirstAncestorOfType<PrefabSlot>());

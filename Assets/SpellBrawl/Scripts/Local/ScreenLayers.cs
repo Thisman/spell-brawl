@@ -66,7 +66,8 @@ namespace SpellBrawl
                     }
                 }
             }
-            var modal = SyncOverlay(overlay,Room!=null,Room!=null && scores==null,popup!=Popup.None,RoomMessage);
+            var modal = SyncOverlay(overlay,Room!=null,Room!=null && scores==null,popup!=Popup.None,RoomMessage,
+                home:Room==null && customization==null);
             if (modal != null) SyncDialog(modal,ui.LanguageRect(Room!=null));
             EndScreenFrame();
             EndInvitationCopy();

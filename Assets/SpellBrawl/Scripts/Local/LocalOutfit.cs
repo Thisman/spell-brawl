@@ -7,11 +7,15 @@ namespace SpellBrawl
 {
     public abstract partial class DocumentView
     {
+        static readonly string[] palette = { "#915cff", "#418be9", "#ff5353", "#39d390", "#ff80ba", "#4a4661" };
+        static readonly string[] skinRu = { "Аметист","Ледоход","Искра","Клевер","Сакура","Сумрак" };
+        static readonly string[] skinEn = { "Amethyst","Ice Floe","Spark","Clover","Cherry Blossom","Twilight" };
+
         (VisualElement root, OutfitEditor editor, int skin, int code, bool english,
             bool touch, float size, float width, float height) outfitLayout;
 
         internal void BindOutfit(VisualElement root, OutfitEditor editor, int skin, int code,
-            Action<int,int> choose, Action cancel, Action save)
+            Action<int> chooseSkin, Action<int,int> choose, Action cancel, Action save)
         {
             bool touch = ui.TouchMode;
             var state = (root, editor, skin, code, english, touch, ui.TouchSize, W, H);
@@ -55,6 +59,20 @@ namespace SpellBrawl
             Font(title,ui.TouchFont(34,15));
             int iconSize = Mathf.RoundToInt(ui.TouchFont(28,15)*1.36f);
             IconSize(ActionButton(form,"outfit-close","",Icon.X,cancel),iconSize);
+
+            var colors = form.Q("palette");
+            Bounds(colors,layout.Palette);
+            for (int i=0;i<palette.Length;i++)
+            {
+                int index = i;
+                string name = "color"+i;
+                var cell = colors.Q(name);
+                WidthOf(cell,layout.Swatch(i).width);
+                cell.EnableInClassList("picked",skin==i);
+                var swatch = ActionButton(colors,name,"",skin==i ? Icon.Check : null,()=>chooseSkin(index));
+                swatch.style.backgroundColor = LocalUi.Hex(palette[i]);
+                swatch.tooltip = (english ? skinEn : skinRu)[i];
+            }
 
             for (int i = 0; i < 3; i++)
             {
@@ -105,7 +123,7 @@ namespace SpellBrawl
             }
 
             var actions = root.Q("outfit-actions");
-            Bounds(actions,new Rect(layout.Cancel.x,layout.Cancel.y,layout.Panel.width,layout.Cancel.height));
+            Bounds(actions,new Rect(layout.Cancel.x,layout.Cancel.y,layout.Save.xMax-layout.Cancel.x,layout.Cancel.height));
             WidthOf(actions.Q("outfit-cancel"),layout.Cancel.width);
             WidthOf(actions.Q("outfit-save"),layout.Save.width);
             int actionSize = ui.TouchFont(26,14);
@@ -134,13 +152,15 @@ namespace SpellBrawl
     public sealed partial class LocalGame
     {
         void SyncOutfit(VisualElement root) =>
-            BindOutfit(root,customization,skin,previewOutfit,ChooseOutfit,CloseCustomization,SaveOutfit);
+            BindOutfit(root,customization,previewSkin,previewOutfit,value=>previewSkin=value,
+                ChooseOutfit,CloseCustomization,SaveOutfit);
 
         void ChooseOutfit(int slot,int value) => customization?.Choose(ref previewOutfit,slot,value);
 
         void SaveOutfit()
         {
             if (customization == null) return;
+            skin = previewSkin;
             outfit = previewOutfit;
             OutfitEditor.Save(skin,outfit);
             CloseCustomization();

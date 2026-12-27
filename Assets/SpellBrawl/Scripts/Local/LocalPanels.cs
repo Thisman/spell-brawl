@@ -7,96 +7,66 @@ namespace SpellBrawl
 {
     internal readonly struct MainMenuLayout
     {
-        public readonly Rect Logo, Name, Dice, Primary, Palette, Customize, Preview, Footer;
-        public readonly bool Paired;
-        readonly int columns;
-        readonly float gap, swatch;
+        public readonly Rect Logo, Name, Dice, Primary, Customize, Preview, Footer;
+        readonly bool paired, pairPrimary;
+        readonly float gap;
 
         public MainMenuLayout(float width, float height, bool touch, bool resume, float touchSize=66, bool notice=false)
         {
             this = default;
-            float x = width*.27f, y = height*.49f;
-            float right = width*.73f, bottom = height*.96f;
             if (!touch)
             {
-                Logo = new Rect(x-198.5f,y-297,397,264.6f);
+                float x = width*.27f;
+                Footer = new Rect(32,height-50,width-64,18);
+                float y = Min(height*.49f,Footer.y-14-(resume ? 368 : 303));
+                float top = Max(56,y-297);
+                Logo = new Rect(x-198.5f,top,397,y-33-top);
                 Name = new Rect(x-155,y-27,310,49);
                 Dice = new Rect(x+108,y-23,41,41);
                 Primary = new Rect(x-155,y+41,310,63);
-                Palette = new Rect(right-108,bottom-101,216,46.5f);
-                Customize = new Rect(right-123,bottom-45,246,45);
-                Footer = new Rect(32,height-50,width-64,18);
+                Customize = Secondary(resume ? 3 : 2);
                 return;
             }
 
-            // Both columns use the safe viewport. At the minimum target size,
-            // a sixth of a button leaves 8 logical pixels between taps.
             float target = Max(66,touchSize);
             gap = Max(12,target/6);
-            float preferred = width*.43f;
-            swatch = Max(target,Min(106,preferred/6-gap));
-            columns = 6*(swatch+gap) <= width*.6f ? 6 : 3;
-            float paletteWidth = columns*(swatch+gap);
-            float paletteHeight = columns==6 ? swatch : 2*swatch+gap;
             var nav = new NavigationLayout(width,false,target).Bounds;
-            float limit = Min(nav.x-gap,width-2*gap-paletteWidth);
-            float actions = Min(preferred,limit-gap);
-            float left = Clamp((width*.5f-actions)*.5f,gap,limit-actions);
-            float paletteX = Clamp(right-paletteWidth*.5f,left+actions+gap,width-gap-paletteWidth);
-            float customize = Max(78,target);
-            float paletteY = height-2*gap-customize-paletteHeight;
-            bool beside = columns==3 && paletteY-nav.yMax < height*.3f;
-            if (beside)
-            {
-                // In the shortest viewports the mage fits beside a 3x2 grid.
-                left = gap;
-                paletteX = width-gap-paletteWidth;
-                float split = left+actions+gap;
-                Customize = new Rect(split,height-gap-customize,width-gap-split,customize);
-                Preview = Rect.MinMaxRect(split,nav.yMax+gap,paletteX-gap,Customize.y-gap);
-                Footer = new Rect(paletteX,(nav.yMax+paletteY)*.5f-15,paletteWidth,30);
-            }
-            else
-            {
-                Customize = new Rect(paletteX,height-gap-customize,paletteWidth,customize);
-                Preview = Rect.MinMaxRect(paletteX,nav.yMax+6,paletteX+paletteWidth,paletteY);
-                Footer = new Rect(left,height-39,actions,30);
-            }
-            Palette = new Rect(paletteX,paletteY,paletteWidth,paletteHeight);
+            float actions = Min(width*.43f,nav.x-2*gap);
+            float left = Clamp((width*.5f-actions)*.5f,gap,nav.x-gap-actions);
+            float split = left+actions+gap;
+            Footer = new Rect(split,height-42,width-split-gap,30);
+            Preview = Rect.MinMaxRect(split,nav.yMax+gap,width-gap,Footer.y-gap);
 
-            // A pending reconnect adds a fifth row. On short screens pair
-            // the two ordinary actions so every button remains a full tap high.
-            Paired = resume && height < 5*target+4*gap+132;
-            int rows = resume && !Paired ? 5 : 4;
-            const float preferredHeader = 156;
-            float room = height-(beside ? gap : 54)-(rows-1)*gap;
-            float row = Max(target,Min(104,(room-preferredHeader)/rows));
-            float extra = Clamp(room-preferredHeader-rows*row,0,12);
+            // Keep Customize on its own last row. On short phones pair the
+            // room actions, including the primary action if a seat is saved.
+            int rows = resume ? 6 : 5;
+            paired = height < rows*(target+gap)+132;
+            pairPrimary = paired && resume;
+            if (paired) rows = 4;
+            float room = height-rows*gap;
+            float row = Max(target,Min(104,(room-156)/rows));
+            float extra = pairPrimary ? 0 : Clamp(room-156-rows*row,0,12);
             Name = new Rect(left,room-rows*row-extra,actions-gap-row,row);
             Dice = new Rect(Name.xMax+gap,Name.y,row,row);
-            Primary = new Rect(left,Name.yMax+gap,actions,row+extra);
-            float top = notice ? 56 : 12;
-            Logo = new Rect(left,top,actions,Name.y-gap-top);
+            Primary = new Rect(left,Name.yMax+gap,pairPrimary ? (actions-gap)/2 : actions,row+extra);
+            float logoTop = notice ? 56 : 12;
+            Logo = new Rect(left,logoTop,actions,Name.y-gap-logoTop);
+            Customize = paired
+                ? new Rect(left+(actions+gap)/4,height-gap-row,(actions-gap)/2,row)
+                : Secondary(resume ? 3 : 2);
         }
 
         public Rect Secondary(int row)
         {
-            if (columns==0) return new Rect(Primary.x,Primary.yMax+18+65*row,Primary.width,51);
-            if (Paired && row<2)
+            if (gap==0) return new Rect(Primary.x,Primary.yMax+18+65*row,Primary.width,51);
+            if (paired)
             {
-                float half = (Primary.width-gap)*.5f;
-                return new Rect(Primary.x+row*(half+gap),Primary.yMax+gap,half,Name.height);
+                if (pairPrimary && row==0) return new Rect(Primary.xMax+gap,Primary.y,Primary.width,Name.height);
+                float half = pairPrimary ? Primary.width : (Primary.width-gap)/2;
+                int column = pairPrimary ? row-1 : row;
+                return new Rect(Primary.x+column*(half+gap),Primary.yMax+gap,half,Name.height);
             }
-            return new Rect(Primary.x,Primary.yMax+gap+(Name.height+gap)*(Paired ? 1 : row),
-                Primary.width,Name.height);
-        }
-
-        public Rect Swatch(int index, int skin)
-        {
-            if (columns>0) return new Rect(Palette.x+gap*.5f+(index%columns)*(swatch+gap),
-                Palette.y+(index/columns)*(swatch+gap),swatch,swatch);
-            float x = Palette.x+14+index*31.35f+(index==skin ? 3.7f : index>skin ? 7.4f : 0);
-            return new Rect(x,Palette.y+11,24,24);
+            return new Rect(Primary.x,Primary.yMax+gap+(Name.height+gap)*row,Primary.width,Name.height);
         }
     }
 
@@ -119,7 +89,6 @@ namespace SpellBrawl
 
     public sealed partial class LocalGame
     {
-        readonly string[] palette = { "#915cff", "#418be9", "#ff5353", "#39d390", "#ff80ba", "#4a4661" };
         string KeyLabel(int i) => i == 0 ? T("ЛКМ","LMB") : i > 4 ? "+" : spells[i-1].ToString();
         static string Timer(double value)
         {
@@ -140,19 +109,6 @@ namespace SpellBrawl
             preferencesDirty = true;
         }
 
-        void ChangeSkin(int value)
-        {
-            int next = (value+palette.Length)%palette.Length;
-            if (next == skin) return;
-            yaw = -.28f;
-            turn = .65f;
-            skin = next;
-            PlayerPrefs.SetInt(Pref+"skin",skin);
-            preferencesDirty = true;
-        }
-
-        static readonly string[] skinRu = { "Аметист","Ледоход","Искра","Клевер","Сакура","Сумрак" };
-        static readonly string[] skinEn = { "Amethyst","Ice Floe","Spark","Clover","Cherry Blossom","Twilight" };
         static readonly string[] titlesRu = { "Лорд","Маг","Мистер","Сэр","Дед","Граф" };
         static readonly string[] titlesEn = { "Lord","Mage","Mister","Sir","Grandpa","Count" };
         static readonly string[] wordsRu = { "Пузырь","Тыквич","Кабачок","Хлоп","Кекс","Бублик","Сальто","Вжух","Укроп","Шмяк","Сырок" };

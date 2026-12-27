@@ -173,8 +173,27 @@ def trace():
     return "\n".join(result) + "\n", requirements, len(sources), len(suites)
 
 
+def specification_version():
+    settings = read(ROOT / "ProjectSettings/ProjectSettings.asset")
+    versions = re.findall(r"^  bundleVersion: (.+)$", settings, re.M)
+    number = r"(?:0|[1-9][0-9]*)"
+    check(len(versions) == 1 and re.fullmatch(rf"{number}\.{number}\.{number}", versions[0]),
+          "Expected one MAJOR.MINOR.PATCH bundleVersion")
+    version = versions[0]
+    page = SPEC / "README.md"
+    heading, _, body = read(page).partition("\n")
+    prefix = "# Spell Brawl · спецификация "
+    if "--write" in sys.argv and heading != prefix + version:
+        check(heading.startswith(prefix), "Missing specification version heading")
+        page.write_text(prefix + version + "\n" + body, encoding="utf-8")
+    check(read(page).splitlines()[0] == prefix + version,
+          f"Expected specification {version}. Review changes and run --write")
+    return version
+
+
 def main():
     check(sys.argv[1:] in ([], ["--write"], ["--json"]), "check.py [--write | --json]")
+    version = specification_version()
     decisions = verify_start()
     cards, size = catalogue()
     index, rules, files, suites = trace()
@@ -191,7 +210,7 @@ def main():
         print(json.dumps(rules, indent=2))
     else:
         manual = sum(r["checks"] == ["review"] for r in rules.values())
-        print(f"PASS: {len(rules)} requirements ({manual} review only), {files} sources, "
+        print(f"PASS: Spell Brawl {version}, {len(rules)} requirements ({manual} review only), {files} sources, "
               f"{suites} Unity suites, {size} cards, {decisions} start cases. No Unity execution.")
 
 

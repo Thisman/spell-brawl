@@ -569,17 +569,18 @@ namespace SpellBrawl.Editor
             await host.TypeLetter();
             await host.Click(584,190,360);
             await host.Screenshot("typed");
-            await host.Tap(954,612);
-            await host.Click(935,667,750);
-            await host.Click(286,240);
-            await host.Click(357,365);
-            await host.Click(427,490,450);
+            await host.Click(345,630,750);
+            await host.Tap(355,163);
+            await host.Click(612,180,400); // Return to mouse layout before choosing equipment.
+            await host.Click(286,270);
+            await host.Click(357,395);
+            await host.Click(427,520,450);
             await host.Screenshot("model");
             var front=await host.Region(740,100,390,430);
             await host.Click(934,651,450);
             await host.Screenshot("model-rotated");
             Check(front!=await host.Region(740,100,390,430),"Model did not rotate");
-            await host.Click(434,567,700);
+            await host.Click(434,597,700);
             await host.Screenshot("saved");
             await CheckSettings(host);
             await host.Click(340,562,400);

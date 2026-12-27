@@ -181,35 +181,44 @@ namespace SpellBrawl.PlayTests
             yield return Press(Key.Escape);
             Assert.IsFalse(ui.SettingsVisible);
             yield return Press(Key.RightArrow);
-            Assert.AreEqual((skin+1)%6,Read<int>(controller,"skin"));
+            Assert.AreEqual(skin,Read<int>(controller,"skin"));
+        }
+
+        IEnumerator LoadHome()
+        {
+            yield return Load<LocalGame>("Main");
+            if (!Headless) yield return WaitForLayout("customize");
         }
 
         IEnumerator OpenMainCustomization()
         {
-            yield return Load<LocalGame>("Main");
+            yield return LoadHome();
             if (Headless) controller.SendMessage("OpenCustomization");
-            else yield return Tap(new Vector2(Screen.width*.73f/ui.Scale,Screen.height*.96f/ui.Scale-22));
+            else yield return Tap(Frontend.Q("customize").worldBound.center);
             Assert.IsNotNull(Read<object>(controller,"customization"));
+            if (!Headless) yield return WaitForLayout("color0");
             Assert.IsFalse(ui.SettingsVisible);
         }
 
         [UnityTest]
-        public IEnumerator CustomizeOpensOnFirstReleaseAcrossTheFrameAndFooter()
+        public IEnumerator CustomizeOpensBelowRoomActionsOnFirstRelease()
         {
             if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
-            yield return Load<LocalGame>("Main");
-            var home = GameObject.Find("Frontend").GetComponent<UIDocument>().rootVisualElement.Q("home");
-            var slot = home.Q("customize");
-            Rect face = slot.worldBound;
-            float footer = Mathf.Clamp(home.Q("footer").worldBound.center.y,face.yMin+5,face.yMax-5);
-            foreach (var point in new[]
-            {
-                new Vector2(face.center.x,face.yMin+1),
-                new Vector2(face.xMin+2,footer),
-                new Vector2(face.center.x,footer),
-                new Vector2(face.xMax-2,footer),
-                new Vector2(face.center.x,face.yMax+4) // the six-pixel lower edge
-            })
+            yield return LoadHome();
+            var home = Frontend.Q("home");
+            Assert.IsNull(home.Q("palette"));
+            Assert.IsNull(home.Q("prev"));
+            Assert.IsNull(home.Q("next"));
+            var nav = GameObject.Find("Overlay").GetComponent<UIDocument>().rootVisualElement.Q("nav");
+            foreach (string key in new[] {"gear","sound"})
+                Assert.IsTrue(string.IsNullOrEmpty(nav.Q(key).Q<Button>().tooltip));
+            Rect face = home.Q("customize").worldBound;
+            var create = home.Q("create").worldBound;
+            Assert.AreEqual(create.width,face.width,1);
+            Assert.AreEqual(create.height,face.height,1);
+            Assert.Less(home.Q("join").worldBound.yMax,face.yMin);
+            Assert.Less(face.yMax,home.Q("footer").worldBound.yMin);
+            foreach (var point in new[] {face.min+Vector2.one*2,face.center,face.max-Vector2.one*2})
             {
                 yield return Move(point,true);
                 Assert.IsNull(Read<object>(controller,"customization"));
@@ -225,6 +234,8 @@ namespace SpellBrawl.PlayTests
         {
             yield return OpenMainCustomization();
             var display = Read<DressingRoom>(controller,"display");
+            int original = display.Hero.Skin;
+            if (!Headless) yield return Tap(Frontend.Q("color"+((original+1)%6)).worldBound.center);
             yield return Press(Key.RightArrow);
             Assert.AreEqual(1,display.Hero.Outfit);
             InputSystem.QueueStateEvent(keys,new KeyboardState(Key.Escape));
@@ -233,6 +244,7 @@ namespace SpellBrawl.PlayTests
             Assert.IsFalse(ui.SettingsVisible);
             Assert.IsFalse(Read<bool>(controller,"overlay"));
             Assert.AreEqual(0,display.Hero.Outfit);
+            Assert.AreEqual(original,display.Hero.Skin);
             Assert.IsFalse(PlayerPrefs.HasKey("spellbrawl.outfit"));
             yield return null;
             InputSystem.QueueStateEvent(keys,new KeyboardState());
@@ -246,7 +258,9 @@ namespace SpellBrawl.PlayTests
         public IEnumerator SettingsGearKeepsThePendingOutfitUntilSave()
         {
             if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
+            PlayerPrefs.SetInt(Skin,0);
             yield return OpenMainCustomization();
+            yield return Tap(Frontend.Q("color3").worldBound.center);
             yield return Press(Key.RightArrow);
             yield return Tap(new Vector2(ui.Width-188,52));
             Assert.IsTrue(ui.SettingsVisible);
@@ -256,7 +270,11 @@ namespace SpellBrawl.PlayTests
             Assert.IsNotNull(Read<object>(controller,"customization"));
             Assert.AreEqual(1,Read<DressingRoom>(controller,"display").Hero.Outfit);
             Assert.IsFalse(PlayerPrefs.HasKey("spellbrawl.outfit"));
-            yield return Tap(new Vector2(ui.Width*.25f+91,ui.Height*.5f+207));
+            Assert.AreEqual(3,Read<DressingRoom>(controller,"display").Hero.Skin);
+            Assert.AreEqual(0,PlayerPrefs.GetInt(Skin));
+            yield return Tap(Frontend.Q("outfit-save").worldBound.center);
+            Assert.AreEqual(3,PlayerPrefs.GetInt(Skin));
+            Assert.AreEqual(3,Read<int>(controller,"skin"));
             Assert.IsNull(Read<object>(controller,"customization"));
             Assert.AreEqual(1,Read<int>(controller,"outfit"));
             Assert.AreEqual(1,PlayerPrefs.GetInt("spellbrawl.outfit"));

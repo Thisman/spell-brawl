@@ -7,7 +7,7 @@ namespace SpellBrawl
     public abstract partial class DocumentView
     {
         protected VisualElement SyncOverlay(bool menu,bool inRoom=false,bool canLeave=false,
-            bool hasDialog=false,string message=null)
+            bool hasDialog=false,string message=null,bool home=false)
         {
             var root = overlays.Root;
             bool play = Mode == Viewport.Play;
@@ -28,7 +28,7 @@ namespace SpellBrawl
                 return null;
             }
 
-            SyncNavigation(bar,inRoom,CanActivate && !hasDialog);
+            SyncNavigation(bar,inRoom,CanActivate && !hasDialog,home);
             if (ui.SettingsVisible) SyncSettings(settings);
             else if (hasDialog) return modal;
             else if (paused)
@@ -44,16 +44,16 @@ namespace SpellBrawl
             return null;
         }
 
-        void SyncNavigation(VisualElement bar,bool small,bool enabled)
+        void SyncNavigation(VisualElement bar,bool small,bool enabled,bool home)
         {
             var nav = ui.TopNavigation(small);
             Fit(bar.Q("gear"),nav.Settings);
             Fit(bar.Q("sound"),nav.Sound);
             Fit(bar.Q("language"),nav.Language);
             ActionButton(bar,"gear","",Icon.Settings,small ? ToggleMenu : ui.OpenSettings,enabled)
-                .tooltip = small ? T("Меню","Menu") : T("Настройки","Settings");
+                .tooltip = home ? "" : small ? T("Меню","Menu") : T("Настройки","Settings");
             ActionButton(bar,"sound","",ui.Audio.Muted ? Icon.VolumeX : Icon.Volume2,ui.Audio.Toggle,enabled)
-                .tooltip = ui.Audio.Muted ? T("Включить звук","Unmute") : T("Выключить звук","Mute");
+                .tooltip = home ? "" : ui.Audio.Muted ? T("Включить звук","Unmute") : T("Выключить звук","Mute");
             var language = ActionButton(bar,"language",T(
                 "<color=#ffd865><u>RU</u></color> / <color=#e0d2ff>EN</color>",
                 "<color=#e0d2ff>RU</color> / <color=#ffd865><u>EN</u></color>"),null,ChangeLanguage);
