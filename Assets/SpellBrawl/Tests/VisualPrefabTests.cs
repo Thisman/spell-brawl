@@ -33,10 +33,11 @@ namespace SpellBrawl.Tests
         public void WardrobeAndBattleShareRiggedHeroPrefabs(bool preview)
         {
             var prefab = MageModelTests.Prefab(preview);
-            var platform = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/SpellBrawl/Prefabs/Models/Sundial.prefab");
             Assert.IsTrue(PrefabUtility.IsPartOfPrefabAsset(prefab));
-            Assert.IsTrue(PrefabUtility.IsPartOfPrefabAsset(platform));
-            Assert.IsNull(platform.transform.Find("Sparks"));
+            Assert.IsNotNull(prefab.shadow.GetComponent<MeshFilter>().sharedMesh);
+            Assert.AreEqual("SpellBrawl/MageGlow",prefab.shadow.GetComponent<MeshRenderer>().sharedMaterial.shader.name);
+            Assert.IsEmpty(AssetDatabase.GetDependencies(AssetDatabase.GetAssetPath(prefab))
+                .Where(path => path.StartsWith("Assets/SpellBrawl/Art/Textures/Models/")));
             var heroes = MageModelTests.Heroes;
             Assert.AreEqual(heroes.Length,prefab.characters.Length);
             Assert.IsEmpty(prefab.GetComponentsInChildren<MageCharacter>(true));

@@ -45,14 +45,18 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
-        public void EveryMenuIconAndEquipmentStyleHasPixels()
+        public void EveryMenuIconAndPortraitHasPixels()
         {
             Assert.AreEqual(37,(int)Icon.Jump);
             Assert.AreEqual(38,(int)Icon.Grimhay);
             Assert.AreEqual(39,(int)Icon.Pixelia);
             Assert.AreEqual(112,(int)Icon.Morrow);
             foreach (Icon key in System.Enum.GetValues(typeof(Icon))) Check(key);
-            for (int i = 0; i < OutfitIconCount; i++) Check((Icon)(FirstOutfitIcon+i));
+            var icons = System.Enum.GetNames(typeof(Icon));
+            var textures = Resources.LoadAll<Texture2D>("Icons/Menu");
+            CollectionAssert.AreEquivalent(System.Linq.Enumerable.Append(icons,"NoticeMage"),
+                System.Array.ConvertAll(textures,t => t.name));
+            Assert.IsEmpty(Resources.LoadAll<Texture2D>("Icons/Outfits"));
 
             static void Check(Icon key)
             {

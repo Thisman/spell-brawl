@@ -2,12 +2,7 @@
 #define SPELL_BRAWL_MAGE_COLOR_INCLUDED
 #include "Assets/SpellBrawl/Art/Shaders/Environment/Resources/BrawlArena/ArenaColor.hlsl"
 
-float3 MageEyes(float3 color, float rage)
-{
-    return lerp(color, float3(1, .004+.03*color.g, .007), rage);
-}
-
-// MageParts.Stage selects the arena sun, daylight on the other two maps,
+// MageModel.Stage selects the arena sun, daylight on the other two maps,
 // or a fog-free showcase. Fog is applied after output colour conversion.
 float3 MageColor(float3 linearColor, float stage, float depth)
 {

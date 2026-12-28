@@ -61,7 +61,6 @@
 | [Scripts/Models/MageAnimationSettings.cs](../../../../Assets/SpellBrawl/Scripts/Models/MageAnimationSettings.cs) | [GAL-02](Scripts/Galleries.md), [MODEL-01](Scripts/Models.md), [MODEL-04](Scripts/Models.md), [REL-07](Editor.md), [UI-10](Scripts/Local.md) |
 | [Scripts/Models/MageCharacter.cs](../../../../Assets/SpellBrawl/Scripts/Models/MageCharacter.cs) | [MODEL-01](Scripts/Models.md), [MODEL-02](Scripts/Models.md), [MODEL-04](Scripts/Models.md) |
 | [Scripts/Models/MageModel.cs](../../../../Assets/SpellBrawl/Scripts/Models/MageModel.cs) | [CORE-06](Scripts/Core.md), [GAL-02](Scripts/Galleries.md), [MODEL-01](Scripts/Models.md), [MODEL-02](Scripts/Models.md), [MODEL-03](Scripts/Models.md), [MODEL-04](Scripts/Models.md), [REL-07](Editor.md) |
-| [Scripts/Models/MageParts.cs](../../../../Assets/SpellBrawl/Scripts/Models/MageParts.cs) | [MODEL-02](Scripts/Models.md) |
 | [Scripts/Networking/BrowserSession.cs](../../../../Assets/SpellBrawl/Scripts/Networking/BrowserSession.cs) | [NET-05](Scripts/Networking.md), [SRV-08](Scripts/Server.md), [STAT-03](Scripts/Statistics.md), [UI-23](Scripts/Local.md) |
 | [Scripts/Networking/Checkpoint.cs](../../../../Assets/SpellBrawl/Scripts/Networking/Checkpoint.cs) | [NET-08](Scripts/Networking.md), [SRV-07](Scripts/Server.md) |
 | [Scripts/Networking/Controls.cs](../../../../Assets/SpellBrawl/Scripts/Networking/Controls.cs) | [NET-10](Scripts/Networking.md), [NET-12](Scripts/Networking.md) |

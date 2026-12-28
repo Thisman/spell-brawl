@@ -6,6 +6,7 @@ namespace SpellBrawl
 #if UNITY_EDITOR
     [ExecuteAlways]
 #endif
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class MageModel : MonoBehaviour
     {
         [SerializeField] internal bool detail;
@@ -21,6 +22,7 @@ namespace SpellBrawl
         internal int Stage { get; private set; }
         internal const int PoseRate = 12;
         const float Frame = 1f/PoseRate, VeilBrightness = .46f;
+        static readonly System.Random idle = new();
         MageCharacter hero;
         internal MageCharacter Current => hero;
         Vector3 normalScale;
@@ -67,7 +69,7 @@ namespace SpellBrawl
             afterimages = null;
             Outfit = OutfitCode.Normalize(outfit);
             Skin = OutfitCode.Palette(Outfit);
-            IdlePhase = MageParts.Shared.NextIdlePhase();
+            IdlePhase = (float)idle.NextDouble() * 2 * PI;
             Select(Character-1,daylight);
             Tick(0,0);
         }

@@ -17,7 +17,6 @@ namespace SpellBrawl.Editor
         internal const string Root = "Assets/SpellBrawl/";
         internal const string Sources = Root + "Editor/SourceAssets/";
         internal const string Textures = Root + "Art/Textures/";
-        internal const string Catalog = Prefabs + "Resources/Visuals/";
         internal const string Prefabs = Root + "Prefabs/";
         public const string SpellPrefabPath = Prefabs+"SpellView.prefab";
         public static string ArenaPrefabPath(string map) =>
@@ -32,10 +31,7 @@ namespace SpellBrawl.Editor
             stage = EditorSceneManager.NewPreviewScene();
             try
             {
-                if (!File.Exists(Catalog+"MageParts.asset") || !File.Exists(Prefabs+"Models/Mage.prefab")
-                    || !File.Exists(Prefabs+"Models/Mage Preview.prefab") || !File.Exists(Prefabs+"Models/Sundial.prefab")
-                    || MageBuilder.MissingCharacters())
-                    new MageBuilder().Bake();
+                if (MageBuilder.MissingCharacters()) MageBuilder.Bake();
                 foreach (string map in new[] {"arena","ruins","isles"})
                     if (!File.Exists(ArenaPrefabPath(map))) new ArenaBuilder().Bake(map);
                 BuildProjectiles();
@@ -153,9 +149,7 @@ namespace SpellBrawl.Editor
         bool Portrait => assetPath.StartsWith(VisualPrefabBuilder.Root+"Art/UI/Resources/Icons/Menu/",StringComparison.Ordinal);
         bool Applies => Portrait || assetPath.StartsWith(OpenGameBuilder.Folder,StringComparison.Ordinal)
             || assetPath.StartsWith(VisualPrefabBuilder.Textures+"Environment/",StringComparison.Ordinal)
-            || assetPath == VisualPrefabBuilder.Textures+"Effects/SpellSheet.png"
-            || assetPath == VisualPrefabBuilder.Textures+"Models/Fabric.png"
-            || assetPath == VisualPrefabBuilder.Textures+"Models/Heroes.png";
+            || assetPath == VisualPrefabBuilder.Textures+"Effects/SpellSheet.png";
 
         void OnPreprocessTexture()
         {
@@ -167,9 +161,8 @@ namespace SpellBrawl.Editor
             importer.filterMode = FilterMode.Point;
             if (Portrait) importer.isReadable = true;
             importer.mipmapEnabled = Terrain;
-            importer.sRGBTexture = !(assetPath.EndsWith("/Tiles.png") || assetPath.EndsWith("/Fabric.png")
-                || assetPath.EndsWith("/Heroes.png"));
-            importer.wrapMode = assetPath.EndsWith("/Lava.png") || assetPath.EndsWith("/Fabric.png")
+            importer.sRGBTexture = !assetPath.EndsWith("/Tiles.png");
+            importer.wrapMode = assetPath.EndsWith("/Lava.png")
                 ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             if (assetPath.EndsWith("/Panorama.png")) importer.wrapModeU = TextureWrapMode.Repeat;
         }

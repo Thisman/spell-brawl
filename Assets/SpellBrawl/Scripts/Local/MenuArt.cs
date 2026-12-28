@@ -4,18 +4,15 @@ namespace SpellBrawl
 {
     public sealed partial class LocalUi
     {
-        // Keep the twelve legacy equipment previews per colour at their old indices.
-        internal const int FirstOutfitIcon = 40, OutfitIconCount = 6*12;
-
         public enum Icon
         {
             UserRound, Dices, Play, Plus, LogIn, LogOut, ChevronLeft, ChevronRight,
-            ArrowRight, BookOpen, Gamepad2, Volume2, VolumeX, Maximize, Minimize,
-            Menu, X, Check, Swords, Users, Crown, WifiOff, Bot, Link2, Copy, Gem,
-            Timer, Sparkles, Trophy, Skull, RotateCw, Flame, Settings, Star,
-            // Preserve icon numbers on either side of the two retired portraits.
+            ArrowRight, Volume2 = 11, VolumeX, Maximize, Minimize,
+            X = 16, Check, Swords, Users, Crown, WifiOff, Bot, Link2, Copy, Gem,
+            Timer, Sparkles, Trophy, Skull, RotateCw, Flame, Settings,
+            // Keep the original portrait indices, including gaps left by retired icons.
             Lotti = 35, Cannoli, Jump, Grimhay, Pixelia,
-            Morrow = FirstOutfitIcon + OutfitIconCount, Pebble, Otto, Pippik, Vulkrel, Kiki,
+            Morrow = 112, Pebble, Otto, Pippik, Vulkrel, Kiki,
             Crankbox, Cedric, Nora, Haruto, Kheper, Orin = 124, Pietro, Grubba,
             Tovan, Hamish, Mirell, Buzzy, Pippa, Gaspard, Chamomile, Mochi
         }

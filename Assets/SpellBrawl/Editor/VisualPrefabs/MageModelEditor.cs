@@ -81,7 +81,7 @@ namespace SpellBrawl.Editor
                     new GUIContent("Pixelation (all heroes)", "Saved in MageAnimationSettings. 0 = off, 1 = maximum."));
                 if (sharedSettings.ApplyModifiedProperties()) Repaint();
             }
-            if (Application.isPlaying || !source.body || !MageParts.Shared ||
+            if (Application.isPlaying || !source.body ||
                 source.characters == null || source.characters.Length != Names.Length ||
                 source.characters.Any(hero => !hero || !hero.surface || !hero.motion))
             {
