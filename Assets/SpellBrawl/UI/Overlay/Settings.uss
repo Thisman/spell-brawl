@@ -43,24 +43,41 @@
     background-color: var(--brass);
 }
 
-#graphics-page { justify-content: center; }
-#graphics-page #resolution {
-    position: absolute;
-    top: 50%;
-    margin-top: -74px;
-    height: 32px;
-    width: 100%;
-    font-size: 20px;
-    -unity-text-align: middle-center;
+.graphic-option, .binding-row, .binding-header {
+    height: var(--control-size);
+    flex-shrink: 0;
+    margin-bottom: 8px;
 }
-.resolution-picker { height: var(--control-size); }
-.resolution-picker #pixels {
+.graphic-option { margin-bottom: 16px; }
+.graphic-option > .stretch, .binding-row > .stretch {
+    font-size: 19px;
+    -unity-text-align: middle-left;
+}
+.graphic-value {
+    width: 238px;
     height: 100%;
-    margin: 0 12px;
+    margin: 0 8px;
     font-size: 18px;
     -unity-text-align: middle-center;
     color: var(--mint);
 }
+#graphics-page #native { margin-right: 56px; }
+.settings-note {
+    height: 32px;
+    margin-bottom: 8px;
+    color: var(--parchment);
+    -unity-text-align: middle-left;
+}
+.binding-header {
+    margin-top: 20px;
+    padding-top: 12px;
+    height: 62px;
+    border-top-width: 2px;
+    border-top-color: var(--rule);
+}
+#settings-form #bindings-title { font-size: 23px; }
+.binding-key, .restore { width: 244px; }
+#reset-graphics { align-self: flex-end; }
 
 .level-control { height: 65px; }
 .level-caption { height: 25px; justify-content: space-between; }

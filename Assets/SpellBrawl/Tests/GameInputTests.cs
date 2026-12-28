@@ -43,6 +43,38 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
+        public void ReboundAttackRepeatsAndSpellsOnlyTriggerOnPress()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            string prefix = "spellbrawl.test."+System.Guid.NewGuid().ToString("N")+".";
+            var map = new CombatBindings(prefix);
+            try
+            {
+                map.Assign(0,Key.Q);
+                map.Assign(1,CombatBindings.Right);
+                Press(keyboard.qKey);
+                Assert.AreEqual(Key.Q,CombatBindings.ReadPress());
+                Assert.IsTrue(map.Down(0));
+                Assert.IsFalse(map.Down(1));
+                Press(mouse.rightButton);
+                Assert.AreEqual(CombatBindings.Right,CombatBindings.ReadPress());
+                Assert.IsTrue(map.Down(1));
+                Assert.IsFalse(map.Turning);
+                InputSystem.Update();
+                Assert.IsTrue(map.HoldingAttack);
+                Assert.IsFalse(map.Down(1));
+                Release(keyboard.qKey);
+                Assert.IsFalse(map.HoldingAttack);
+            }
+            finally
+            {
+                for (int i=0;i<6;i++) PlayerPrefs.DeleteKey(prefix+"binding."+i);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [Test]
         public void TypedCharactersFollowTheCurrentKeyboardForOneUpdate()
         {
             var keyboard=InputSystem.AddDevice<Keyboard>();

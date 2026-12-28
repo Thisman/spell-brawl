@@ -26,7 +26,8 @@ namespace SpellBrawl.PlayTests
             keys = InputSystem.AddDevice<Keyboard>();
             InputSystem.EnableDevice(keys);
             keys.MakeCurrent();
-            foreach (var key in new[]{"masterVolume","uiVolume","battleVolume","mute","sensitivity","scrollSpeed","invertY","resolutionHeight","outfit"})
+            foreach (var key in new[]{"masterVolume","uiVolume","battleVolume","mute","sensitivity","scrollSpeed","invertY","resolutionHeight","renderPercent","msaa","outfit",
+                "binding.0","binding.1","binding.2","binding.3","binding.4","binding.5"})
             {
                 string path = "spellbrawl."+key;
                 preferences[path] = PlayerPrefs.HasKey(path) ? PlayerPrefs.GetInt(path) : (int?)null;
@@ -263,6 +264,21 @@ namespace SpellBrawl.PlayTests
                 Assert.IsFalse(string.IsNullOrEmpty(Overlay.Q<Label>("notice").text));
                 const string typed = "КоТ 42";
                 name.value = typed;
+                name.Focus();
+                yield return null;
+                var selection = name.textSelection;
+                var input = name.Q(className:"unity-base-text-field__input");
+                var highlight = new CustomStyleProperty<Color>("--unity-selection-color");
+                foreach (int start in new[]{4,0})
+                {
+                    selection.SelectRange(start,typed.Length);
+                    yield return null;
+                    Assert.AreEqual(typed,name.value);
+                    Assert.AreEqual(typed.Length-start,Mathf.Abs(selection.cursorIndex-selection.selectIndex));
+                    Assert.IsTrue(input.customStyle.TryGetValue(highlight,out Color color));
+                    Assert.That(color.a,Is.InRange(.2f,.4f),
+                        "The selection overlay must highlight the nickname without hiding its glyphs.");
+                }
                 yield return CloseMain();
                 yield return LoadHome();
                 name = Home.Q<TextField>("name");
@@ -677,22 +693,89 @@ namespace SpellBrawl.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator GraphicsArrowsSaveScreenResolutionInBothDirections()
+        public IEnumerator GraphicsKeepViewportAndResetIndependently()
         {
             if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
             yield return Load<LocalGame>("Main");
             yield return OpenMainSettings();
             yield return OpenTab("graphics","higher");
-            Assert.AreEqual(720,ui.Settings.ResolutionHeight);
+            Assert.AreEqual(100,ui.Settings.RenderPercent);
             var original = SettingsWindow;
-            yield return Tap(Form.Q("higher").worldBound.center);
-            Assert.AreEqual(900,new GameSettings().ResolutionHeight);
-            Assert.AreEqual(original,SettingsWindow);
             yield return Tap(Form.Q("lower").worldBound.center);
-            Assert.AreEqual(720,new GameSettings().ResolutionHeight);
+            Assert.AreEqual(90,new GameSettings().RenderPercent);
+            yield return Tap(Form.Q("less-aa").worldBound.center);
+            Assert.AreEqual(2,new GameSettings().Samples);
+            var pipeline = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)
+                UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+            Assert.AreEqual(.9f,pipeline.renderScale);
+            Assert.AreEqual(2,pipeline.msaaSampleCount);
             Assert.AreEqual(original,SettingsWindow);
-            Assert.IsTrue(ui.SettingsVisible);
+            yield return Tap(Form.Q("reset-graphics").worldBound.center);
+            Assert.AreEqual(100,new GameSettings().RenderPercent);
+            Assert.AreEqual(4,new GameSettings().Samples);
+            Assert.AreEqual(original,SettingsWindow);
             yield return Press(Key.Escape);
+        }
+
+        [UnityTest]
+        public IEnumerator ScrollAndRebindCombatButtons()
+        {
+            if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
+            yield return Load<LocalGame>("Main");
+            yield return OpenMainSettings();
+            yield return OpenTab("controls","camera");
+            yield return Tap(Form.Q("bind-0").worldBound.center);
+            Assert.AreEqual(0,ui.BindingSlot);
+            yield return Press(Key.Space);
+            Assert.AreEqual(Key.Space,new GameSettings().Bindings[0]);
+            Assert.AreEqual(CombatBindings.Left,ui.Settings.Bindings[5]);
+            yield return ScrollToBottom("controls-page","zoom");
+            Assert.AreEqual(-1,ui.BindingSlot);
+            yield return Tap(Form.Q("bind-1").worldBound.center);
+            yield return Press(Key.W);
+            Assert.IsTrue(ui.InvalidBinding);
+            yield return Press(Key.E);
+            Assert.AreEqual(Key.E,new GameSettings().Bindings[1]);
+            Assert.AreEqual("Q",Form.Q("bind-2").Q<Label>("caption").text);
+            yield return Tap(Form.Q("bind-4").worldBound.center);
+            Assert.AreEqual(4,ui.BindingSlot);
+            yield return Press(Key.Escape);
+            Assert.IsTrue(ui.SettingsVisible);
+            Assert.AreEqual(-1,ui.BindingSlot);
+            Assert.AreEqual(Key.R,ui.Settings.Bindings[4]);
+            yield return Tap(Form.Q("bind-4").worldBound.center);
+            yield return Tap(Form.Q("bind-4").worldBound.center);
+            Assert.AreEqual(CombatBindings.Left,new GameSettings().Bindings[4]);
+            Assert.AreEqual(Key.R,new GameSettings().Bindings[5]);
+            yield return OpenTab("sound","master");
+            yield return OpenTab("controls","camera");
+            yield return Tap(Form.Q("reset-bindings").worldBound.center);
+            Assert.AreEqual(Key.Q,new GameSettings().Bindings[1]);
+            Assert.AreEqual(Key.Space,new GameSettings().Bindings[5]);
+            yield return Press(Key.Escape);
+        }
+
+        [UnityTest]
+        public IEnumerator CombatLabelsFollowBindingsFromDraftToBattle()
+        {
+            if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
+            yield return Load<LocalGame>("Main");
+            ui.Settings.Bindings.Assign(0,Key.G);
+            ui.Settings.Bindings.Assign(1,Key.Digit2);
+            controller.SendMessage("StartRound");
+            yield return TestScenes.WaitForScenes("Main","Preparation");
+            var draft = ScreenRoot("Preparation");
+            Assert.AreEqual("2",draft.Q("pick0").Q<Label>("caption").text);
+            for (int i=0;i<DraftRules.PickCount;i++)
+            {
+                if (i>0) yield return new WaitForSecondsRealtime(.18f);
+                yield return Press(Key.Digit2);
+            }
+            yield return TestScenes.WaitForScenes("Main","Battle");
+            var battle = ScreenRoot("Battle");
+            Assert.AreEqual("G",battle.Q("attack").Q<Label>("key").text);
+            Assert.AreEqual("2",battle.Q("spell-one").Q<Label>("key").text);
+            controller.SendMessage("Home");
         }
 
         [UnityTest]
@@ -704,7 +787,6 @@ namespace SpellBrawl.PlayTests
             yield return OpenTab("controls","camera");
             yield return Tap(LevelPoint("camera",0));
             yield return Tap(LevelPoint("zoom",1));
-            yield return ScrollToBottom("controls-page","zoom");
             yield return Tap(Form.Q("invert").worldBound.center);
             yield return Tap(Form.Q("done").worldBound.center);
             Assert.IsFalse(ui.SettingsVisible);

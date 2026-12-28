@@ -5,7 +5,7 @@ namespace SpellBrawl
 {
     public sealed partial class LocalGame
     {
-        string KeyLabel(int i) => i == 0 ? T("ЛКМ","LMB") : i > 4 ? "+" : spells[i-1].ToString();
+        string KeyLabel(int i) => i > 4 ? "+" : ui.Settings.Bindings.Label(i,english,true);
         static string Timer(double value)
         {
             int s = CeilToInt((float)value);

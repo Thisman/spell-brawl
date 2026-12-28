@@ -44,7 +44,10 @@ namespace SpellBrawl
             {
                 command = new Command { Caption = button.Q<Label>("caption"), Image = button.Q("icon") };
                 button.userData = command;
-                button.RegisterCallback<NavigationSubmitEvent>(_ => Execute(button), TrickleDown.TrickleDown);
+                button.RegisterCallback<NavigationSubmitEvent>(_ =>
+                {
+                    if (ui.BindingSlot<0) Execute(button);
+                }, TrickleDown.TrickleDown);
             }
             command.Run = action;
             if (button.enabledSelf != enabled) button.SetEnabled(enabled);

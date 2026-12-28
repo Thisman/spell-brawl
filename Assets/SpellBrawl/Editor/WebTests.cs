@@ -457,12 +457,12 @@ namespace SpellBrawl.Editor
             }
             // A resize can span several WebGL frames. Verify the canvas first,
             // then compare the label only after UI Toolkit has repainted it.
-            public async Task<string> Resolution(int height)
+            public async Task<string> RenderScale()
             {
                 var document=await Call("DOM.getDocument",new {depth=0});
                 var canvas=await Call("DOM.querySelector",new {nodeId=(int)document["root"]["nodeId"],selector="canvas"});
                 int nodeId=(int)canvas["nodeId"];
-                int width=height*Width/Height;
+                const int width=Width, height=Height;
                 var elapsed=Stopwatch.StartNew();
                 string previous=null;
                 while (elapsed.Elapsed.TotalSeconds<8)
@@ -478,7 +478,7 @@ namespace SpellBrawl.Editor
                     if (Attribute("height")==height.ToString() && Attribute("width")==width.ToString())
                     {
                         // Stay inside the pixel frame at fractional canvas scales.
-                        var label=await Region(480,375,320,32);
+                        var label=await Region(814,323,222,30);
                         if (previous==label) return label;
                         previous=label;
                     }
@@ -536,24 +536,21 @@ namespace SpellBrawl.Editor
 
             await host.Click(640,156);
             Check(sound!=await Levels(),"Graphics tab did not open");
-            string graphics = await host.Resolution(720);
+            string graphics = await host.RenderScale();
             await host.Screenshot("settings-graphics");
-            await host.Click(1077,391,700);
-            string at900 = await host.Resolution(900);
-            Check(graphics!=at900,"Resolution label did not change to 900p");
-            // Both arrows must stay at the same viewport coordinates at 900p and 1080p.
-            await host.Click(1077,391,700);
-            string at1080 = await host.Resolution(1080);
-            Check(at900!=at1080,"Resolution label did not change to 1080p");
-            await host.Click(203,391,700);
-            Check(at900==await host.Resolution(900),"Resolution label did not return to 900p");
-            await host.Click(203,391,700);
-            Check(graphics==await host.Resolution(720),"Resolution label did not return to 720p");
+            // Scaling the world must keep the web canvas and UI at native size.
+            await host.Click(775,338,700);
+            string reduced = await host.RenderScale();
+            Check(graphics!=reduced,"Render scale label did not change");
+            await host.Click(1077,338,700);
+            Check(graphics==await host.RenderScale(),"Render scale did not return to native");
+            await Change(775,402,"Anti-aliasing");
+            await host.Click(1077,402,300);
 
             await host.Click(954,156);
-            await Change(738,327,"Camera sensitivity");
-            await Change(575,411,"Scroll speed");
-            await Change(203,474,"Invert Y");
+            await Change(738,242,"Camera sensitivity");
+            await Change(575,326,"Scroll speed");
+            await Change(203,388,"Invert Y");
             await host.Screenshot("settings-controls");
             await host.Key("Escape","Escape",27);
             Check(title!=await Header(),"Escape did not close settings");

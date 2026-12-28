@@ -57,7 +57,7 @@ namespace SpellBrawl.Editor
             html=html.Remove(mobile,launch-mobile)
                 .Replace("</head>",fit+"</head>").Replace("Unity Web Player | ","")
                 .Replace(canvas,summon+"\n    "+canvas)
-                .Replace(config,config+"\n        matchWebGLToCanvasSize: false,")
+                .Replace(config,config+"\n        matchWebGLToCanvasSize: true,")
                 .Replace(ready,ready+"\n        document.getElementById('summon').remove();");
             File.WriteAllText(file,html);
             const string shareImage="spell-brawl-duel.jpg";

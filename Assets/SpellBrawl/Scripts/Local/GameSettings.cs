@@ -1,5 +1,7 @@
 using System;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using static UnityEngine.Mathf;
 
 namespace SpellBrawl
@@ -10,10 +12,15 @@ namespace SpellBrawl
     {
         readonly string prefix;
         bool dirty;
-        static readonly int[] resolutions = { 0,720,900,1080,1440,2160 };
-        int resolutionHeight;
-#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
-        int appliedWidth,appliedHeight;
+        static readonly int[] scales = { 50, 60, 70, 80, 90, 100 };
+        static readonly int[] samples = { 1, 2, 4 };
+        int scale, msaa;
+        internal int RenderPercent => scale;
+        internal int Samples => msaa;
+        internal CombatBindings Bindings { get; }
+#if UNITY_EDITOR
+        RenderPipelineAsset original;
+        UniversalRenderPipelineAsset preview;
 #endif
         int master, menu, battle, sensitivity, scroll, mute, invert;
         internal event Action AudioChanged;
@@ -32,85 +39,60 @@ namespace SpellBrawl
             scroll = Speed("scrollSpeed");
             mute = PlayerPrefs.GetInt(prefix+"mute")==1 ? 1 : 0;
             invert = PlayerPrefs.GetInt(prefix+"invertY")==1 ? 1 : 0;
-            int saved = PlayerPrefs.GetInt(prefix+"resolutionHeight",720);
-            resolutionHeight = Array.IndexOf(resolutions,saved)>=0 ? saved : 720;
-        }
-
-        public int ResolutionHeight => resolutionHeight;
-#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
-        public Vector2Int ResolutionSize => MobileRenderSize(Screen.width,Screen.height,resolutionHeight);
-#else
-        public Vector2Int ResolutionSize => RenderSize(Screen.width,Screen.height,resolutionHeight);
-#endif
-
-        internal static Vector2Int RenderSize(int width,int height,int targetHeight)
-        {
-            if (targetHeight==0 || height<=0) return new Vector2Int(width,height);
-            return new Vector2Int(RoundToInt(width*(float)targetHeight/height),targetHeight);
-        }
-
-        // Keep the OS display, safe area and touch coordinates native. Only
-        // the 3D world gets a smaller URP render target on handhelds.
-        internal static float MobileRenderScale(int width,int height,int targetHeight)
-        {
-            int shorter=Min(width,height);
-            return targetHeight<=0 || shorter<=0 ? 1f : Clamp(targetHeight/(float)shorter,.1f,1f);
-        }
-
-        internal static Vector2Int MobileRenderSize(int width,int height,int targetHeight)
-        {
-            float scale=MobileRenderScale(width,height,targetHeight);
-            return new Vector2Int(RoundToInt(width*scale),RoundToInt(height*scale));
-        }
-
-        internal static int NextResolution(int current,int direction,int nativeLimit=int.MaxValue)
-        {
-            if (direction==0) return current;
-            int index=Array.IndexOf(resolutions,current);
-            do index=(index+resolutions.Length+Math.Sign(direction))%resolutions.Length;
-            while (resolutions[index]!=0 && resolutions[index]>=nativeLimit);
-            return resolutions[index];
-        }
-
-        public void StepResolution(int direction)
-        {
-            int limit=int.MaxValue;
-#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
-            limit=Min(Screen.width,Screen.height);
-#endif
-            Set(ref resolutionHeight,"resolutionHeight",NextResolution(resolutionHeight,direction,limit));
-            ApplyResolution();
-        }
-
-#if UNITY_WEBGL && !UNITY_EDITOR
-        [System.Runtime.InteropServices.DllImport("__Internal")]
-        static extern void SpellBrawl_SetResolution(int height);
-#endif
-
-        internal void ApplyResolution()
-        {
-#if UNITY_WEBGL && !UNITY_EDITOR
-            SpellBrawl_SetResolution(resolutionHeight);
-#elif (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
-            if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is
-                UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset pipeline)
+            // The old fixed height changed the window itself. Start at native size.
+            int ReadChoice(string key,int[] choices)
             {
-                appliedWidth=Screen.width;
-                appliedHeight=Screen.height;
-                pipeline.renderScale=MobileRenderScale(appliedWidth,appliedHeight,resolutionHeight);
+                int value = PlayerPrefs.GetInt(prefix+key);
+                return Array.IndexOf(choices,value)>=0 ? value : choices[^1];
             }
-#elif UNITY_STANDALONE && !UNITY_EDITOR && !UNITY_SERVER
-            var size = resolutionHeight==0
-                ? new Vector2Int(Display.main.systemWidth,Display.main.systemHeight)
-                : ResolutionSize;
-            Screen.SetResolution(size.x,size.y,Screen.fullScreenMode);
-#endif
+            scale = ReadChoice("renderPercent",scales);
+            msaa = ReadChoice("msaa",samples);
+            Bindings = new CombatBindings(prefix);
         }
 
-        internal void UpdateDisplaySize()
+        internal Vector2Int RenderSize(int width,int height) =>
+            new Vector2Int(width*scale/100,height*scale/100);
+
+        static int Step(int[] values,int current,int direction) =>
+            values[(Array.IndexOf(values,current)+values.Length+Math.Sign(direction))%values.Length];
+
+        internal void StepScale(int direction) => SetGraphics(Step(scales,scale,direction),msaa);
+        internal void StepSamples(int direction) => SetGraphics(scale,Step(samples,msaa,direction));
+        internal void ResetGraphics() => SetGraphics(scales[^1],samples[^1]);
+
+        void SetGraphics(int percent,int count)
         {
-#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
-            if (appliedWidth!=Screen.width || appliedHeight!=Screen.height) ApplyResolution();
+            Set(ref scale,"renderPercent",percent);
+            Set(ref msaa,"msaa",count);
+            ApplyGraphics();
+            Save();
+        }
+
+        internal void ApplyGraphics()
+        {
+            if (!Application.isPlaying || GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset pipeline)
+                return;
+#if UNITY_EDITOR
+            // Never write a player's preferences into the project's shared URP asset.
+            if (!preview)
+            {
+                if (pipeline.renderScale==scale/100f && pipeline.msaaSampleCount==msaa) return;
+                original = QualitySettings.renderPipeline;
+                preview = UnityEngine.Object.Instantiate(pipeline);
+                QualitySettings.renderPipeline = preview;
+            }
+            pipeline = preview;
+#endif
+            pipeline.renderScale = scale/100f;
+            pipeline.msaaSampleCount = msaa;
+        }
+
+        internal void ReleaseGraphics()
+        {
+#if UNITY_EDITOR
+            if (!preview) return;
+            if (QualitySettings.renderPipeline==preview) QualitySettings.renderPipeline = original;
+            UnityEngine.Object.Destroy(preview);
 #endif
         }
 

@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace SpellBrawl.Tests
 {
@@ -18,51 +19,63 @@ namespace SpellBrawl.Tests
         [TearDown]
         public void Clean()
         {
-            foreach (string key in new[]{"masterVolume","uiVolume","battleVolume","mute","sensitivity","scrollSpeed","invertY","resolutionHeight"})
+            foreach (string key in new[]{"masterVolume","uiVolume","battleVolume","mute","sensitivity","scrollSpeed","invertY","resolutionHeight","renderPercent","msaa"})
                 PlayerPrefs.DeleteKey(prefix+key);
+            for (int i=0;i<6;i++) PlayerPrefs.DeleteKey(prefix+"binding."+i);
             PlayerPrefs.Save();
         }
 
         [Test]
-        public void ResolutionWrapsThroughNativeAndRestoresWithoutChangingOtherSettings()
+        public void GraphicsDefaultToNativeAndIgnoreOldHeight()
         {
-            Assert.AreEqual(720,settings.ResolutionHeight);
-            foreach (int height in new[]{900,1080,1440,2160,0,720})
+            PlayerPrefs.SetInt(prefix+"resolutionHeight",720);
+            PlayerPrefs.SetInt(prefix+"renderPercent",120);
+            PlayerPrefs.SetInt(prefix+"msaa",3);
+            settings = new GameSettings(prefix);
+            Assert.AreEqual(100,settings.RenderPercent);
+            Assert.AreEqual(4,settings.Samples);
+            Assert.AreEqual(new Vector2Int(2560,1440),settings.RenderSize(2560,1440));
+            foreach (int percent in new[]{90,80,70,60,50,100})
             {
-                settings.StepResolution(1);
-                settings.Save();
-                Assert.AreEqual(height,new GameSettings(prefix).ResolutionHeight);
+                settings.StepScale(-1);
+                Assert.AreEqual(percent,new GameSettings(prefix).RenderPercent);
             }
-            settings.StepResolution(-1);
-            Assert.AreEqual(0,settings.ResolutionHeight);
-            Assert.AreEqual(1,settings.MasterVolume);
-            PlayerPrefs.SetInt(prefix+"resolutionHeight",-300);
-            Assert.AreEqual(720,new GameSettings(prefix).ResolutionHeight);
+            settings.StepScale(1);
+            Assert.AreEqual(new Vector2Int(960,540),settings.RenderSize(1920,1080));
+            Assert.AreEqual(new Vector2Int(540,1200),settings.RenderSize(1080,2400));
+            foreach (int count in new[]{1,2,4,1})
+            {
+                settings.StepSamples(1);
+                Assert.AreEqual(count,new GameSettings(prefix).Samples);
+            }
+            settings.ResetGraphics();
+            Assert.AreEqual(100,new GameSettings(prefix).RenderPercent);
+            Assert.AreEqual(4,new GameSettings(prefix).Samples);
         }
 
-        [TestCase(2560,1440,720,1280,720)]
-        [TestCase(1600,1000,900,1440,900)]
-        [TestCase(2560,1080,1080,2560,1080)]
-        [TestCase(1366,768,0,1366,768)]
-        public void ResolutionPreservesTheWindowAspect(int w,int h,int target,int x,int y) =>
-            Assert.AreEqual(new Vector2Int(x,y),GameSettings.RenderSize(w,h,target));
-
-        [TestCase(2400,1080,720,1600,720)]
-        [TestCase(1080,2400,720,720,1600)]
-        [TestCase(2048,1536,900,1200,900)]
-        [TestCase(1280,720,2160,1280,720)]
-        [TestCase(2732,2048,0,2732,2048)]
-        [TestCase(0,0,720,0,0)]
-        public void MobileRenderingFitsTheShortEdgeAndNeverUpscales(int w,int h,int target,int x,int y) =>
-            Assert.AreEqual(new Vector2Int(x,y),GameSettings.MobileRenderSize(w,h,target));
-
-        [TestCase(900,1,1080,0)]
-        [TestCase(0,-1,1080,900)]
-        [TestCase(0,-1,720,0)]
-        [TestCase(0,1,720,0)]
-        [TestCase(2160,-1,1536,1440)]
-        public void HandheldSelectorSkipsDuplicateNativeSizes(int current,int direction,int edge,int expected) =>
-            Assert.AreEqual(expected,GameSettings.NextResolution(current,direction,edge));
+        [Test]
+        public void CombatBindingsSwapPersistAndProtectMovement()
+        {
+            var keys = settings.Bindings;
+            Assert.IsTrue(keys.Assign(1,Key.E));
+            Assert.IsTrue(keys.Assign(0,Key.Space));
+            Assert.IsTrue(keys.Assign(3,Key.Digit0));
+            Assert.IsTrue(keys.Assign(4,CombatBindings.Back));
+            keys = new GameSettings(prefix).Bindings;
+            Assert.AreEqual(Key.E,keys[1]);
+            Assert.AreEqual(Key.Q,keys[2]);
+            Assert.AreEqual(Key.Space,keys[0]);
+            Assert.AreEqual(CombatBindings.Left,keys[5]);
+            Assert.AreEqual("0",keys.Label(3,true));
+            Assert.AreEqual("M4",keys.Label(4,false));
+            foreach (var key in new[]{Key.W,Key.A,Key.S,Key.D,Key.C,Key.V,Key.M,Key.Escape,Key.UpArrow,Key.None})
+                Assert.IsFalse(keys.Assign(0,key));
+            Assert.AreEqual(Key.Space,keys[0]);
+            PlayerPrefs.SetInt(prefix+"binding.2",(int)Key.E);
+            Assert.AreEqual(Key.Q,new GameSettings(prefix).Bindings[1]);
+            keys.Reset();
+            Assert.AreEqual(CombatBindings.Left,new GameSettings(prefix).Bindings[0]);
+        }
 
         [Test]
         public void DeathDurationIsAnInspectorValueWithNoPlayerSetting()

@@ -49,6 +49,7 @@
 .home #name .unity-base-text-field__input {
     padding-left: var(--control-size);
     padding-right: var(--control-size);
+    --unity-selection-color: rgba(110, 178, 163, 0.32);
 }
 .home #user {
     position: absolute;

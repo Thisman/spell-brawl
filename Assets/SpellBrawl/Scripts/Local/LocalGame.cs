@@ -9,7 +9,6 @@ namespace SpellBrawl
     // Server snapshots and SoloSession drive the same draft, camera, HUD and results.
     public sealed partial class LocalGame : DocumentView
     {
-        readonly Key[] spells = { Key.Q, Key.E, Key.F, Key.R };
         readonly string[] bots = { "Buckwheat", "Grandpa Hex", "Master Mash", "Donut", "Dumpling",
             "Nibbles", "Trickster", "Grill", "Splat" };
         const string Pref = "spellbrawl.";
@@ -216,7 +215,6 @@ namespace SpellBrawl
         void Update()
         {
             float dt = Min(.12f, Time.unscaledDeltaTime), t = Time.unscaledTime;
-            ui.Settings.UpdateDisplaySize();
             ui.UpdateViewport();
             UpdateInputMode();
             online?.BeginFrame(Now);
@@ -240,7 +238,11 @@ namespace SpellBrawl
             if (!leaving && GameInput.Down(Key.Escape) &&
                 (ui.SettingsVisible || popup!=Popup.None || customization!=null || Room!=null))
             {
-                if (ui.SettingsVisible) { ui.CloseSettings(); audioFx.Play("back"); }
+                if (ui.SettingsVisible)
+                {
+                    if (!ui.CancelBinding()) ui.CloseSettings();
+                    audioFx.Play("back");
+                }
                 else if (popup != Popup.None) { popup = Popup.None; ui.Focus(null); audioFx.Play("back"); }
                 else if (customization != null)
                 {

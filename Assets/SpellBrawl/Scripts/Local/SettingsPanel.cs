@@ -13,7 +13,35 @@ namespace SpellBrawl
         SettingsPage settingsPage;
         Slider activeSlider;
         float settingsOffset;
+        bool scrolled;
         readonly ScrollMotion settingsMotion = new ScrollMotion();
+
+        internal int BindingSlot { get; private set; } = -1;
+        internal bool InvalidBinding { get; private set; }
+
+        internal bool CancelBinding()
+        {
+            bool waiting = BindingSlot>=0;
+            BindingSlot = -1;
+            InvalidBinding = false;
+            return waiting;
+        }
+
+        internal void SelectBinding(int slot)
+        {
+            if (BindingSlot==slot) AcceptBinding(CombatBindings.Left);
+            else
+            {
+                InvalidBinding = false;
+                BindingSlot = slot;
+            }
+        }
+
+        internal void AcceptBinding(UnityEngine.InputSystem.Key key)
+        {
+            if (Settings.Bindings.Assign(BindingSlot,key)) CancelBinding();
+            else InvalidBinding = true;
+        }
 
         public void OpenSettings()
         {
@@ -26,6 +54,7 @@ namespace SpellBrawl
         public void CloseSettings()
         {
             if (!SettingsVisible) return;
+            CancelBinding();
             SettingsVisible = false;
             activeSlider = Slider.None;
             pressedHere = pressedNow = click = false;
@@ -35,8 +64,10 @@ namespace SpellBrawl
 
         internal void SwitchPage(SettingsPage page)
         {
+            CancelBinding();
             settingsPage = page;
             settingsOffset = 0;
+            scrolled = false;
             settingsMotion.Reset();
             activeSlider = Slider.None;
         }
@@ -48,6 +79,9 @@ namespace SpellBrawl
             else if (activeSlider==Slider.None)
             {
                 bool drag=pressedHere && !pressedNow && GameInput.Holding && window.Contains(downAt);
+                if (drag && Abs(Pointer.y-downAt.y)>6) scrolled = true;
+                if (pressedNow) scrolled = false;
+                if (click && scrolled) handled = true;
                 float wheel=window.Contains(Pointer) ? GameInput.Wheel*65*Settings.ScrollSpeed : 0;
                 settingsOffset=settingsMotion.Step(settingsOffset,limit,wheel,
                     drag ? GameInput.Delta.y/Scale : 0,drag,Time.unscaledDeltaTime);

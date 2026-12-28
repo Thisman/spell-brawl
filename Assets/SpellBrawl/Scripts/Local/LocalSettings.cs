@@ -31,7 +31,7 @@ namespace SpellBrawl
             if (ui.Page==Page.Graphics)
             {
                 Show(scroll,false);
-                SyncResolution(graphics);
+                SyncGraphics(graphics);
                 return;
             }
 
@@ -88,23 +88,62 @@ namespace SpellBrawl
                 else settings.InvertY=!settings.InvertY;
                 settings.Save();
             });
+            if (!sound) SyncBindings(page);
         }
 
-        void SyncResolution(VisualElement page)
+        void SyncBindings(VisualElement page)
+        {
+            var bindings = ui.Settings.Bindings;
+            if (ui.BindingSlot>=0)
+            {
+                var key = CombatBindings.ReadPress();
+                if (key!=UnityEngine.InputSystem.Key.None) ui.AcceptBinding(key);
+            }
+            Text(page,"bindings-title",T("Кнопки в бою","Combat controls"));
+            Text(page,"binding-hint",ui.BindingSlot>=0
+                ? T("Для ЛКМ нажмите на то же поле. Esc — отмена.",
+                    "Click the same field for LMB. Esc cancels.")
+                : T("Выберите кнопку. Занятые кнопки меняются местами.",
+                    "Select a button. Assigned buttons swap places."));
+            ActionButton(page,"reset-bindings",T("Сбросить кнопки","Reset bindings"),null,()=>
+            {
+                ui.CancelBinding();
+                bindings.Reset();
+            });
+            void Row(int slot,string label)
+            {
+                bool waiting = ui.BindingSlot==slot;
+                string name = "bind-"+slot;
+                Text(page,"action-"+slot,label);
+                string value = bindings.Label(slot,english);
+                if (waiting) value = ui.InvalidBinding ? T("Недоступно · Esc","Unavailable · Esc") :
+                    T("Нажмите кнопку · Esc","Press a key · Esc");
+                page.Q(name).EnableInClassList("selected",waiting);
+                ActionButton(page,name,value,null,()=>ui.SelectBinding(slot));
+            }
+            Row(0,T("Обычный удар","Basic attack"));
+            Row(5,T("Прыжок","Jump"));
+            for (int i=1;i<=3;i++) Row(i,T("Заклинание ","Spell ")+i);
+            Row(4,T("Ульта","Ultimate"));
+        }
+
+        void SyncGraphics(VisualElement page)
         {
             var settings = ui.Settings;
-            void Change(int step)
-            {
-                settings.StepResolution(step);
-                settings.Save();
-            }
-            ActionButton(page,"lower","",Icon.ChevronLeft,()=>Change(-1));
-            ActionButton(page,"higher","",Icon.ChevronRight,()=>Change(1));
-            Text(page,"resolution",T("Разрешение экрана","Screen resolution"));
-            var pixels = settings.ResolutionSize;
-            string value = pixels.x+" × "+pixels.y;
-            if (settings.ResolutionHeight==0) value=T("Как у экрана","Native")+" · "+value;
-            Text(page,"pixels",value);
+            ActionButton(page,"lower","",Icon.ChevronLeft,()=>settings.StepScale(-1));
+            ActionButton(page,"higher","",Icon.ChevronRight,()=>settings.StepScale(1));
+            ActionButton(page,"less-aa","",Icon.ChevronLeft,()=>settings.StepSamples(-1));
+            ActionButton(page,"more-aa","",Icon.ChevronRight,()=>settings.StepSamples(1));
+            ActionButton(page,"reset-graphics",T("Сбросить графику","Reset graphics"),null,settings.ResetGraphics);
+            Text(page,"display",T("Разрешение экрана","Display resolution"));
+            Text(page,"native",T("Авто","Auto")+" · "+Screen.width+" × "+Screen.height);
+            Text(page,"resolution",T("Масштаб 3D","Render scale"));
+            var pixels = settings.RenderSize(Screen.width,Screen.height);
+            Text(page,"pixels",settings.RenderPercent+"% · "+pixels.x+" × "+pixels.y);
+            Text(page,"aa",T("Сглаживание","Anti-aliasing"));
+            Text(page,"samples",settings.Samples==1 ? T("Выкл.","Off") : "MSAA "+settings.Samples+"×");
+            Text(page,"graphics-hint",T("Уменьшите масштаб 3D, чтобы повысить частоту кадров.",
+                "Lower the render scale to improve frame rate."));
         }
     }
 }
