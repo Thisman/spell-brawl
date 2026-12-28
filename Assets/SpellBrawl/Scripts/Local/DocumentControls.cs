@@ -21,15 +21,6 @@ namespace SpellBrawl
             return label;
         }
 
-        protected static void Fit(VisualElement element, Rect bounds)
-        {
-            element.style.position = Position.Absolute;
-            element.style.left = bounds.x;
-            element.style.top = bounds.y;
-            element.style.width = bounds.width;
-            element.style.height = bounds.height;
-        }
-
         protected static void Picture(VisualElement image, Texture2D texture)
         {
             if (image.style.backgroundImage.value.texture != texture)
@@ -65,11 +56,8 @@ namespace SpellBrawl
             var slot = root.Q(name);
             var button = Bind(slot,action,enabled);
             button.EnableInClassList("icon-only",icon.HasValue && string.IsNullOrEmpty(caption));
-            if (slot.ClassListContains("primary") && !slot.ClassListContains("mixed-case"))
-                caption = caption.ToUpperInvariant();
             var command = (Command)button.userData;
             if (command.Caption.text != caption) command.Caption.text = caption;
-            command.Image.style.marginRight = icon.HasValue && !string.IsNullOrEmpty(caption) ? 9 : 0;
             Show(command.Caption,!string.IsNullOrEmpty(caption));
             Show(command.Image,icon.HasValue);
             if (command.Glyph != icon)

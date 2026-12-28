@@ -66,7 +66,7 @@ namespace SpellBrawl
                             .015*(1-u),side*(i+u*5));
                     }
             }
-            Part(p,Bind,0,.24*grow-.04,.041*grow,.04*Sin(4*clock));
+            Part(p,Piece.Bind,0,.24*grow-.04,.041*grow,.04*Sin(4*clock));
         }
 
         void Snowdrift(PlayerState p)

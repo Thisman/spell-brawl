@@ -5,6 +5,9 @@ namespace SpellBrawl
 {
     // Match-controlled animation. The caller sets position and facing and
     // calls Tick using the same clock that drives the rest of the scene.
+#if UNITY_EDITOR
+    [ExecuteAlways]
+#endif
     public sealed class MageModel : MonoBehaviour
     {
         [System.Serializable]
@@ -18,16 +21,20 @@ namespace SpellBrawl
         [SerializeField] internal Transform body, face, arm, shadow;
         [SerializeField] internal Transform[] feet = new Transform[2];
         [SerializeField] internal Style[] styles = new Style[4];
+        [SerializeField] internal MeshRenderer[] trailRenderers = System.Array.Empty<MeshRenderer>();
 
         public int Skin { get; private set; }
-        public int Outfit { get; private set; }
+        public int Outfit { get; private set; } = -1; // An untouched scene slot has no runtime equipment yet.
         public bool Detail => detail;
         public float IdlePhase { get; private set; }
 
         readonly Transform[] cloth = new Transform[2];
         Transform hat, staff, jewel;
         Vector3 normalScale, restBody, restFaceScale;
-        float restJewel, leftFoot, rightFoot;
+        float[] restJewels;
+        float leftFoot, rightFoot;
+        MeshRenderer[] rigParts;
+        Material[][] originalMaterials;
         internal const int NoCloak = 2; // Keep the existing outfit codes and save format.
         int cloak;
         float stride, attack;
@@ -35,6 +42,7 @@ namespace SpellBrawl
         Vector3 hatSocket, dropStart;
         Quaternion dropRotation;
         float hatFloor;
+        int hatIndex;
         FadingPart[] fadingParts;
         MageAfterimages afterimages;
         internal static float VisualScale(bool rage) => rage ? 2f : 1f;
@@ -43,27 +51,77 @@ namespace SpellBrawl
         MeshRenderer[] surfaces;
         MaterialPropertyBlock appearance;
 
-        public static GameObject Platform() => Instantiate(MageParts.Shared.platform);
+#if UNITY_EDITOR
+        [Header("Scene preview")]
+        [Range(0,5)] public int previewSkin;
+        public bool previewDaylight;
 
-        public static MageModel Create(int skin, int outfit, bool detail, string map = "arena")
+        void OnEnable() => RefreshPreview();
+
+        void OnValidate()
         {
-            var library = MageParts.Shared;
-            var model = Instantiate(detail ? library.preview : library.arena);
-            model.Configure(skin,outfit,map is "ruins" or "isles");
-            return model;
+            // Validation can happen on a loading thread. Touch renderers only
+            // after the serialized references are available on the editor thread.
+            UnityEditor.EditorApplication.delayCall -= RefreshPreview;
+            UnityEditor.EditorApplication.delayCall += RefreshPreview;
         }
+
+        public void RefreshPreview()
+        {
+            if (!this || Application.isPlaying || !gameObject.scene.IsValid() || !body || rigParts != null) return;
+            var library = MageParts.Shared;
+            if (library) library.Preview(RigRenderers(),styles,
+                Clamp(previewSkin,0,5),!detail && previewDaylight);
+        }
+#endif
+
+        MeshRenderer[] RigRenderers() => System.Array.FindAll(GetComponentsInChildren<MeshRenderer>(true),
+            part => System.Array.IndexOf(trailRenderers,part) < 0);
 
         internal void Configure(int skin, int outfit, bool daylight)
         {
+            if (rigParts == null)
+            {
+                // Capture the authored rig once, before the first idle pose.
+                // Include unselected equipment for future outfit changes.
+                normalScale = transform.localScale;
+                restBody = body.localPosition;
+                restFaceScale = face.localScale;
+                leftFoot = feet[0].localPosition.y;
+                rightFoot = feet[1].localPosition.y;
+                restJewels = System.Array.ConvertAll(styles,style => style.jewel.localPosition.y);
+                rigParts = RigRenderers();
+                originalMaterials = System.Array.ConvertAll(rigParts,part => part.sharedMaterials);
+            }
+            else
+            {
+                ClearEffects();
+                afterimages?.Dispose();
+                afterimages = null;
+                for (int i = 0; i < rigParts.Length; ++i)
+                    rigParts[i].sharedMaterials = originalMaterials[i];
+            }
+
+            // Remove transient glow, fading and edit-mode preview overrides.
+            foreach (var part in rigParts) part.SetPropertyBlock(null);
+            stride = attack = 0;
             Skin = skin >= 0 && skin < 6 ? skin : 0;
             Outfit = outfit >= 0 && outfit < 64 ? outfit : 0;
             var library = MageParts.Shared;
             IdlePhase = library.NextIdlePhase();
             Equip(Outfit);
-            surfaces = GetComponentsInChildren<MeshRenderer>();
+            surfaces = System.Array.FindAll(rigParts,IsEquipped);
             library.Dress(surfaces,jewel,Skin,!detail && daylight);
             if (shadow) surfaces = System.Array.FindAll(surfaces, part => part.transform != shadow);
             Tick(0,0);
+        }
+
+        // A scene slot may be prepared before its parent is shown.
+        bool IsEquipped(MeshRenderer part)
+        {
+            for (var node = part.transform; node != transform; node = node.parent)
+                if (!node.gameObject.activeSelf) return false;
+            return true;
         }
 
         void Equip(int outfit)
@@ -84,12 +142,6 @@ namespace SpellBrawl
             jewel = styles[wand].jewel;
             cloth[0] = styles[cloak].cape;
             cloth[1] = styles[cloak].scarf;
-            normalScale = transform.localScale;
-            restBody = body.localPosition;
-            restFaceScale = face.localScale;
-            restJewel = jewel.localPosition.y;
-            leftFoot = feet[0].localPosition.y;
-            rightFoot = feet[1].localPosition.y;
         }
 
         void SetAppearance(bool veil, bool rage)
@@ -188,6 +240,7 @@ namespace SpellBrawl
                 afterimages?.Clear();
                 attack = 0;
                 hatSocket = hat.localPosition;
+                hatIndex = hat.GetSiblingIndex();
                 // Detach without snapping out of the last running or casting pose.
                 dropStart = body.localPosition + body.localRotation*hatSocket;
                 dropRotation = body.localRotation*hat.localRotation;
@@ -202,6 +255,7 @@ namespace SpellBrawl
                 foreach (var part in fadingParts) part.Restore();
                 fadingParts = null;
                 hat.SetParent(body,false);
+                hat.SetSiblingIndex(hatIndex);
                 hat.localPosition = hatSocket;
                 body.gameObject.SetActive(true);
                 foreach (var foot in feet) foot.gameObject.SetActive(true);
@@ -266,11 +320,11 @@ namespace SpellBrawl
             face.localScale = Vector3.Scale(restFaceScale, new Vector3(1, .99f-.95f*Pow(Max(0,Sin(.57f*a)),260), 1));
             jewel.localRotation = Pose(0,t*1.8f);
             var stone = jewel.localPosition;
-            stone.y = restJewel+.046f*Cos(a);
+            stone.y = restJewels[Outfit >> 4]+.046f*Cos(a);
             jewel.localPosition = stone;
             if (!Detail)
             {
-                if (accelerated) afterimages ??= new MageAfterimages(transform, face);
+                if (accelerated) afterimages ??= new MageAfterimages(this,surfaces);
                 afterimages?.Tick(dt, accelerated, veiled ? VeilBrightness : 1, rage);
             }
         }

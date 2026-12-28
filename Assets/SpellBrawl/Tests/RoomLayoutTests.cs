@@ -1,118 +1,170 @@
+using System.Collections;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace SpellBrawl.Tests
 {
+    // Attach the actual UXML to an editor panel to resolve USS, transforms and
+    // template overrides without entering Play Mode or resizing the Game view.
+    internal sealed class LayoutPreview : System.IDisposable
+    {
+        sealed class PreviewWindow : EditorWindow { }
+        readonly EditorWindow window;
+        public VisualElement Root { get; }
+
+        public LayoutPreview(string document, float width, float height)
+        {
+            var template = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/SpellBrawl/UI/"+document+".uxml");
+            Assert.IsNotNull(template,document);
+            Root = template.CloneTree();
+            Root.style.position = Position.Absolute;
+            Root.style.width = width;
+            Root.style.height = height;
+            window = ScriptableObject.CreateInstance<PreviewWindow>();
+            window.position = new Rect(0,0,1,1);
+            window.ShowPopup();
+            window.rootVisualElement.Add(Root);
+        }
+
+        public IEnumerator Layout()
+        {
+            window.Repaint();
+            yield return null;
+            Root.panel.Pick(Vector2.zero);
+        }
+
+        public static void AssertCaptionFits(VisualElement slot)
+        {
+            var label = slot.Q<Label>("caption");
+            var size = label.MeasureTextSize(label.text,0,VisualElement.MeasureMode.Undefined,
+                0,VisualElement.MeasureMode.Undefined);
+            Assert.LessOrEqual(size.x,label.contentRect.width,label.text);
+            Assert.LessOrEqual(size.y,slot.Q<Button>().contentRect.height,label.text);
+        }
+
+        public void Dispose() => window.Close();
+    }
+
     public sealed class RoomLayoutTests
     {
-        [TestCase(768,600)]
-        [TestCase(980,720)]
-        [TestCase(1280,720)]
-        [TestCase(844,390)]
-        public void NoticesFitAboveEveryLobbyAndClearNavigation(int width, int height)
+        [UnityTest]
+        public IEnumerator MainMenuFitsTheNarrowestLayout()
         {
-            float scale = LocalUi.DisplayScale(width,height);
-            float w = width/scale, h = height/scale;
-            var navigation = new Rect(w-254,0,254,76);
+            using var preview = new LayoutPreview("Frontend/Home",980,720);
+            var menu = preview.Root;
+            Rect Box(string name) => menu.Q(name).worldBound;
+            Assert.AreEqual("Быстрая игра",menu.Q("play").Q<Label>("caption").text);
+            Assert.AreEqual("Войти в AB123",menu.Q("invite").Q<Label>("caption").text);
+            menu.Q("invite").Q<Label>("caption").text = "Войти в WWWWWWWWWWWW";
+            foreach (bool invited in new[] { false, true })
+            foreach (bool resume in new[] { false, true })
+            {
+                menu.Q("invite").style.display = invited ? DisplayStyle.Flex : DisplayStyle.None;
+                menu.Q("join").style.display = invited ? DisplayStyle.None : DisplayStyle.Flex;
+                menu.Q("play").EnableInClassList("primary",!invited);
+                menu.Q("resume").style.display = resume ? DisplayStyle.Flex : DisplayStyle.None;
+                yield return preview.Layout();
+                Assert.Greater(Box("logo").height,0);
+                Assert.GreaterOrEqual(Box("logo").yMin,menu.worldBound.yMin);
+                Assert.Less(Box("logo").yMax,Box("name").yMin);
+                Assert.IsTrue(Box("name").Contains(Box("dice").center));
+                float gap = Box("customize").yMin-Box(resume ? "resume" : invited ? "create" : "join").yMax;
+                Assert.Greater(gap,0);
+                var previous = Box("name");
+                foreach (var name in new[] { "invite","play","create","join","resume","customize" })
+                {
+                    if (menu.Q(name).resolvedStyle.display == DisplayStyle.None) continue;
+                    var button = Box(name);
+                    var control = menu.Q(name).Q<Button>();
+                    var image = control.Q("icon");
+                    var icon = image.worldBound;
+                    foreach (var element in new VisualElement[] { control, image })
+                    {
+                        Assert.AreEqual(10,element.resolvedStyle.paddingLeft,name);
+                        Assert.AreEqual(10,element.resolvedStyle.paddingRight,name);
+                        Assert.AreEqual(10,element.resolvedStyle.paddingTop,name);
+                        Assert.AreEqual(10,element.resolvedStyle.paddingBottom,name);
+                        Assert.AreEqual(28,element.contentRect.height,1,name);
+                    }
+                    LayoutPreview.AssertCaptionFits(menu.Q(name));
+                    Assert.AreEqual(Box("create").size,button.size,name);
+                    Assert.AreEqual(button.height,control.worldBound.height,1,name);
+                    Assert.AreEqual(button.height,icon.width,1,name);
+                    Assert.AreEqual(button.xMin,icon.xMin,1,name);
+                    Assert.AreEqual(button.center.y,icon.center.y,1,name);
+                    Assert.AreEqual(gap,button.yMin-previous.yMax,1,name);
+                    Assert.Less(button.xMax,Box("home-preview").xMin,name);
+                    previous = button;
+                }
+                Assert.Less(Box("customize").yMax,Box("footer").yMin);
+                Assert.Less(Box("footer").yMax,menu.worldBound.yMax);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator LobbyFitsAllSeatsAndControls()
+        {
+            using var preview = new LayoutPreview("Frontend/Lobby",980,720);
+            var lobby = preview.Root;
+            Rect Box(string name) => lobby.Q(name).worldBound;
+            Assert.AreEqual("AB123",lobby.Q("code").Q<Label>("caption").text);
+            Assert.IsNotEmpty(lobby.Q("fill").Q<Label>("caption").text);
             foreach (bool teams in new[] { false, true })
             foreach (bool direct in new[] { false, true })
             {
-                var room = LocalGame.LobbyPanel(w,h,teams,direct);
-                var text = LocalGame.NoticeAbove(w,room);
-                Assert.That(text.center.x,Is.EqualTo(room.center.x).Within(.01f));
-                Assert.GreaterOrEqual(text.y,0);
-                Assert.GreaterOrEqual(text.height,40);
-                Assert.Less(text.yMax,room.y);
-                Assert.IsFalse(text.Overlaps(navigation));
-                Assert.LessOrEqual(room.yMax,h);
-            }
-        }
-
-        [TestCase(false,false)]
-        [TestCase(false,true)]
-        [TestCase(true,true)]
-        [TestCase(true,false)]
-        public void MainMenuFitsTheNarrowestLayout(bool touch,bool resume)
-        {
-            var menu = new MainMenuLayout(980,720,touch,resume,notice:true);
-            var text = LocalGame.NoticeAbove(980,menu.Logo);
-            Assert.AreEqual(menu.Logo.center.x,text.center.x,.01f);
-            Assert.GreaterOrEqual(text.x,0);
-            Assert.GreaterOrEqual(text.y,0);
-            Assert.Less(text.yMax,menu.Logo.y);
-            Assert.Less(menu.Logo.yMax,menu.Name.y);
-            Assert.Less(menu.Name.yMax,menu.Primary.y);
-            Rect previous = menu.Primary;
-            for (int i=0;i<(resume ? 3 : 2);i++)
-            {
-                var button = menu.Secondary(i);
-                Assert.AreEqual(menu.Secondary(0).size,button.size);
-                Assert.Less(previous.yMax,button.y);
-                Assert.Less(button.yMax,670);
-                previous = button;
-            }
-            Assert.AreEqual(menu.Secondary(0).size,menu.Customize.size);
-            Assert.Less(previous.yMax,menu.Customize.y);
-            Assert.Less(menu.Customize.yMax+6,720);
-            Assert.IsFalse(menu.Customize.Overlaps(menu.Footer));
-            if (touch) Assert.IsFalse(menu.Name.Overlaps(menu.Dice));
-        }
-
-        [TestCase(480,270)]
-        [TestCase(568,320)]
-        [TestCase(667,375)]
-        [TestCase(750,369)]
-        [TestCase(844,390)]
-        [TestCase(1024,768)]
-        public void TouchMenuKeepsFortyEightPixelTargetsAndEightPixelGaps(int width,int height)
-        {
-            float scale = LocalUi.DisplayScale(width,height);
-            float w = width/scale, h = height/scale;
-            float target = LocalUi.TouchTarget(width,height);
-            var nav = new LocalUi.NavigationLayout(w,false,target);
-            foreach (bool resume in new[] {false,true})
-            {
-                var menu = new MainMenuLayout(w,h,true,resume,target,notice:true);
-                var controls = new System.Collections.Generic.List<Rect> {
-                    nav.Sound,nav.Settings,nav.Language,menu.Name,menu.Dice,menu.Primary,
-                    menu.Secondary(0),menu.Secondary(1),menu.Customize
-                };
-                if (resume) controls.Add(menu.Secondary(2));
-                Assert.AreEqual(menu.Secondary(0).size,menu.Customize.size);
-                Assert.AreEqual(menu.Secondary(1).size,menu.Customize.size);
-                Assert.Less(menu.Secondary(resume ? 2 : 1).yMax,menu.Customize.y);
-                Assert.Greater(menu.Logo.height,0);
-                Assert.Greater(menu.Preview.width,0);
-                Assert.Greater(menu.Preview.height,0);
-                Assert.Greater(menu.Preview.y,nav.Bounds.yMax);
-                for (int i=0;i<controls.Count;i++)
+                lobby.Q("team-actions").style.display = teams ? DisplayStyle.Flex : DisplayStyle.None;
+                lobby.Q("direct-options").style.display = direct ? DisplayStyle.Flex : DisplayStyle.None;
+                lobby.Q("code").EnableInClassList("long-code",direct);
+                lobby.Q("code").Q<Label>("caption").text = direct ? "WWWWWWWWWWWW" : "AB123";
+                yield return preview.Layout();
+                var panel = Box("room-panel");
+                Assert.GreaterOrEqual(panel.yMin-lobby.worldBound.yMin,60);
+                Assert.LessOrEqual(panel.yMax,lobby.worldBound.yMax);
+                Assert.Less(Box("occupancy").xMax,Box("share").xMin);
+                Assert.Less(Box("share").xMax,Box("code").xMin);
+                Assert.Less(Box("code").xMax,panel.xMax);
+                LayoutPreview.AssertCaptionFits(lobby.Q("share"));
+                LayoutPreview.AssertCaptionFits(lobby.Q("code"));
+                Assert.AreEqual(Box("start").height,Box("code").height,1);
+                Assert.AreEqual(Box("start").height,Box("share").height,1);
+                Assert.AreEqual(Box("start").height,Box("ffa").height,1);
+                Assert.Greater(Box("modes").yMin,Box("room-header").yMax);
+                if (teams) Assert.Greater(Box("team-actions").yMin,Box("modes").yMax);
+                for (int i=0;i<10;i++)
                 {
-                    var box = controls[i];
-                    Assert.GreaterOrEqual(Mathf.Min(box.width,box.height)*scale,47.99f);
-                    Assert.GreaterOrEqual(Mathf.Min(box.x,box.y),0);
-                    Assert.LessOrEqual(box.xMax,w);
-                    Assert.LessOrEqual(box.yMax,h);
-                    Assert.IsFalse(box.Overlaps(menu.Logo));
-                    Assert.IsFalse(box.Overlaps(menu.Preview));
-                    Assert.IsFalse(box.Overlaps(menu.Footer));
-                    for (int j=0;j<i;j++)
-                    {
-                        var other = controls[j];
-                        float dx = Mathf.Max(box.x-other.xMax,other.x-box.xMax);
-                        float dy = Mathf.Max(box.y-other.yMax,other.y-box.yMax);
-                        Assert.GreaterOrEqual(Mathf.Max(dx,dy)*scale,7.99f);
-                    }
+                    var seat = Box("seat"+i);
+                    Assert.Greater(seat.height,0);
+                    Assert.IsTrue(panel.Contains(seat.min));
+                    Assert.IsTrue(panel.Contains(seat.max));
+                    Assert.Greater(seat.yMin,Box(teams ? "team-actions" : "modes").yMax);
+                    Assert.Less(seat.yMax,Box("fill").yMin);
+                    for (int j=0;j<i;j++) Assert.IsFalse(seat.Overlaps(Box("seat"+j)));
                 }
+                Assert.Less(Box(direct ? "direct-note" : "fill").yMax,Box("start").yMin);
+                Assert.Less(Box("leave").xMax,Box("start").xMin);
+                Assert.Less(Box("start").yMax,panel.yMax);
             }
         }
 
-        [Test]
-        public void SwitchingInputKeepsCustomizeUnderTheTap()
+        [UnityTest]
+        public IEnumerator SwitchingInputKeepsCustomizeUnderTheTap()
         {
-            var desktop = new MainMenuLayout(1280,720,false,false);
-            var touch = new MainMenuLayout(1280,720,true,false);
-            Assert.IsTrue(touch.Customize.Contains(desktop.Customize.center));
-            Assert.IsTrue(desktop.Customize.Contains(new Vector2(345,630)));
+            using var preview = new LayoutPreview("Frontend/Home",1280,720);
+            yield return preview.Layout();
+            var desktop = preview.Root.Q("customize").worldBound;
+            var point = desktop.center-preview.Root.worldBound.position;
+            float scale = LocalUi.DisplayScale(480,270);
+            preview.Root.style.width = 480/scale;
+            preview.Root.style.height = 270/scale;
+            yield return preview.Layout();
+            var mobile = preview.Root.Q("customize").worldBound;
+            var screenPoint = new Vector2(point.x*scale,270-point.y*scale);
+            var local = LocalUi.ScreenToUi(screenPoint,new Rect(0,0,480,270),scale);
+            Assert.IsTrue(mobile.Contains(preview.Root.worldBound.position+local));
+            Assert.AreEqual(desktop,mobile);
         }
     }
 }

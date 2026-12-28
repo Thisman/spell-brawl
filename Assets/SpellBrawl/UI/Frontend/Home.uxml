@@ -1,20 +1,40 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Template name="Button" src="../Components/Button.uxml" />
+    <Style src="../Game.uss" />
     <Style src="Home.uss" />
-    <ui:VisualElement class="screen home">
+    <ui:VisualElement class="game screen home">
         <ui:VisualElement class="screen home-shade" picking-mode="Ignore" />
-        <ui:VisualElement name="logo" />
-        <ui:TextField name="name" class="field" max-length="16" value="Магистр Бум" />
-        <ui:VisualElement name="user" class="glyph" picking-mode="Ignore" />
-        <ui:Instance name="dice" class="flat" template="Button" />
-        <ui:Instance name="invite" style="display: none;" class="primary" template="Button" />
-        <ui:Instance name="play" class="primary" template="Button" />
-        <ui:Instance name="create" template="Button" />
-        <ui:Instance name="join" template="Button" />
-        <ui:Instance name="resume" style="display: none;" template="Button" />
-        <ui:Instance name="customize" template="Button" />
+        <ui:VisualElement name="home-preview" class="screen" picking-mode="Ignore" />
+        <ui:VisualElement name="home-stack">
+            <ui:VisualElement name="logo" />
+            <ui:VisualElement name="player">
+                <ui:TextField name="name" class="field" max-length="16" value="Магистр Бум" />
+                <ui:VisualElement name="user" class="glyph" picking-mode="Ignore" />
+                <ui:Instance name="dice" class="square flat" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" icon="Dices" />
+                </ui:Instance>
+            </ui:VisualElement>
+            <ui:Instance name="invite" style="display: none;" class="home-action primary" template="Button">
+                <ui:AttributeOverrides element-name="button-slot" caption="Войти в AB123" icon="LogIn" />
+            </ui:Instance>
+            <ui:Instance name="play" class="home-action primary" template="Button">
+                <ui:AttributeOverrides element-name="button-slot" caption="Быстрая игра" icon="Play" />
+            </ui:Instance>
+            <ui:Instance name="create" class="home-action" template="Button">
+                <ui:AttributeOverrides element-name="button-slot" caption="Создать комнату" icon="Plus" />
+            </ui:Instance>
+            <ui:Instance name="join" class="home-action" template="Button">
+                <ui:AttributeOverrides element-name="button-slot" caption="Войти по коду" icon="LogIn" />
+            </ui:Instance>
+            <ui:Instance name="resume" class="home-action" style="display: none;" template="Button">
+                <ui:AttributeOverrides element-name="button-slot" caption="Вернуться в комнату" icon="RotateCw" />
+            </ui:Instance>
+            <ui:Instance name="customize" class="home-action" template="Button">
+                <ui:AttributeOverrides element-name="button-slot" caption="Изменить облик" icon="Sparkles" />
+            </ui:Instance>
+        </ui:VisualElement>
         <ui:VisualElement name="footer" class="row" picking-mode="Ignore">
-            <ui:Label name="status" class="stretch" enable-rich-text="false" picking-mode="Ignore" />
+            <ui:Label name="status" text="Подключение" class="stretch" enable-rich-text="false" picking-mode="Ignore" />
             <ui:Label name="version" enable-rich-text="false" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>

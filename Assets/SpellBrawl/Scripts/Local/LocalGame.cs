@@ -17,7 +17,7 @@ namespace SpellBrawl
         readonly MatchInput input = new MatchInput();
         Camera view;
         LocalAudio audioFx;
-        DressingRoom display;
+        [SerializeField] DressingRoom display;
         WorldView world;
         SoloSession session;
         MatchState frame;
@@ -55,6 +55,7 @@ namespace SpellBrawl
 #endif
             Application.runInBackground = true;
             view = GetComponent<Camera>();
+            display.Bind(view);
             ui = new LocalUi(gameObject);
             audioFx = ui.Audio;
             ui.UpdateViewport();
@@ -141,9 +142,8 @@ namespace SpellBrawl
             overlay = look = false;
             ClearControls();
             MouseMode();
-            world?.Dispose();
-            world = null;
-            display ??= new DressingRoom(view);
+            if (world) world.Hide();
+            display.Open();
             turn = .65f;
             yaw = -.28f;
             numbers.Clear();
@@ -193,24 +193,10 @@ namespace SpellBrawl
             if (paused) OnApplicationFocus(false);
         }
 
-        // Convert the clear area between controls to top-left viewport coordinates.
-        Rect MobilePreview()
-        {
-            if (!ShowTouchHud || W<=0 || H<=0) return default;
-            Rect box = customization != null
-                ? new TouchOutfitLayout(W,H,ui.TouchSize).Preview
-                : new MainMenuLayout(W,H,true,false,ui.TouchSize).Preview;
-            Rect safe = LocalUi.ScreenArea;
-            float scale=LocalUi.DisplayScale(safe.width,safe.height);
-            return new Rect((safe.x + box.x*scale)/Screen.width,
-                (Screen.height-safe.yMax + box.y*scale)/Screen.height,
-                box.width*scale/Screen.width,box.height*scale/Screen.height);
-        }
-
         void UpdateMenuModel(float t, float dt)
         {
             turn *= Exp(-dt*9);
-            display.Tick(t, dt, skin, outfit, yaw + Sin(t*.86f)*.067f + turn,preview:MobilePreview());
+            display.Tick(t, dt, skin, outfit, yaw + Sin(t*.86f)*.067f + turn);
         }
 
         void Update()
@@ -220,7 +206,7 @@ namespace SpellBrawl
             ui.UpdateViewport();
             UpdateInputMode();
             online?.BeginFrame(Now);
-            display?.SetVisible(Room == null || Room.phase == "connecting");
+            display.SetVisible(Room == null || Room.phase == "connecting");
             ReportSample();
             CheckConnection();
             if (LocalUi.Mode != LocalUi.Viewport.Play)
@@ -255,12 +241,12 @@ namespace SpellBrawl
             {
                 if (ui.SettingsVisible) { customization.StopDragging(); return; }
                 float angle = customization.Update(ref previewOutfit,dt);
-                display.Tick(t,dt,previewSkin,previewOutfit,angle + Sin(t*.86f)*.067f,preview:MobilePreview());
+                display.Tick(t,dt,previewSkin,previewOutfit,angle + Sin(t*.86f)*.067f);
                 return;
             }
             if (Room == null || Room.phase == "connecting" || Room.phase == "lobby")
             {
-                if (Room == null && !overlay && !ui.SettingsVisible && popup == Popup.None && GameInput.Holding && GameInput.Position.x > Screen.width * .5f)
+                if (Room == null && !overlay && !ui.SettingsVisible && popup == Popup.None && GameInput.Holding && OnHomePreview)
                     yaw += GameInput.Delta.x*.012f*ui.Settings.Sensitivity;
                 UpdateMenuModel(t,dt);
                 return;
@@ -313,9 +299,12 @@ namespace SpellBrawl
             if (online == null) ReportFrame(state);
             if (frame == null)
             {
-                display.Dispose();
-                display = null;
-                world = new WorldView(view, state.map);
+                display.gameObject.SetActive(false);
+                view.ResetProjectionMatrix();
+                view.usePhysicalProperties = false;
+                view.fieldOfView = 56;
+                view.nearClipPlane = .1f;
+                if (world) world.Bind(view,state.map);
                 pitch = .37f;
                 zoom = 1;
                 look = true;
@@ -359,7 +348,7 @@ namespace SpellBrawl
             {
                 ClearControls();
                 deathStart = sampleTime;
-                deathDuration = world.MageAnimation.DeathDuration;
+                deathDuration = (world ? world.MageAnimation : MageAnimationSettings.Load()).DeathDuration;
             }
             frame = state;
             if (watch >= frame.players.Length) watch = 0;
@@ -518,8 +507,7 @@ namespace SpellBrawl
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             CloseCustomization();
-            world?.Dispose();
-            display?.Dispose();
+            world = null;
             online?.Dispose();
             check?.Dispose();
             ReleaseScreens();

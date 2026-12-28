@@ -1,100 +1,56 @@
+.trials { height: 708px; }
 .effect-header {
     position: absolute;
-    top: 17px;
-    left: 24px;
-    width: 354px;
-    height: 45px;
+    top: 8px;
+    left: 16px;
+    right: 20px;
+    height: var(--control-size);
 }
 .effect-sparkles {
-    width: 30px;
-    height: 30px;
-    margin-right: 13px;
+    margin-right: 6px;
     background-image: url("../../Art/UI/Resources/Icons/Menu/Sparkles.png");
     -unity-background-image-tint-color: #ffd865;
 }
-.effect-header #clear { width: 124px; height: 39px; }
-.effect-header #clear .action { font-size: 12px; }
-.effect-header #clear .action #icon { width: 16px; height: 16px; }
-.trial-tabs {
-    left: 21px;
-    top: 72px;
-    width: 358px;
-    height: 42px;
-}
-.trial-tabs > TemplateContainer { width: 176px; }
-.trial-tabs .action { font-size: 16px; }
+.effect-header #clear { width: 170px; }
+.trial-tabs { top: 63px; }
+.trial-tabs > TemplateContainer { width: 187px; }
 #effects {
     position: absolute;
-    left: 22px;
-    top: 131px;
-    width: 356px;
-}
-.effect-row {
-    height: 39px;
-    margin-bottom: 2px;
-}
-.effect-row .action {
-    border-width: 0;
-    border-radius: 3px;
+    top: 120px;
+    left: 20px;
+    right: 20px;
     background-color: #291b45;
-    color: #fff6e9;
-    font-size: 17px;
 }
-.effect-row .action:hover { background-color: #4d3474; }
+.effect-row { height: var(--control-size); flex-shrink: 0; }
 .effect-row.checked .action { background-color: #674394; color: #ffd865; }
 .effect-row .action #caption {
-    position: absolute;
-    left: 58px;
-    top: 4px;
-    width: 251px;
-    height: 31px;
     -unity-text-align: middle-left;
-    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    margin-right: 38px;
 }
-.effect-row .action #icon {
-    position: absolute;
-    left: 12px;
-    top: 3px;
-    width: 33px;
-    height: 33px;
-    -unity-background-image-tint-color: white;
-}
-#disarm .action #icon {
-    left: 15px;
-    top: 6px;
-    width: 27px;
-    height: 27px;
-    -unity-background-image-tint-color: #ff987b;
-}
+.effect-row .command-icon { -unity-background-image-tint-color: white; }
+#disarm .command-icon { -unity-background-image-tint-color: #ff987b; }
 .effect-stripe, .effect-box, .effect-check {
     display: none;
     position: absolute;
 }
 .effect-stripe {
-    top: 3px;
-    left: 0;
+    top: 0; bottom: 0; left: 0;
     width: 4px;
-    height: 33px;
     background-color: #ffd865;
 }
 .effect-box {
-    left: 319px;
-    top: 9px;
-    width: 21px;
-    height: 21px;
+    right: 12px;
+    top: 12px;
+    width: 24px;
+    height: 24px;
     border-width: 2px;
     border-color: #7655a5;
 }
 .effect-check {
-    left: 320px;
-    top: 10px;
-    width: 19px;
-    height: 19px;
+    right: 0;
+    top: 0;
     background-image: url("../../Art/UI/Resources/Icons/Menu/Check.png");
     -unity-background-image-tint-color: #ffd865;
 }
 .combined .effect-box, .checked .effect-stripe, .checked .effect-check { display: flex; }
 .checked .effect-box { border-color: #ffd865; }
-.effect-controls { left: 71.5%; bottom: 39px; }
-.effect-controls .playback-step { width: 49px; }
-.effect-controls .playback-action { width: 146px; }

@@ -31,7 +31,7 @@ namespace SpellBrawl.Tests
         [TestCase("isles", 1425, 21)]
         public void SeededSurfaceAndHorizonFollowCameraAndRing(string map,int grassVertices,int flowers)
         {
-            arena = ArenaView.Create(map,camera);
+            arena = VisualPrefabTests.ArenaInstance(map,camera);
             var root = arena.transform;
             Mesh Mesh(string name) => root.Find(name).GetComponent<MeshFilter>().sharedMesh;
             Assert.AreEqual(grassVertices,Mesh("Meadow").vertexCount);
@@ -81,7 +81,7 @@ namespace SpellBrawl.Tests
         [Test]
         public void RecedingIslandsRetractShoresBridgesThenHub()
         {
-            arena = ArenaView.Create("isles",camera);
+            arena = VisualPrefabTests.ArenaInstance("isles",camera);
             var root = arena.transform;
             var bank = root.Find("Bank");
             var bridge = root.Find("Bridge");
@@ -109,7 +109,7 @@ namespace SpellBrawl.Tests
         [Test]
         public void ArchFadesForABlockedSightlineOnly()
         {
-            arena = ArenaView.Create("ruins",camera);
+            arena = VisualPrefabTests.ArenaInstance("ruins",camera);
             camera.transform.position = new Vector3(-15,1,0);
             arena.Tick(.2f,24,new Vector3(-5,0,0));
             Transform arch = null;
@@ -175,7 +175,7 @@ namespace SpellBrawl.Tests
         [Test]
         public void TeleportPlaysReverseThenForwardFramesAtBothWorldPositions()
         {
-            effects=SpellView.Create(camera);
+            effects=VisualPrefabTests.SpellInstance(camera);
             effects.Push(new[] {new BattleEvent {kind="blink",spell="blink",y=1,x2=5,y2=1,z2=2}});
             var state=Empty();
             for (int i=0;i<12;i++)
@@ -191,7 +191,7 @@ namespace SpellBrawl.Tests
         [Test]
         public void RejoiningResumesStormSkipsExpiredHealAndReconstructsScorch()
         {
-            effects=SpellView.Create(camera);
+            effects=VisualPrefabTests.SpellInstance(camera);
             var frame = Empty();
             frame.zones=new[] {
                 new ZoneState {id=1,kind="storm",r=6,duration=7,left=3.75},
@@ -217,7 +217,7 @@ namespace SpellBrawl.Tests
         [Test]
         public void MeteorDescendsLeavesFiveSecondsOfFlamesThenACoolingMark()
         {
-            effects=SpellView.Create(camera);
+            effects=VisualPrefabTests.SpellInstance(camera);
             var match=Cast("meteor");
             Step(match,1);
             Assert.Greater(Read(),0);
@@ -241,7 +241,7 @@ namespace SpellBrawl.Tests
         [Test]
         public void SingularityContractsBeforeItsAuthoritativeBurst()
         {
-            effects=SpellView.Create(camera);
+            effects=VisualPrefabTests.SpellInstance(camera);
             var match=Cast("blackhole");
             Step(match,30);
             Assert.Greater(Read(),0);
@@ -259,7 +259,7 @@ namespace SpellBrawl.Tests
         [Test]
         public void ShieldAndBeamAreQuadsWithAnchorsAndReticleStaysOnGround()
         {
-            effects=SpellView.Create(camera);
+            effects=VisualPrefabTests.SpellInstance(camera);
             var state = Empty();
             state.players=new[] {new PlayerState {id="a",alive=true,shield=8}};
             effects.Tick(.03f,state);

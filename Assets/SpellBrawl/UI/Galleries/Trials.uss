@@ -1,3 +1,4 @@
+#stage { left: 48%; }
 .trials, .trial-tabs, .spell-controls, .effect-controls {
     position: absolute;
 }
@@ -5,30 +6,24 @@
     left: 27%;
     top: 50%;
     translate: -50% -50%;
-    width: 400px;
-    height: 648px;
+    width: 424px;
+    height: 660px;
 }
 .trial-tabs, .playback-buttons {
     justify-content: space-between;
+    height: var(--control-size);
 }
-.trial-tabs > TemplateContainer {
-    height: 100%;
+.trial-tabs {
+    left: 20px;
+    right: 20px;
+    top: 60px;
 }
-.trial-tabs .action, .playback-action .action {
-    padding-left: 2px;
-    padding-right: 2px;
-}
-.trial-tabs .action #caption, .playback-action .action #caption {
-    white-space: nowrap;
-}
+.trial-tabs > TemplateContainer { height: var(--control-size); }
 .spell-controls, .effect-controls {
-    width: 416px;
-    margin-left: -208px;
+    left: 71.5%;
+    bottom: 40px;
+    width: 432px;
+    margin-left: -216px;
 }
-.playback-buttons > TemplateContainer {
-    height: 48px;
-}
-.playback-step { width: 52px; }
-.playback-step .action #icon { width: 25px; height: 25px; }
-.playback-action { width: 145px; }
-.playback-action .action { font-size: 16px; }
+.playback-step { width: var(--control-size); }
+.playback-action { width: 156px; }

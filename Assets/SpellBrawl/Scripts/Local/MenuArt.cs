@@ -14,31 +14,6 @@ namespace SpellBrawl
             Timer, Sparkles, Trophy, Skull, RotateCw, Flame, Settings, Star
         }
 
-        internal readonly struct NavigationLayout
-        {
-            public readonly Rect Sound, Settings, Language;
-            public Rect Bounds => Rect.MinMaxRect(Sound.x,Sound.y,Language.xMax,Language.yMax);
-            public NavigationLayout(float width,bool inRoom,float touchSize)
-            {
-                bool touch = touchSize>0;
-                float size = inRoom ? 13 : 17;
-                float side = touch ? Mathf.Max(66,touchSize) : 2.85f*size;
-                float gap = touch ? side/6 : .72f*size;
-                float right = touch ? 12 : inRoom ? 1.6f*size : 38;
-                float y = touch ? 12 : (inRoom ? 1.4f : 1.65f)*size;
-                float language = touch ? 4.65f*side-2*(side+gap) : 6.7f*size;
-                float button = touch ? side : 2.86f*size;
-                Language = new Rect(width-right-language,y,language,side);
-                Settings = new Rect(Language.x-gap-button,y,button,side);
-                Sound = new Rect(Settings.x-gap-button,y,button,side);
-            }
-        }
-
-        internal NavigationLayout TopNavigation(bool inRoom) =>
-            new NavigationLayout(Width,inRoom,TouchMode ? TouchSize : 0);
-        internal Rect NavigationBounds(bool inRoom) => TopNavigation(inRoom).Bounds;
-        internal Rect LanguageRect(bool inRoom) => TopNavigation(inRoom).Language;
-
         public enum Viewport { Play, Rotate, Small }
         public static Viewport ScreenMode(int width, int height, bool mobile=false)
         {

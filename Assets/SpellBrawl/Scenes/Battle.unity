@@ -146,7 +146,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
   m_PanelSettings: {fileID: 11400000, guid: c61ba883349cb44749ae0574645703c3, type: 2}
   m_ParentUI: {fileID: 0}
@@ -175,8 +175,1293 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &348250918
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2087413114}
+    m_Modifications:
+    - target: {fileID: 462612325791430329, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_Name
+      value: Mage 06
+      objectReference: {fileID: 0}
+    - target: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: previewSkin
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.0000006993822
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.00000004371139
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+--- !u!4 &348250919 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 348250918}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &348250920 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 348250918}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9efe47dd94144a79a1e2fc8ed116949, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SpellBrawl::SpellBrawl.MageModel
+--- !u!1001 &400327653
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2123204180}
+    m_Modifications:
+    - target: {fileID: 3332574583021151047, guid: 730c6ef645a404f999ab27ff0023219a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3332574583021151047, guid: 730c6ef645a404f999ab27ff0023219a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3332574583021151047, guid: 730c6ef645a404f999ab27ff0023219a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3332574583021151047, guid: 730c6ef645a404f999ab27ff0023219a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3332574583021151047, guid: 730c6ef645a404f999ab27ff0023219a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3332574583021151047, guid: 730c6ef645a404f999ab27ff0023219a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3332574583021151047, guid: 730c6ef645a404f999ab27ff0023219a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3332574583021151047, guid: 730c6ef645a404f999ab27ff0023219a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3332574583021151047, guid: 730c6ef645a404f999ab27ff0023219a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3332574583021151047, guid: 730c6ef645a404f999ab27ff0023219a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4918751381786984643, guid: 730c6ef645a404f999ab27ff0023219a, type: 3}
+      propertyPath: m_Name
+      value: Arena
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 730c6ef645a404f999ab27ff0023219a, type: 3}
+--- !u!114 &400327654 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7150536845995818460, guid: 730c6ef645a404f999ab27ff0023219a, type: 3}
+  m_PrefabInstance: {fileID: 400327653}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5ec1b1c45ac2431fad44904dbc01552, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SpellBrawl::SpellBrawl.ArenaView
+--- !u!4 &400327655 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3332574583021151047, guid: 730c6ef645a404f999ab27ff0023219a, type: 3}
+  m_PrefabInstance: {fileID: 400327653}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &446892258
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2123204180}
+    m_Modifications:
+    - target: {fileID: 492439513077651063, guid: 15f5a972476874c55ad4be88036ec4bd, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 492439513077651063, guid: 15f5a972476874c55ad4be88036ec4bd, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 492439513077651063, guid: 15f5a972476874c55ad4be88036ec4bd, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 492439513077651063, guid: 15f5a972476874c55ad4be88036ec4bd, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 492439513077651063, guid: 15f5a972476874c55ad4be88036ec4bd, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 492439513077651063, guid: 15f5a972476874c55ad4be88036ec4bd, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 492439513077651063, guid: 15f5a972476874c55ad4be88036ec4bd, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 492439513077651063, guid: 15f5a972476874c55ad4be88036ec4bd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 492439513077651063, guid: 15f5a972476874c55ad4be88036ec4bd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 492439513077651063, guid: 15f5a972476874c55ad4be88036ec4bd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6414197282872597582, guid: 15f5a972476874c55ad4be88036ec4bd, type: 3}
+      propertyPath: m_Name
+      value: Isles
+      objectReference: {fileID: 0}
+    - target: {fileID: 6414197282872597582, guid: 15f5a972476874c55ad4be88036ec4bd, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 15f5a972476874c55ad4be88036ec4bd, type: 3}
+--- !u!114 &446892259 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 966929265576952580, guid: 15f5a972476874c55ad4be88036ec4bd, type: 3}
+  m_PrefabInstance: {fileID: 446892258}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5ec1b1c45ac2431fad44904dbc01552, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SpellBrawl::SpellBrawl.ArenaView
+--- !u!4 &446892260 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 492439513077651063, guid: 15f5a972476874c55ad4be88036ec4bd, type: 3}
+  m_PrefabInstance: {fileID: 446892258}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &523928532
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2087413114}
+    m_Modifications:
+    - target: {fileID: 462612325791430329, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_Name
+      value: Mage 09
+      objectReference: {fileID: 0}
+    - target: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: previewSkin
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 7.608452
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.4721375
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.80901706
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.5877852
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+--- !u!4 &523928533 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 523928532}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &523928534 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 523928532}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9efe47dd94144a79a1e2fc8ed116949, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SpellBrawl::SpellBrawl.MageModel
+--- !u!1001 &584558974
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2087413114}
+    m_Modifications:
+    - target: {fileID: 462612325791430329, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_Name
+      value: Mage 08
+      objectReference: {fileID: 0}
+    - target: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: previewSkin
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 7.6084514
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 2.4721365
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.58778524
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.80901706
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+--- !u!4 &584558975 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 584558974}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &584558976 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 584558974}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9efe47dd94144a79a1e2fc8ed116949, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SpellBrawl::SpellBrawl.MageModel
+--- !u!1001 &695495784
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2087413114}
+    m_Modifications:
+    - target: {fileID: 462612325791430329, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_Name
+      value: Mage 07
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 4.7022815
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 6.4721365
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.30901694
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.95105654
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+--- !u!4 &695495785 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 695495784}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &695495786 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 695495784}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9efe47dd94144a79a1e2fc8ed116949, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SpellBrawl::SpellBrawl.MageModel
+--- !u!1 &1013562104
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1013562105}
+  m_Layer: 0
+  m_Name: Editor Preview
+  m_TagString: EditorOnly
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1013562105
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1013562104}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1331287356}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1076701339
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2087413114}
+    m_Modifications:
+    - target: {fileID: 462612325791430329, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_Name
+      value: Mage 04
+      objectReference: {fileID: 0}
+    - target: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: previewSkin
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -7.608453
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 2.4721365
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.5877853
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.809017
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+--- !u!4 &1076701340 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 1076701339}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1076701341 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 1076701339}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9efe47dd94144a79a1e2fc8ed116949, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SpellBrawl::SpellBrawl.MageModel
+--- !u!1001 &1100976866
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2123204180}
+    m_Modifications:
+    - target: {fileID: 1776246883471465205, guid: 5281ae36229f244aaadd1dece681cee7, type: 3}
+      propertyPath: m_Name
+      value: SpellView
+      objectReference: {fileID: 0}
+    - target: {fileID: 3295986445681696778, guid: 5281ae36229f244aaadd1dece681cee7, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3295986445681696778, guid: 5281ae36229f244aaadd1dece681cee7, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3295986445681696778, guid: 5281ae36229f244aaadd1dece681cee7, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3295986445681696778, guid: 5281ae36229f244aaadd1dece681cee7, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3295986445681696778, guid: 5281ae36229f244aaadd1dece681cee7, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3295986445681696778, guid: 5281ae36229f244aaadd1dece681cee7, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3295986445681696778, guid: 5281ae36229f244aaadd1dece681cee7, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3295986445681696778, guid: 5281ae36229f244aaadd1dece681cee7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3295986445681696778, guid: 5281ae36229f244aaadd1dece681cee7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3295986445681696778, guid: 5281ae36229f244aaadd1dece681cee7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5281ae36229f244aaadd1dece681cee7, type: 3}
+--- !u!114 &1100976867 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3758284362619281013, guid: 5281ae36229f244aaadd1dece681cee7, type: 3}
+  m_PrefabInstance: {fileID: 1100976866}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f90ea6cb0fa8042d38a13f552bcf961a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SpellBrawl::SpellBrawl.SpellView
+--- !u!4 &1100976868 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3295986445681696778, guid: 5281ae36229f244aaadd1dece681cee7, type: 3}
+  m_PrefabInstance: {fileID: 1100976866}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1253051354
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2087413114}
+    m_Modifications:
+    - target: {fileID: 462612325791430329, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_Name
+      value: Mage 03
+      objectReference: {fileID: 0}
+    - target: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: previewSkin
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -7.6084523
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.472136
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.809017
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.58778524
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+--- !u!4 &1253051355 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 1253051354}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1253051356 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 1253051354}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9efe47dd94144a79a1e2fc8ed116949, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SpellBrawl::SpellBrawl.MageModel
+--- !u!1 &1331287355
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1331287356}
+  - component: {fileID: 1331287357}
+  m_Layer: 0
+  m_Name: Preview Camera
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1331287356
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1331287355}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.18394653, y: -0, z: -0, w: 0.98293626}
+  m_LocalPosition: {x: 0, y: 5.7892447, z: -18.414097}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1013562105}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!20 &1331287357
+Camera:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1331287355}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_ClearFlags: 2
+  m_BackGroundColor: {r: 0.96862745, g: 0.62352943, b: 0.6509804, a: 1}
+  m_projectionMatrixMode: 1
+  m_GateFitMode: 2
+  m_FOVAxisMode: 0
+  m_Iso: 200
+  m_ShutterSpeed: 0.005
+  m_Aperture: 16
+  m_FocusDistance: 10
+  m_FocalLength: 50
+  m_BladeCount: 5
+  m_Curvature: {x: 2, y: 11}
+  m_BarrelClipping: 0.25
+  m_Anamorphism: 0
+  m_SensorSize: {x: 36, y: 24}
+  m_LensShift: {x: 0, y: 0}
+  m_NormalizedViewPortRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
+  near clip plane: 0.1
+  far clip plane: 330
+  field of view: 56
+  orthographic: 0
+  orthographic size: 5
+  m_Depth: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingPath: -1
+  m_TargetTexture: {fileID: 0}
+  m_TargetDisplay: 0
+  m_TargetEye: 3
+  m_HDR: 0
+  m_AllowMSAA: 1
+  m_AllowDynamicResolution: 0
+  m_ForceIntoRT: 0
+  m_OcclusionCulling: 1
+  m_StereoConvergence: 10
+  m_StereoSeparation: 0.022
+--- !u!1001 &1351034867
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2087413114}
+    m_Modifications:
+    - target: {fileID: 462612325791430329, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_Name
+      value: Mage 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: previewSkin
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 4.7022824
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -6.4721355
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.95105654
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.30901706
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+--- !u!114 &1351034868 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 1351034867}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9efe47dd94144a79a1e2fc8ed116949, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SpellBrawl::SpellBrawl.MageModel
+--- !u!4 &1351034869 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 1351034867}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1374882169
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2087413114}
+    m_Modifications:
+    - target: {fileID: 462612325791430329, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_Name
+      value: Mage 02
+      objectReference: {fileID: 0}
+    - target: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: previewSkin
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -4.7022824
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -6.472136
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.95105654
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.309017
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+--- !u!4 &1374882170 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 1374882169}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1374882171 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 1374882169}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9efe47dd94144a79a1e2fc8ed116949, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SpellBrawl::SpellBrawl.MageModel
+--- !u!1001 &1397912078
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2123204180}
+    m_Modifications:
+    - target: {fileID: 1413101368539029126, guid: 2afd7256bd0f84eac8db5979f916f1dc, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1413101368539029126, guid: 2afd7256bd0f84eac8db5979f916f1dc, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1413101368539029126, guid: 2afd7256bd0f84eac8db5979f916f1dc, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1413101368539029126, guid: 2afd7256bd0f84eac8db5979f916f1dc, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1413101368539029126, guid: 2afd7256bd0f84eac8db5979f916f1dc, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1413101368539029126, guid: 2afd7256bd0f84eac8db5979f916f1dc, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1413101368539029126, guid: 2afd7256bd0f84eac8db5979f916f1dc, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1413101368539029126, guid: 2afd7256bd0f84eac8db5979f916f1dc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1413101368539029126, guid: 2afd7256bd0f84eac8db5979f916f1dc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1413101368539029126, guid: 2afd7256bd0f84eac8db5979f916f1dc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1873398039561910717, guid: 2afd7256bd0f84eac8db5979f916f1dc, type: 3}
+      propertyPath: m_Name
+      value: Ruins
+      objectReference: {fileID: 0}
+    - target: {fileID: 1873398039561910717, guid: 2afd7256bd0f84eac8db5979f916f1dc, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 2afd7256bd0f84eac8db5979f916f1dc, type: 3}
+--- !u!114 &1397912079 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5428198611450581222, guid: 2afd7256bd0f84eac8db5979f916f1dc, type: 3}
+  m_PrefabInstance: {fileID: 1397912078}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5ec1b1c45ac2431fad44904dbc01552, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SpellBrawl::SpellBrawl.ArenaView
+--- !u!4 &1397912080 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1413101368539029126, guid: 2afd7256bd0f84eac8db5979f916f1dc, type: 3}
+  m_PrefabInstance: {fileID: 1397912078}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1605301833
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2087413114}
+    m_Modifications:
+    - target: {fileID: 462612325791430329, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_Name
+      value: Mage 05
+      objectReference: {fileID: 0}
+    - target: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: previewSkin
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -4.702282
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 6.4721365
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.30901697
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.95105654
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+--- !u!4 &1605301834 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 1605301833}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1605301835 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 1605301833}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9efe47dd94144a79a1e2fc8ed116949, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SpellBrawl::SpellBrawl.MageModel
+--- !u!1001 &2034741680
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2087413114}
+    m_Modifications:
+    - target: {fileID: 462612325791430329, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_Name
+      value: Mage 01
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+--- !u!4 &2034741681 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 2034741680}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2034741682 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+  m_PrefabInstance: {fileID: 2034741680}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9efe47dd94144a79a1e2fc8ed116949, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SpellBrawl::SpellBrawl.MageModel
+--- !u!1 &2087413113
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2087413114}
+  m_Layer: 0
+  m_Name: Mages
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2087413114
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2087413113}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2034741681}
+  - {fileID: 1374882170}
+  - {fileID: 1253051355}
+  - {fileID: 1076701340}
+  - {fileID: 1605301834}
+  - {fileID: 348250919}
+  - {fileID: 695495785}
+  - {fileID: 584558975}
+  - {fileID: 523928533}
+  - {fileID: 1351034869}
+  m_Father: {fileID: 2123204180}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2123204178
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2123204180}
+  - component: {fileID: 2123204179}
+  m_Layer: 0
+  m_Name: World
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2123204179
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2123204178}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93b5e3edc481c44b1b0f7fa04f562a7c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SpellBrawl::SpellBrawl.WorldView
+  standard: {fileID: 400327654}
+  ruins: {fileID: 1397912079}
+  isles: {fileID: 446892259}
+  actors:
+  - {fileID: 2034741682}
+  - {fileID: 1374882171}
+  - {fileID: 1253051356}
+  - {fileID: 1076701341}
+  - {fileID: 1605301835}
+  - {fileID: 348250920}
+  - {fileID: 695495786}
+  - {fileID: 584558976}
+  - {fileID: 523928534}
+  - {fileID: 1351034868}
+  spells: {fileID: 1100976867}
+  mageAnimation: {fileID: 11400000, guid: 1f92bd83ff3b44e9923c6fc7778c2c31, type: 2}
+--- !u!4 &2123204180
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2123204178}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 400327655}
+  - {fileID: 1397912080}
+  - {fileID: 446892260}
+  - {fileID: 2087413114}
+  - {fileID: 1100976868}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 232524761}
+  - {fileID: 1013562105}
+  - {fileID: 2123204180}

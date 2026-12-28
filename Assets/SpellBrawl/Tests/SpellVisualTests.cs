@@ -15,7 +15,7 @@ namespace SpellBrawl.Tests
         public void SetUp()
         {
             camera = new GameObject("Spell preview").AddComponent<Camera>();
-            effects = SpellView.Create(camera);
+            effects = VisualPrefabTests.SpellInstance(camera);
         }
 
         [TearDown]

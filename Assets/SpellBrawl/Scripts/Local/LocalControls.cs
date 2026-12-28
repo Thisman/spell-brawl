@@ -30,9 +30,9 @@ namespace SpellBrawl
                 prefersMouse = true;
             bool useTouch = mobile && !prefersMouse;
             if (useTouch == ShowTouchHud) return;
-            // Use the layout the user saw until the menu handles the release.
+            // Let the menu finish handling a press before switching input.
             if (ui.PointerBusy && (frame==null || !CanControl ||
-                ui.ScreenToUi(GameInput.Position).y<Max(TouchLayout.TopBar,ui.NavigationBounds(true).yMax))) return;
+                NavigationBounds.Contains(ui.ScreenToUi(GameInput.Position)))) return;
             ui.TouchMode = useTouch;
             ClearControls();
             if (useTouch) MouseMode();
@@ -55,26 +55,13 @@ namespace SpellBrawl
             }
         }
 
-        public static int ControlAt(Vector2 point, float width, float height, bool touch)
-        {
-            if (touch) return new TouchLayout(width,height).Hit(point);
-            if (point.x > width-285 && point.y < 73) return -2;
-            for (int i = 0; i < 8; i++)
-            {
-                var tile = DesktopTile(i,width,height);
-                if (tile.Contains(point)) return i<5 ? i : -2;
-                if (i<5 && point.y >= tile.yMax && point.y < tile.yMax+14 &&
-                    Abs(point.x-tile.center.x) <= (i == 0 ? 21 : 14)) return i;
-            }
-            return -1;
-        }
-
         void CameraControl(float dt)
         {
             pressedSlot = -1;
+            if (hud?.Root.panel == null) return;
             if (ShowTouchHud)
             {
-                touch.Read(ScreenArea,ui.Scale,!Me.alive,ui.NavigationBounds(true));
+                touch.Read(hud,ScreenArea,ui.Scale,!Me.alive,NavigationBounds);
                 if (!Me.alive)
                 {
                     if (touch.Cast==0) NextSpectator();
@@ -93,9 +80,8 @@ namespace SpellBrawl
             hadLock = capture;
             int edge = 0;
             if (!GameInput.Holding) mouseFire = false;
-            int control = capture ? -1 : ControlAt(ui.ScreenToUi(GameInput.Position),
-                ScreenArea.width/ui.Scale,ScreenArea.height/ui.Scale,false);
-            if (GameInput.Pressed && control != -2)
+            int control = capture ? HudBindings.Arena : hud.Hit(ui.ScreenToUi(GameInput.Position),false,NavigationBounds);
+            if (GameInput.Pressed && control != HudBindings.Blocked)
             {
                 if (!Me.alive) NextSpectator();
                 else
@@ -105,7 +91,7 @@ namespace SpellBrawl
                 }
                 if (control < 0 && look && !capture) MouseMode(true);
             }
-            if ((look && control == -1) || GameInput.Turning)
+            if ((look && control == HudBindings.Arena) || GameInput.Turning)
             {
                 float sensitivity = look ? 1f : 1.2f;
                 var movement = ui.Settings.LookDelta(GameInput.Delta);

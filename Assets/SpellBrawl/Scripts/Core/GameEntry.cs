@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace SpellBrawl
 {
-    [RequireComponent(typeof(Camera))]
+    [DefaultExecutionOrder(-100)]
+    [RequireComponent(typeof(LocalGame))]
 #if UNITY_6000_7_OR_NEWER
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 #endif
@@ -39,7 +40,6 @@ namespace SpellBrawl
                 if (!PlayerPrefs.HasKey("spellbrawl.language") && (language == "en" || language == "ru"))
                     PlayerPrefs.SetString("spellbrawl.language", language);
             }
-            gameObject.AddComponent<LocalGame>();
         }
     }
 }

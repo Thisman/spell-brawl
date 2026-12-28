@@ -1,0 +1,40 @@
+#nav {
+    position: absolute;
+    top: 28px;
+    right: 38px;
+    height: var(--control-size);
+}
+#nav #gear { margin-right: 12px; margin-left: 12px; }
+#nav #language { width: 114px; }
+#language .action { color: #a38ec2; }
+#language #caption { white-space: nowrap; }
+#nav.in-room { top: 12px; right: 16px; }
+#nav.in-room #gear { margin-right: 8px; margin-left: 8px; }
+#nav.in-room #language { width: 112px; }
+#notice { max-width: 42%; }
+
+#pause-panel { width: 414px; }
+#pause-panel > TemplateContainer { margin-top: 16px; }
+
+#dialog-panel { width: 514px; min-height: 256px; }
+#dialog-panel #description { margin-top: 16px; flex-shrink: 0; }
+#dialog-panel #input { height: var(--control-size); margin-top: 16px; }
+#dialog-panel .actions { margin-top: 16px; justify-content: space-between; }
+#dialog-panel #confirm, #dialog-panel #cancel { width: 48%; }
+#dialog-panel.edit { min-height: 292px; }
+#dialog-panel.join { width: 450px; min-height: 292px; }
+#dialog-panel.join #confirm { width: 100%; }
+#dialog-panel.join #input .unity-base-text-field__input { font-size: 24px; -unity-text-align: middle-center; }
+
+#hint-anchor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 12px 6px;
+}
+#hint-anchor #hint {
+    position: relative;
+    top: auto;
+    max-width: 356px;
+    align-self: stretch;
+}

@@ -1,0 +1,19 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="SceneUiPreview.uss" />
+    <ui:VisualElement name="preview-toolbar">
+        <ui:Button name="choose" text="Frontend/Home ▾" />
+        <ui:Button name="edit" text="Открыть UXML" />
+        <ui:Button name="side" class="sb-icon-button">
+            <ui:VisualElement class="sb-tool-icon" picking-mode="Ignore" />
+        </ui:Button>
+        <ui:Button name="expand" class="sb-icon-button">
+            <ui:VisualElement class="sb-tool-icon" picking-mode="Ignore" />
+        </ui:Button>
+        <ui:Button name="hide" class="sb-icon-button" tooltip="Скрыть макет. Вернуть через Spell Brawl → UI Preview → Show in Scene View">
+            <ui:VisualElement class="sb-tool-icon" picking-mode="Ignore" />
+        </ui:Button>
+    </ui:VisualElement>
+    <ui:VisualElement name="stage-area" picking-mode="Ignore">
+        <ui:VisualElement name="canvas" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

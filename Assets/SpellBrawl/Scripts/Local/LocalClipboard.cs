@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace SpellBrawl
 {
@@ -36,23 +37,31 @@ namespace SpellBrawl
 
         // Register only controls drawn in this frame, in fractions of the
         // canvas so changing the render resolution cannot move a hit target.
-        (Rect code, Rect share, string text, bool english) activeCopy, visibleCopy;
+        (Rect code, Rect share, string text, bool english, bool manual) activeCopy, visibleCopy;
         string pendingCopy, manualCopy;
 
         Rect CanvasRect(Rect r) => new Rect(r.x/W,r.y/H,r.width/W,r.height/H);
 #endif
 
-        void PrepareInvitationCopy(Rect shareBox, Rect codeBox)
+        void PrepareInvitationCopy(VisualElement root, VisualElement share, VisualElement code)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
-            if (!ui.SettingsVisible && !overlay && popup == Popup.None) visibleCopy = (CanvasRect(codeBox),CanvasRect(shareBox),Room.code,english);
+            if (ui.SettingsVisible || overlay || popup != Popup.None || !(code.worldBound.width > 0)) return;
+            // Keep the browser's native pointer targets aligned after layout or resolution changes.
+            Rect Bounds(VisualElement element)
+            {
+                Rect bounds = element.worldBound;
+                bounds.position -= root.worldBound.position;
+                return CanvasRect(bounds);
+            }
+            visibleCopy = (Bounds(code),RoomClient.CanCopyInviteLink ? Bounds(share) : default,Room.code,english,false);
 #endif
         }
 
         void ManualCopyField(Rect field)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
-            visibleCopy = (CanvasRect(field),default,manualCopy,english);
+            visibleCopy = (CanvasRect(field),default,manualCopy,english,true);
 #endif
         }
 
@@ -70,7 +79,7 @@ namespace SpellBrawl
                 if (next.text == null) return;
                 var c = next.code;
                 var l = next.share;
-                if (l == default) SpellBrawl_ManualCopy(next.text,c.x,c.y,c.width,c.height);
+                if (next.manual) SpellBrawl_ManualCopy(next.text,c.x,c.y,c.width,c.height);
                 else SpellBrawl_WatchCopy(next.text,RoomClient.InviteUrl(next.text),
                     c.x,c.y,c.width,c.height,l.x,l.y,l.width,l.height);
             }

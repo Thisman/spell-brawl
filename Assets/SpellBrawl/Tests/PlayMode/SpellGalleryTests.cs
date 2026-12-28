@@ -48,8 +48,13 @@ namespace SpellBrawl.PlayTests
             Assert.AreEqual(3,tabs.childCount);
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/SpellBrawl/Prefabs/UI/ActionButton.prefab");
             Assert.IsNotNull(prefab);
+            var cell = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/SpellBrawl/Prefabs/UI/SelectionSlot.prefab");
+            Assert.IsNotNull(cell);
             foreach (var button in root.Query<Button>().ToList())
-                Assert.AreSame(prefab,button.GetFirstAncestorOfType<PrefabSlot>()?.Prefab);
+            {
+                var expected = button.ClassListContains("selection-cell") ? cell : prefab;
+                Assert.AreSame(expected,button.GetFirstAncestorOfType<PrefabSlot>()?.Prefab);
+            }
 
             if (!Headless)
             {
@@ -79,7 +84,9 @@ namespace SpellBrawl.PlayTests
                     for (int i = 0; i < tabs.childCount; i++)
                     {
                         Assert.AreEqual(i == index,tabs[i].ClassListContains("primary"));
-                        Assert.AreEqual(captions[i],tabs[i].Q<Label>("caption").text);
+                        var caption = tabs[i].Q<Label>("caption");
+                        Assert.AreEqual(captions[i],caption.text);
+                        if (!Headless) Assert.LessOrEqual(caption.worldBound.height,29,caption.text);
                     }
                     var card = Cards.All[Read<SpellDemo>(gallery,"demo").index];
                     Assert.AreEqual(english ? card.nameEn : card.nameRu,root.Q<Label>("card-name").text);

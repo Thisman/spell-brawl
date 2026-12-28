@@ -44,15 +44,25 @@ namespace SpellBrawl
 
             public Layer(string name) => this.name = name;
 
-            public void Load()
+            public void Load(System.Action<Scene> ready = null)
             {
                 var scene = SceneManager.GetSceneByName(name);
-                if (scene.isLoaded) { Attach(scene); return; }
+                void Activate(Scene layer)
+                {
+#if UNITY_EDITOR
+                    // Standalone composition cameras are stripped in players.
+                    foreach (var root in layer.GetRootGameObjects())
+                        if (root.CompareTag("EditorOnly")) root.SetActive(false);
+#endif
+                    Attach(layer);
+                    ready?.Invoke(layer);
+                }
+                if (scene.isLoaded) { Activate(scene); return; }
                 SceneManager.LoadSceneAsync(name,LoadSceneMode.Additive).completed += _ =>
                 {
                     owned = SceneManager.GetSceneByName(name);
                     if (released) Dispose();
-                    else Attach(owned);
+                    else Activate(owned);
                 };
             }
 
@@ -78,16 +88,17 @@ namespace SpellBrawl
                     SceneManager.UnloadSceneAsync(owned);
             }
 
-            public void Layout(bool visible,Rect area,float scale,bool touch)
+            public void Layout(bool visible,Rect area,float scale)
             {
                 if (Root == null) return;
                 Show(Root,visible);
+#if (UNITY_IOS || UNITY_ANDROID) && !UNITY_EDITOR
                 if (!visible) return;
-                Root.EnableInClassList("touch",touch);
                 Root.style.left = area.x/scale;
                 Root.style.top = (Screen.height-area.yMax)/scale;
                 Root.style.right = (Screen.width-area.xMax)/scale;
                 Root.style.bottom = area.y/scale;
+#endif
             }
         }
 
@@ -113,8 +124,11 @@ namespace SpellBrawl
         {
             if (ui == null || overlays?.Root == null || ui.Scale <= 0) return false;
             ui.ReadPointer();
-            if (panelSettings.scale != ui.Scale) panelSettings.scale = ui.Scale;
-            overlays.Layout(true,ScreenArea,ui.Scale,ui.TouchMode);
+            // GamePanel expands to the full window in both Edit and Play Mode.
+            // Only a native safe area can require a smaller scale.
+            float safeScale = ui.Scale / DisplayScale(Screen.width,Screen.height);
+            if (panelSettings.scale != safeScale) panelSettings.scale = safeScale;
+            overlays.Layout(true,ScreenArea,ui.Scale);
             return true;
         }
 

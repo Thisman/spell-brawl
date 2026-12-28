@@ -1,12 +1,27 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Template name="Button" src="../Components/Button.uxml" />
-    <ui:VisualElement class="screen center shade">
+    <Style src="../Game.uss" />
+    <Style src="Overlay.uss" />
+    <ui:VisualElement class="game screen center shade">
         <ui:VisualElement name="dialog-panel" class="panel">
-            <ui:VisualElement class="row "><ui:Label name="heading" class="heading stretch" enable-rich-text="false" text="" /><ui:Instance name="close" class="close" template="Button" /></ui:VisualElement>
-            <ui:Label name="description" class="body" enable-rich-text="false" text="" />
-            <ui:TextField name="input" class="field" />
-            <ui:VisualElement name="space" class="stretch" />
-            <ui:VisualElement class="row actions"><ui:Instance name="cancel" template="Button" /><ui:VisualElement name="space" class="stretch" /><ui:Instance name="confirm" class="primary" template="Button" /></ui:VisualElement>
+            <ui:VisualElement class="row">
+                <ui:Label name="heading" class="heading stretch" enable-rich-text="false" text="Покинуть комнату?" />
+                <ui:Instance name="close" class="close" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="" icon="X" />
+                </ui:Instance>
+            </ui:VisualElement>
+            <ui:Label name="description" class="body" enable-rich-text="false" text="Вернуться можно по коду, пока остальные в комнате." />
+            <ui:TextField name="input" class="field" style="display: none;" />
+            <ui:VisualElement class="stretch" />
+            <ui:VisualElement class="row actions">
+                <ui:Instance name="cancel" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="Остаться" />
+                </ui:Instance>
+                <ui:VisualElement class="stretch" />
+                <ui:Instance name="confirm" class="primary" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="Выйти" icon="LogOut" />
+                </ui:Instance>
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

@@ -268,17 +268,17 @@ namespace SpellBrawl.Editor
             return tr;
         }
 
-        GameObject Platform()
+        void BakePlatform()
         {
             var root = RootObject("Floating sundial");
             root.transform.rotation = Quaternion.Euler(0, 180, 0);
             Attach(root.transform, "platform", Stage.Wardrobe);
             Attach(root.transform, "inlay", Stage.Wardrobe);
             Draw(root.transform, "Sparks", motes, Surface(0, Stage.Wardrobe, 3, 0));
-            return SavePrefab(root,Prefabs+"Models/Sundial");
+            SavePrefab(root,Prefabs+"Models/Sundial");
         }
 
-        MageModel BakeModel(bool preview)
+        void BakeModel(bool preview)
         {
             string name = preview ? "Mage Preview" : "Mage";
             string lod = preview ? "preview/" : "arena/";
@@ -331,13 +331,32 @@ namespace SpellBrawl.Editor
                 current.staff = Equipment("staff"+i,i,"Staff");
                 current.jewel = current.staff.GetChild(0);
             }
-            return SavePrefab(mage.gameObject,Prefabs+"Models/"+name).GetComponent<MageModel>();
+            if (!preview) AddAfterimages(mage,echo);
+            SavePrefab(mage.gameObject,Prefabs+"Models/"+name);
+        }
+
+        static void AddAfterimages(MageModel mage, Material material)
+        {
+            mage.trailRenderers = new MeshRenderer[MageAfterimages.Count];
+            for (int i=0;i<mage.trailRenderers.Length;i++)
+            {
+                var part = new GameObject("Afterimage "+(i+1),typeof(MeshFilter),typeof(MeshRenderer));
+                part.transform.SetParent(mage.transform,false);
+                part.SetActive(false);
+                var renderer = part.GetComponent<MeshRenderer>();
+                renderer.enabled = false;
+                renderer.sharedMaterial = material;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                renderer.lightProbeUsage = LightProbeUsage.Off;
+                renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+                mage.trailRenderers[i] = renderer;
+            }
         }
 
         public void Bake()
         {
             var library = ScriptableObject.CreateInstance<MageParts>();
-            library.echo = echo;
             library.jewelEmission = new Color[SkinCount];
             library.jewelGlow = new Color[SkinCount];
             for (int i = 0; i < SkinCount; i++)
@@ -345,9 +364,9 @@ namespace SpellBrawl.Editor
                 library.jewelEmission[i] = dyes[i*PaletteWidth+15];
                 library.jewelGlow[i] = dyes[i*PaletteWidth+14];
             }
-            library.arena = BakeModel(false);
-            library.preview = BakeModel(true);
-            library.platform = Platform();
+            BakeModel(false);
+            BakeModel(true);
+            BakePlatform();
             Save(library,Catalog+"MageParts.asset");
             Object.DestroyImmediate(glow);
             Object.DestroyImmediate(shadow);

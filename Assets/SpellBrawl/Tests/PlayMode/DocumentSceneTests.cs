@@ -56,6 +56,81 @@ namespace SpellBrawl.PlayTests
             yield return null;
         }
 
+        Scene gallery;
+
+        [UnityTearDown]
+        public IEnumerator UnloadGallery()
+        {
+            if (!gallery.IsValid() || !gallery.isLoaded) yield break;
+            SceneManager.SetActiveScene(SceneManager.CreateScene("AfterGallery"));
+            yield return SceneManager.UnloadSceneAsync(gallery);
+        }
+
+        static void CheckPadding(VisualElement element, string path)
+        {
+            // UI Toolkit rounds safe-area scaled coordinates to display pixels.
+            var style = element.resolvedStyle;
+            Assert.AreEqual(10,style.paddingTop,1,path);
+            Assert.AreEqual(10,style.paddingRight,1,path);
+            Assert.AreEqual(10,style.paddingBottom,1,path);
+            Assert.AreEqual(10,style.paddingLeft,1,path);
+        }
+
+        static void CheckIcon(VisualElement icon, string path)
+        {
+            CheckPadding(icon,path);
+            Assert.AreEqual(48,icon.worldBound.width,1,path);
+            Assert.AreEqual(48,icon.worldBound.height,1,path);
+            Assert.AreEqual(new Length(28),icon.resolvedStyle.backgroundSize.x,path);
+            Assert.AreEqual(new Length(28),icon.resolvedStyle.backgroundSize.y,path);
+        }
+
+        [UnityTest]
+        public IEnumerator SharedControlsKeepTheirSizeAndTextCase()
+        {
+            var font = UnityEditor.AssetDatabase.LoadAssetAtPath<Font>("Assets/SpellBrawl/Art/Fonts/Resources/SpellBrawl.ttf");
+            Assert.IsTrue(font);
+            foreach (string scene in new[] { "Customization", "Effects", "Spells" })
+            {
+                yield return TestScenes.Load(scene,LoadSceneMode.Single);
+                yield return null;
+                yield return null;
+                gallery = SceneManager.GetActiveScene();
+                var page = Document(scene,"Gallery");
+                foreach (var button in page.Query<Button>().ToList())
+                {
+                    if (button.worldBound.width <= 0 || !button.visible) continue;
+                    string path = scene+"/"+button.parent.parent.name;
+                    Assert.AreEqual(48,button.worldBound.height,1,path);
+                    CheckPadding(button,path);
+                    var icon = button.Q("icon");
+                    var caption = button.Q<Label>("caption");
+                    Assert.AreSame(font,caption.resolvedStyle.unityFont,path);
+                    if (icon.resolvedStyle.display != DisplayStyle.None)
+                    {
+                        CheckIcon(icon,path);
+                        Assert.AreEqual(button.worldBound.height,icon.worldBound.height,1,path);
+                        Assert.AreEqual(button.worldBound.center.y,icon.worldBound.center.y,1,path);
+                        Assert.AreEqual(24,icon.worldBound.center.x-button.worldBound.x,1,path);
+                    }
+                    if (button.ClassListContains("selection-cell"))
+                    {
+                        Assert.AreEqual(48,button.worldBound.width,1,path);
+                        continue;
+                    }
+                    if (caption.text.Length > 1)
+                        Assert.AreNotEqual(caption.text.ToUpperInvariant(),caption.text,path);
+                }
+                if (scene == "Customization") continue;
+                var pause = page.Q("pause");
+                var replay = page.Q("replay");
+                Assert.AreEqual(pause.worldBound.size.x,replay.worldBound.size.x,1);
+                Assert.AreEqual(pause.worldBound.size.y,replay.worldBound.size.y,1);
+                Assert.AreEqual(pause.Q<Label>("caption").resolvedStyle.fontSize,
+                    replay.Q<Label>("caption").resolvedStyle.fontSize);
+            }
+        }
+
         [UnityTest]
         public IEnumerator QuickPlayUsesBothDocumentsAndReleasesThemWhenMainUnloads()
         {
@@ -88,6 +163,15 @@ namespace SpellBrawl.PlayTests
                 frontend = Document("Frontend","Frontend");
                 var home = Visible(frontend,"home");
                 Visible(home,"name");
+                CheckIcon(Visible(home,"user"),"user");
+                foreach (string name in new[] { "play", "customize", "dice" })
+                {
+                    var action = Visible(home,name).Q<Button>();
+                    CheckPadding(action,name);
+                    CheckIcon(Visible(action,"icon"),name);
+                    Assert.AreEqual(48,action.worldBound.height,1,name);
+                    Assert.AreEqual(action.worldBound.x,action.Q("icon").worldBound.x,1,name);
+                }
                 yield return Submit(home,"customize");
                 var outfit = Visible(frontend,"outfit");
                 Assert.Less(Visible(outfit,"palette").worldBound.yMax,Visible(outfit,"hat").worldBound.y);
@@ -102,11 +186,9 @@ namespace SpellBrawl.PlayTests
                 for (int i=4; i<DraftRules.PickCount; ++i)
                 {
                     var item = Visible(draft,"pick"+i);
-                    Assert.AreEqual(52,item.resolvedStyle.width,1);
-                    Assert.AreEqual(52,item.resolvedStyle.height,1);
-                    var icon = item.resolvedStyle.backgroundSize;
-                    Assert.AreEqual(Length.Percent(68),icon.x);
-                    Assert.AreEqual(Length.Percent(68),icon.y);
+                    Assert.AreEqual(48,item.resolvedStyle.width,1);
+                    Assert.AreEqual(48,item.resolvedStyle.height,1);
+                    CheckIcon(Visible(item,"icon"),item.name);
                 }
                 for (int i=0; i<DraftRules.PickCount; ++i)
                 {
@@ -115,11 +197,18 @@ namespace SpellBrawl.PlayTests
                     Assert.IsNotEmpty(((Label)Visible(draft.Q(choice),"title")).text);
                     yield return Submit(draft,choice);
                     if (i+1<DraftRules.PickCount)
+                    {
                         Assert.IsTrue(draft.Q("pick"+(i+1)).ClassListContains("current"));
+                        var chosen = draft.Q("pick"+i);
+                        Assert.IsNotNull(Visible(chosen,"icon").resolvedStyle.backgroundImage.texture);
+                        Assert.AreEqual(DisplayStyle.None,chosen.Q("caption").resolvedStyle.display);
+                    }
                 }
                 Assert.AreEqual(DisplayStyle.None,draft.resolvedStyle.display);
                 var hud = Visible(battle,"hud");
-                Visible(hud,"attack");
+                var attack = Visible(hud,"attack");
+                CheckPadding(attack.Q<Button>(),"attack");
+                CheckIcon(Visible(attack,"icon"),"attack");
                 Visible(hud,"spell-one");
                 Visible(hud,"health-track");
                 yield return Submit(Visible(overlay,"nav"),"gear");

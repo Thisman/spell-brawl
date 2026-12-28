@@ -14,14 +14,18 @@
     -unity-text-align: middle-center;
     text-shadow: 0 2px 0 #201334;
 }
-.battle-hud.touch .unity-label { font-size: 19px; }
-.battle-hud .hud-symbol {
-    width: 18px;
-    height: 18px;
-    margin-right: 8px;
-    -unity-background-scale-mode: scale-to-fit;
-    -unity-background-image-tint-color: #fff6e9;
+/* Only show the standard battle state when editing the document. */
+.battle-hud #danger-edges, .battle-hud #defeat, .battle-hud #conditions,
+.battle-hud #countdown, .battle-hud #impact,
+.battle-hud #watching, .battle-hud #target,
+.battle-hud #red-team, .battle-hud .hud-plate, .battle-hud .hud-number,
+.battle-hud .hud-feed, .battle-hud #items .slot-key {
+    display: none;
 }
+.battle-hud #people { background-image: url("../../Art/UI/Resources/Icons/Menu/Users.png"); }
+.battle-hud #skull, .battle-hud #elimination { background-image: url("../../Art/UI/Resources/Icons/Menu/Skull.png"); }
+.battle-hud #zone-icon { background-image: url("../../Art/UI/Resources/Icons/Menu/Timer.png"); }
+.battle-hud #zone-icon.shrinking { background-image: url("../../Art/UI/Resources/Icons/Menu/Flame.png"); }
 
 /* World-space labels and hit feedback */
 .battle-hud .hud-plate {
@@ -29,6 +33,8 @@
     top: 0;
     left: 0;
     width: 360px;
+    margin-left: -180px;
+    margin-top: -38px;
     align-items: center;
     justify-content: flex-end;
     height: 38px;
@@ -46,22 +52,28 @@
     border-color: #291934;
     border-width: 1px 1px 2px 1px;
 }
-.battle-hud.touch .plate-track { width: 97px; height: 11px; }
-.battle-hud .plate-health { height: 100%; border-top-width: 2px; border-top-color: rgba(255,255,255,0.27); }
+.battle-hud .plate-health { height: 100%; background-color: #ff6c5a; border-top-width: 2px; border-top-color: rgba(255,255,255,0.27); }
+.battle-hud .plate-health.team-blue { background-color: #52ceff; }
+.battle-hud .plate-health.team-red { background-color: #ff6485; }
+.battle-hud .hud-number.heal { color: #86ff87; }
+.battle-hud .hud-number.absorbed { color: #7fdcff; }
 .battle-hud .hud-number {
+    color: #fff496;
     position: absolute;
     left: 0;
     top: 0;
     width: 180px;
+    margin-left: -90px;
     height: 32px;
     font-size: 19px;
 }
-.battle-hud.touch .hud-number { font-size: 24px; }
 .battle-hud #target {
     position: absolute;
     top: 0;
     left: 0;
     width: 17px;
+    margin-left: -8.5px;
+    margin-top: -8.5px;
     height: 17px;
     border-width: 2px;
     border-radius: 4px;
@@ -76,6 +88,8 @@
     top: 0;
     left: 0;
     width: 36px;
+    margin-left: -18px;
+    margin-top: -18px;
     height: 36px;
     rotate: 45deg;
 }
@@ -88,20 +102,19 @@
 .battle-hud .impact-bottom { bottom: 0; }
 
 /* Top centre status panel and elimination feed */
-.battle-hud #overview-anchor { position: absolute; top: 22px; align-items: center; }
+.battle-hud #overview-anchor { position: absolute; left: 0; right: 0; top: 22px; align-items: center; }
 .battle-hud #overview {
     flex-direction: row;
     align-items: center;
-    padding: 0 16px;
-    height: 46px;
+    padding: 0 10px;
+    height: 52px;
     border-width: 2px;
     border-radius: 6px;
     border-color: #9074aa;
     background-color: rgba(33,21,50,0.93);
 }
-.battle-hud.touch #overview { height: 56px; }
-.battle-hud .overview-split { width: 2px; height: 50%; background-color: rgba(188,169,234,0.4); margin: 0 16px; }
-.battle-hud #red-team { color: #ff7495; margin-left: 18px; }
+.battle-hud .overview-split { width: 2px; height: 50%; background-color: rgba(188,169,234,0.4); margin: 0 6px; }
+.battle-hud #red-team { color: #ff7495; margin-left: 12px; }
 .battle-hud #survivors.blue { color: #6de3ff; }
 .battle-hud #zone-icon { -unity-background-image-tint-color: #ffdd6e; }
 .battle-hud #zone-time { color: #ffdd6e; }
@@ -111,19 +124,20 @@
     border-radius: 4px;
     background-color: rgba(20,11,49,0.7);
 }
-.battle-hud #kill-feed { position: absolute; right: 24px; align-items: flex-end; }
+.battle-hud #kill-feed { position: absolute; top: 84px; right: 24px; align-items: flex-end; }
 .battle-hud .hud-feed {
     flex-direction: row;
-    padding: 7px 11px;
+    padding: 0 10px;
     margin-bottom: 6px;
     align-items: center;
     border-radius: 4px;
     background-color: rgba(37,20,66,0.75);
 }
-.battle-hud .frag-icon { margin: 0 8px; -unity-background-image-tint-color: #ffb984; }
+.battle-hud .frag-icon { -unity-background-image-tint-color: #ffb984; }
 .battle-hud #countdown {
     position: absolute;
     top: 27%;
+    font-size: 97px;
     width: 100%;
     color: #ffda46;
     text-shadow: 0 5px 0 #d76124;
@@ -131,10 +145,12 @@
     -unity-text-outline-width: 2px;
 }
 .battle-hud #conditions {
-    position: absolute;
     align-items: center;
+    padding: 0 18px;
+    margin-bottom: 12px;
     width: 100%;
 }
+.battle-hud #condition-text { max-width: 100%; }
 .battle-hud #condition-text, .battle-hud #card-tip {
     color: #ffeab3;
     white-space: normal;
@@ -145,7 +161,11 @@
 .battle-hud #condition-text.outside { background-color: rgba(189,52,58,0.93); }
 .battle-hud #card-tip {
     position: absolute;
+    visibility: hidden;
     width: 350px;
+    bottom: 100%;
+    margin-bottom: 12px;
+    left: 0;
     border-color: #9d7ec2;
     border-width: 2px;
     padding: 10px 12px;
@@ -154,8 +174,18 @@
 }
 
 /* Equipped cards, key caps and health */
-.battle-hud #health-track {
+.battle-hud #equipment {
     position: absolute;
+    bottom: 39px;
+    left: 0;
+    right: 0;
+    align-items: center;
+}
+.battle-hud #spells, .battle-hud #items { flex-direction: row; }
+.battle-hud #items { position: absolute; right: 23px; bottom: 39px; }
+.battle-hud #health-track {
+    height: 28px;
+    margin-bottom: 15px;
     border-color: #221336;
     border-width: 3px;
     border-radius: 3px;
@@ -167,46 +197,48 @@
 .battle-hud .health-light { height: 42%; background-color: #75e278; }
 .battle-hud .health-shine { height: 16%; background-color: #c0ff99; }
 .battle-hud .hud-slot {
-    position: absolute;
+    margin-right: 12px;
+    flex-shrink: 0;
     align-items: center;
-    width: 63px;
-    height: 63px;
+    width: var(--slot-size);
+    height: var(--slot-size);
 }
-.battle-hud .slot-rim {
-    position: absolute;
-    top: 3px; left: 6px; right: 6px;
-    height: 3px;
-}
+.battle-hud #ultimate { margin-left: 6px; margin-right: 0; }
+.battle-hud #item-three { margin-right: 0; }
+.battle-hud #ultimate #rim { background-color: #ffda68; }
+.battle-hud .hud-slot.recharging #rim, .battle-hud #ultimate.recharging #rim { background-color: #6c6084; }
+.battle-hud #attack #icon { background-image: url("../../Art/UI/Resources/Icons/Cards/bolt.png"); }
+.battle-hud #spell-one #icon { background-image: url("../../Art/UI/Resources/Icons/Cards/fireball.png"); }
+.battle-hud #spell-two #icon { background-image: url("../../Art/UI/Resources/Icons/Cards/hook.png"); }
+.battle-hud #spell-three #icon { background-image: url("../../Art/UI/Resources/Icons/Cards/aegis.png"); }
+.battle-hud #ultimate #icon { background-image: url("../../Art/UI/Resources/Icons/Cards/blackhole.png"); }
+.battle-hud #item-one #icon { background-image: url("../../Art/UI/Resources/Icons/Cards/boots.png"); }
+.battle-hud #item-two #icon { background-image: url("../../Art/UI/Resources/Icons/Cards/heart.png"); }
+.battle-hud #item-three #icon { background-image: url("../../Art/UI/Resources/Icons/Cards/lens.png"); }
 .battle-hud #ultimate .button-frame, .battle-hud .engaged .button-frame {
     background-image: url("../Components/ButtonGold.png");
-    -unity-slice-bottom: 15;
-    bottom: -6px;
 }
 .battle-hud .action #caption { display: none; }
-.battle-hud .engaged .action { translate: 0 3px; }
-.battle-hud .engaged .button-frame { bottom: 0; }
-.battle-hud .slot-cooldown {
-    position: absolute;
-    left: 0; right: 0; top: 0; bottom: 0;
-    font-size: 22px;
-    color: white;
-    background-color: rgba(25,16,45,0.74);
-    border-radius: 3px;
-}
-.battle-hud.touch .slot-cooldown { font-size: 28px; }
-.battle-hud .slot-key {
-    position: absolute;
-    bottom: -14px;
-    padding: 2px 5px;
-    height: 26px;
-    min-width: 27px;
-    border-width: 2px;
-    border-color: #a68bcc;
-    background-color: #1e1535;
-    font-size: 13px;
-}
 
-/* Touch controls use the same positions and hit areas as TouchLayout. */
+/* Touch input overlays the desktop HUD without shifting equipment. */
+.battle-hud #touch-input { visibility: hidden; }
+.battle-hud #touch-input.preview-touch { visibility: visible; }
+.battle-hud #camera-stick { width: 222px; height: 222px; left: 40px; bottom: 40px; }
+.battle-hud #walk-pad {
+    position: absolute;
+    right: 34px;
+    bottom: 130px;
+    width: 168px;
+    height: 168px;
+    align-items: center;
+    justify-content: center;
+}
+.battle-hud #up { top: 0; }
+.battle-hud #down { bottom: 0; }
+.battle-hud #left { left: 0; }
+.battle-hud #right { right: 0; }
+.battle-hud .touch-key #icon { background-image: url("../../Art/UI/Resources/Icons/Menu/ArrowRight.png"); }
+.battle-hud #jump #icon { background-image: url("../../Art/UI/Resources/Icons/Menu/ChevronRight.png"); }
 .battle-hud #camera-stick, .battle-hud #camera-knob, .battle-hud .knob-core {
     position: absolute;
     border-color: #b9a2df;
@@ -216,7 +248,7 @@
     justify-content: center;
     align-items: center;
 }
-.battle-hud #camera-knob { background-color: #e0d2ff; border-color: #210f32; }
+.battle-hud #camera-knob { width: 40%; height: 40%; background-color: #e0d2ff; border-color: #210f32; }
 .battle-hud #camera-knob.engaged { background-color: #ffd865; }
 .battle-hud .knob-core { width: 88%; height: 88%; border-width: 0; background-color: #7854b3; }
 .battle-hud .tick { position: absolute; background-color: #fff6e9; }
@@ -227,23 +259,11 @@
 .battle-hud .west { left: 6%; }
 .battle-hud .east { right: 6%; }
 .battle-hud .touch-key { position: absolute; }
-.battle-hud #jump-button { flex-grow: 1; }
-.battle-hud .touch-key .action { padding: 0; }
-.battle-hud .touch-key #icon, .battle-hud #double-arrow {
-    position: absolute;
-    width: 58%;
-    height: 58%;
-    -unity-background-scale-mode: scale-to-fit;
-    -unity-background-image-tint-color: #fff6e9;
-}
-.battle-hud #up #icon, .battle-hud #jump #icon, .battle-hud #double-arrow { rotate: -90deg; }
+.battle-hud #up #icon, .battle-hud #jump #icon { rotate: -90deg; }
 .battle-hud #left #icon { rotate: 180deg; }
 .battle-hud #down #icon { rotate: 90deg; }
-.battle-hud #jump #icon { top: 9%; -unity-background-image-tint-color: #ffd865; }
-.battle-hud #double-arrow { top: 31%; left: 21%; -unity-background-image-tint-color: #ffd865; }
-.battle-hud #touch-input .touch-key.engaged #icon, .battle-hud #touch-input .touch-key.engaged #double-arrow {
-    -unity-background-image-tint-color: #210f32;
-}
+.battle-hud #jump #icon { -unity-background-image-tint-color: #ffd865; }
+.battle-hud #touch-input .touch-key.engaged #icon { -unity-background-image-tint-color: #210f32; }
 
 /* Damage vignette and transition from elimination to spectating. */
 .battle-hud .danger-band { border-color: #ff371d; }
@@ -254,6 +274,7 @@
 .battle-hud .band-5 { border-width: 42px; margin: 101px; opacity: 0.09; }
 .battle-hud #defeat { align-items: center; padding-top: 100px; }
 .battle-hud #defeat-text {
+    font-size: 54px;
     color: #ffe2aa;
     text-shadow: 0 4px 0 #a43446;
     -unity-text-outline-color: #210f32;

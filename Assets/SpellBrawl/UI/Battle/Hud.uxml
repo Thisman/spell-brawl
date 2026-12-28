@@ -3,8 +3,9 @@
     <ui:Template name="Slot" src="HudSlot.uxml" />
     <ui:Template name="Plate" src="HudPlate.uxml" />
     <ui:Template name="Feed" src="HudFeed.uxml" />
+    <Style src="../Game.uss" />
     <Style src="Hud.uss" />
-    <ui:VisualElement name="battle-hud" class="battle-hud" picking-mode="Ignore">
+    <ui:VisualElement name="battle-hud" class="game battle-hud" picking-mode="Ignore">
         <ui:VisualElement name="danger-edges" class="hud-layer">
             <ui:VisualElement class="hud-layer danger-band band-1" />
             <ui:VisualElement class="hud-layer danger-band band-2" />
@@ -13,7 +14,7 @@
             <ui:VisualElement class="hud-layer danger-band band-5" />
         </ui:VisualElement>
         <ui:VisualElement name="defeat" class="hud-layer">
-            <ui:Label name="defeat-text" />
+            <ui:Label name="defeat-text" text="Проиграл" />
             <ui:VisualElement class="defeat-track">
                 <ui:VisualElement name="defeat-time" />
             </ui:VisualElement>
@@ -58,15 +59,15 @@
             </ui:VisualElement>
             <ui:VisualElement name="overview-anchor">
                 <ui:VisualElement name="overview">
-                    <ui:VisualElement name="people" class="hud-symbol" />
-                    <ui:Label name="survivors" />
-                    <ui:Label name="red-team" />
+                    <ui:VisualElement name="people" class="glyph" />
+                    <ui:Label name="survivors" text="8 / 10" />
+                    <ui:Label name="red-team" text="4 Красные" />
                     <ui:VisualElement class="overview-split" />
-                    <ui:VisualElement name="zone-icon" class="hud-symbol" />
-                    <ui:Label name="zone-time" />
+                    <ui:VisualElement name="zone-icon" class="glyph" />
+                    <ui:Label name="zone-time" text="До сужения 1:15" />
                     <ui:VisualElement class="overview-split" />
-                    <ui:VisualElement name="skull" class="hud-symbol" />
-                    <ui:Label name="kills" />
+                    <ui:VisualElement name="skull" class="glyph" />
+                    <ui:Label name="kills" text="2" />
                 </ui:VisualElement>
                 <ui:Label name="watching" enable-rich-text="false" />
             </ui:VisualElement>
@@ -82,7 +83,7 @@
                 <ui:Instance template="Feed" name="death-8" class="hud-feed" />
                 <ui:Instance template="Feed" name="death-9" class="hud-feed" />
             </ui:VisualElement>
-            <ui:Label name="countdown" />
+            <ui:Label name="countdown" text="3" />
             <ui:VisualElement name="target">
                 <ui:VisualElement class="target-dot" />
             </ui:VisualElement>
@@ -92,51 +93,68 @@
                 <ui:VisualElement class="impact-left" />
                 <ui:VisualElement class="impact-right" />
             </ui:VisualElement>
-            <ui:VisualElement name="conditions">
-                <ui:Label name="condition-text" />
-            </ui:VisualElement>
-            <ui:VisualElement name="health-track">
-                <ui:VisualElement name="health">
-                    <ui:VisualElement class="health-mid" />
-                    <ui:VisualElement class="health-light" />
-                    <ui:VisualElement class="health-shine" />
+            <ui:VisualElement name="equipment">
+                <ui:VisualElement name="conditions">
+                    <ui:Label name="condition-text" text="Ускорение" />
                 </ui:VisualElement>
-                <ui:Label name="health-text" class="hud-layer" />
+                <ui:VisualElement name="loadout">
+                    <ui:VisualElement name="health-track">
+                        <ui:VisualElement name="health">
+                            <ui:VisualElement class="health-mid" />
+                            <ui:VisualElement class="health-light" />
+                            <ui:VisualElement class="health-shine" />
+                        </ui:VisualElement>
+                        <ui:Label name="health-text" class="hud-layer" text="100 / 100" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="spells">
+                        <ui:Instance template="Slot" name="attack" class="hud-slot">
+                            <ui:AttributeOverrides element-name="gameplay-slot" shortcut="ЛКМ" />
+                        </ui:Instance>
+                        <ui:Instance template="Slot" name="spell-one" class="hud-slot">
+                            <ui:AttributeOverrides element-name="gameplay-slot" shortcut="Q" />
+                        </ui:Instance>
+                        <ui:Instance template="Slot" name="spell-two" class="hud-slot">
+                            <ui:AttributeOverrides element-name="gameplay-slot" shortcut="E" />
+                        </ui:Instance>
+                        <ui:Instance template="Slot" name="spell-three" class="hud-slot">
+                            <ui:AttributeOverrides element-name="gameplay-slot" shortcut="F" />
+                        </ui:Instance>
+                        <ui:Instance template="Slot" name="ultimate" class="hud-slot">
+                            <ui:AttributeOverrides element-name="gameplay-slot" shortcut="R" />
+                        </ui:Instance>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label name="card-tip" />
             </ui:VisualElement>
-            <ui:Instance template="Slot" name="attack" class="hud-slot" />
-            <ui:Instance template="Slot" name="spell-one" class="hud-slot" />
-            <ui:Instance template="Slot" name="spell-two" class="hud-slot" />
-            <ui:Instance template="Slot" name="spell-three" class="hud-slot" />
-            <ui:Instance template="Slot" name="ultimate" class="hud-slot" />
-            <ui:Instance template="Slot" name="item-one" class="hud-slot" />
-            <ui:Instance template="Slot" name="item-two" class="hud-slot" />
-            <ui:Instance template="Slot" name="item-three" class="hud-slot" />
+            <ui:VisualElement name="items">
+                <ui:Instance template="Slot" name="item-one" class="hud-slot" />
+                <ui:Instance template="Slot" name="item-two" class="hud-slot" />
+                <ui:Instance template="Slot" name="item-three" class="hud-slot" />
+            </ui:VisualElement>
             <ui:VisualElement name="touch-input" class="hud-layer">
                 <ui:VisualElement name="camera-stick">
                     <ui:VisualElement class="tick north" />
                     <ui:VisualElement class="tick south" />
                     <ui:VisualElement class="tick east" />
                     <ui:VisualElement class="tick west" />
-                </ui:VisualElement>
-                <ui:VisualElement name="camera-knob">
-                    <ui:VisualElement class="knob-core">
-                        <ui:VisualElement class="tick north" />
-                        <ui:VisualElement class="tick south" />
-                        <ui:VisualElement class="tick east" />
-                        <ui:VisualElement class="tick west" />
-                        <ui:VisualElement class="target-dot" />
+                    <ui:VisualElement name="camera-knob">
+                        <ui:VisualElement class="knob-core">
+                            <ui:VisualElement class="tick north" />
+                            <ui:VisualElement class="tick south" />
+                            <ui:VisualElement class="tick east" />
+                            <ui:VisualElement class="tick west" />
+                            <ui:VisualElement class="target-dot" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:Instance template="Button" name="up" class="touch-key compact" />
-                <ui:Instance template="Button" name="down" class="touch-key compact" />
-                <ui:Instance template="Button" name="left" class="touch-key compact" />
-                <ui:Instance template="Button" name="right" class="touch-key compact" />
-                <ui:VisualElement name="jump" class="touch-key compact">
-                    <ui:Instance template="Button" name="jump-button" />
-                    <ui:VisualElement name="double-arrow" />
+                <ui:VisualElement name="walk-pad">
+                    <ui:Instance template="Button" name="up" class="touch-key square icon-only" />
+                    <ui:Instance template="Button" name="down" class="touch-key square icon-only" />
+                    <ui:Instance template="Button" name="left" class="touch-key square icon-only" />
+                    <ui:Instance template="Button" name="right" class="touch-key square icon-only" />
+                    <ui:Instance template="Button" name="jump" class="touch-key square icon-only" />
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:Label name="card-tip" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

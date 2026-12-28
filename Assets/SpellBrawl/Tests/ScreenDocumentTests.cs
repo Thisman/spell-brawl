@@ -10,6 +10,33 @@ namespace SpellBrawl.Tests
     {
         const string Base = "Assets/SpellBrawl/";
 
+        [Test]
+        public void PreviewPanelAndInputUseTheSameScale()
+        {
+            var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(Base+"UI/GamePanel.asset");
+            Assert.AreEqual(PanelScaleMode.ScaleWithScreenSize,panel.scaleMode);
+            Assert.AreEqual(PanelScreenMatchMode.Expand,panel.screenMatchMode);
+            Assert.AreEqual(1,panel.scale);
+            var size = panel.referenceResolution;
+            Assert.AreEqual(1,LocalUi.DisplayScale(size.x,2*size.y));
+            Assert.AreEqual(1,LocalUi.DisplayScale(2*size.x,size.y));
+        }
+
+        [TestCase("Frontend","play","Быстрая игра")]
+        [TestCase("Battle","choice0","Огненный шар")]
+        [TestCase("Overlay","language","RU / EN")]
+        [TestCase("Galleries/Spells","spells","Заклинания")]
+        [TestCase("Galleries/Effects","stun","Оглушение")]
+        [TestCase("Galleries/Customization","attack","Атака")]
+        public void DocumentsShowSampleContentBeforePlay(string path,string control,string caption)
+        {
+            var root = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(Base+"UI/"+path+".uxml").CloneTree();
+            var slot = root.Q(control);
+            Assert.AreEqual(caption,slot.Q<Label>(path == "Battle" ? "title" : "caption").text);
+            for (var item = slot; item != null; item = item.parent)
+                Assert.AreNotEqual(DisplayStyle.None,item.style.display.value,item.name);
+        }
+
         [TestCase("Frontend")]
         [TestCase("Battle")]
         [TestCase("Overlay")]
@@ -26,7 +53,11 @@ namespace SpellBrawl.Tests
             foreach (var slot in slots)
             {
                 Assert.IsTrue(slot.Prefab);
-                string prefab = slot.Q<Button>().ClassListContains("spell") ? "SpellButton" : "ActionButton";
+                var button = slot.Q<Button>();
+                Assert.IsNotNull(button,slot.Prefab.name);
+                string prefab = button.ClassListContains("spell") ? "SpellButton" :
+                    button.ClassListContains("selection-cell") ? "SelectionSlot" :
+                    button.ClassListContains("gameplay-slot") ? "GameplaySlot" : "ActionButton";
                 Assert.AreEqual(Base+"Prefabs/UI/"+prefab+".prefab",AssetDatabase.GetAssetPath(slot.Prefab));
                 Assert.IsTrue(slot.Prefab.GetComponent<UIDocument>().visualTreeAsset);
                 var instances = slot.Query<Button>().ToList();

@@ -8,18 +8,24 @@ namespace SpellBrawl
 {
     public sealed class SpellGallery : Gallery
     {
-        WorldView world;
+        [SerializeField] WorldView world;
+        [SerializeField, Min(.1f)] float orbitDistance;
+        Vector3 pivot;
+        float pitch;
         SpellDemo demo;
         MatchState frame;
         bool paused;
         float balance;
-        float yaw = -.53f, zoom = 1;
+        float yaw, zoom = 1;
         int tab;
         readonly int[] first = { 0, Cards.UltimateStart, Cards.ItemStart, Cards.All.Length };
         int[] current = { Cards.IndexOf("fireball"), Cards.UltimateStart, Cards.ItemStart };
-        protected override void CreateView()
+        protected override void BindView()
         {
-            world = new WorldView(view, Maps.Default);
+            world.Bind(view, Maps.Default);
+            pivot = view.transform.position + view.transform.forward * orbitDistance;
+            pitch = view.transform.eulerAngles.x * Mathf.Deg2Rad;
+            yaw = view.transform.eulerAngles.y * Mathf.Deg2Rad;
             Select(current[tab]);
         }
         void Select(int index)
@@ -44,7 +50,7 @@ namespace SpellBrawl
             if (GameInput.Down(Key.RightArrow)) Next(1);
             if (GameInput.Down(Key.Space)) paused = !paused;
             if (GameInput.Down(Key.R)) Select(demo.index);
-            if (GameInput.Holding && GameInput.Position.x > Screen.width * .48f)
+            if (GameInput.Holding && OnStage)
                 yaw += GameInput.Delta.x * .004f * ui.Settings.Sensitivity;
             zoom = Mathf.Clamp(zoom - GameInput.Wheel*.03f*ui.Settings.ScrollSpeed, .68f, 1.65f);
             float dt = paused ? 0 : Mathf.Min(.12f, Time.deltaTime);
@@ -55,11 +61,8 @@ namespace SpellBrawl
                 demo.Step();
             }
             if (demo.Steps >= demo.length * 30) Select(demo.index);
-            float pitch = .52f;
-            Vector3 eye = new Vector3(0, 1, 0) - Quaternion.Euler(pitch * Mathf.Rad2Deg, yaw * Mathf.Rad2Deg, 0) * Vector3.forward * (14 * zoom);
-            var projection = Matrix4x4.Perspective(56, view.aspect, .1f, 330);
-            projection.m02 = -.43f;
-            view.projectionMatrix = projection;
+            var rotation = Quaternion.Euler(pitch * Mathf.Rad2Deg, yaw * Mathf.Rad2Deg, 0);
+            var eye = pivot - rotation * Vector3.forward * (orbitDistance * zoom);
             frame = demo.match.Snapshot();
             world.Render(frame, demo.Steps/30f, dt, "p0", "", eye, yaw, pitch, false, Vector3.zero, false);
         }
@@ -144,17 +147,20 @@ namespace SpellBrawl
 
         void DrawHealth()
         {
-            float leftLimit = panel.worldBound.xMax - actors.worldBound.xMin + 8;
+            var origin = displayed.root.worldBound.position;
+            var visibleArea = actors.worldBound;
+            visibleArea.xMin = panel.worldBound.xMax;
             for (int i = 0; i < frame.players.Length; ++i)
             {
                 var p = frame.players[i];
                 var bar = actors[i];
                 var screen = view.WorldToScreenPoint(WorldView.LabelPosition(p));
-                float x = screen.x / ui.Scale - 31, y = ui.Height - screen.y / ui.Scale - 5;
-                bool visible = p.alive && screen.z > 0 && x >= leftLimit && y >= 132 && y <= ui.Height - 117;
+                Vector2 point = ui.ScreenToUi(screen) + origin;
+                bool visible = p.alive && screen.z > 0 && visibleArea.Contains(point);
                 Show(bar,visible);
                 if (!visible) continue;
-                Fit(bar,new Rect(x,y,62,9));
+                bar.style.left = point.x - actors.worldBound.x;
+                bar.style.top = point.y - actors.worldBound.y;
                 bar.EnableInClassList("ally",p.team == 1);
                 bar.Q("hp").style.width = Length.Percent(100 * (float)(p.hp / p.maxHp));
                 bool showHealth = tab == 2 && p.team == 1;
@@ -162,7 +168,6 @@ namespace SpellBrawl
                 if (showHealth) Text(bar,"value",Mathf.CeilToInt((float)p.hp) + "/" + p.maxHp);
             }
         }
-        protected override void ReleaseView() => world?.Dispose();
     }
 }
 #endif

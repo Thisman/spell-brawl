@@ -1,6 +1,9 @@
+using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace SpellBrawl.Tests
 {
@@ -9,7 +12,8 @@ namespace SpellBrawl.Tests
         // Simulate an inset native display. UI points have the opposite Y axis.
         readonly Rect area = new Rect(44,21,844,390);
         TouchControls controls;
-        TouchLayout layout;
+        LayoutPreview preview;
+        LocalGame.HudBindings hud;
         float scale;
 
         public override void Setup()
@@ -18,25 +22,31 @@ namespace SpellBrawl.Tests
             GameInput.Enable();
             InputSystem.AddDevice<Touchscreen>();
             scale = LocalUi.DisplayScale(area.width,area.height);
-            layout = new TouchLayout(area.width/scale,area.height/scale);
+            preview = new LayoutPreview("Battle/Hud",area.width/scale,area.height/scale);
+            hud = new LocalGame.HudBindings(preview.Root);
+            hud["touch-input"].style.visibility = Visibility.Visible;
             controls = new TouchControls();
         }
 
         public override void TearDown()
         {
+            preview?.Dispose();
             GameInput.Disable();
             base.TearDown();
         }
 
         Vector2 ScreenPoint(Vector2 p) => new Vector2(area.x+p.x*scale,area.yMax-p.y*scale);
-        void Read() => controls.Read(area,scale,false);
+        void Read() => controls.Read(hud,area,scale,false);
+        Vector2 Center(string name) => hud.Bounds(name).center;
+        Vector2 Slot(int index) => hud.Bounds(hud.Slots[index].box).center;
 
-        [Test]
-        public void AimingMovementSpellAndJumpHaveIndependentFingers()
+        [UnityTest]
+        public IEnumerator AimingMovementSpellAndJumpHaveIndependentFingers()
         {
-            var stick = ScreenPoint(layout.Stick);
-            var up = ScreenPoint(layout.Arrow(Vector2.down).center);
-            var ability = ScreenPoint(layout.Tile(3).center);
+            yield return preview.Layout();
+            var stick = ScreenPoint(Center("camera-stick"));
+            var up = ScreenPoint(Center("up"));
+            var ability = ScreenPoint(Slot(3));
             BeginTouch(5,stick);
             Read();
             Assert.AreEqual(Vector2.zero,controls.Look(.1f));
@@ -57,7 +67,7 @@ namespace SpellBrawl.Tests
             EndTouch(2,ability);
             Read();
             Assert.AreEqual(-1,controls.Cast);
-            BeginTouch(3,ScreenPoint(layout.JumpButton.center));
+            BeginTouch(3,ScreenPoint(Center("jump")));
             Read();
             Assert.IsTrue(controls.Jump);
             CancelTouch(5,stick);
@@ -71,9 +81,10 @@ namespace SpellBrawl.Tests
             Assert.IsTrue(controls.MoveChanged);
         }
 
-        [Test]
-        public void TapAttacksOnceButSwipingHoldingAndCancellingDoNot()
+        [UnityTest]
+        public IEnumerator TapAttacksOnceButSwipingHoldingAndCancellingDoNot()
         {
+            yield return preview.Layout();
             Vector2 arena = area.center;
             BeginTouch(1,arena,time:1);
             Read();
@@ -103,25 +114,29 @@ namespace SpellBrawl.Tests
             Assert.AreEqual(-1,controls.Cast);
         }
 
-        [Test]
-        public void BottomOfTallMenuButtonsDoesNotFireIntoTheArena()
+        [UnityTest]
+        public IEnumerator NavigationBoundsOverrideArenaTaps()
         {
-            var nav = new LocalUi.NavigationLayout(area.width/scale,true,LocalUi.TouchTarget(844,390));
-            Vector2 point = ScreenPoint(nav.Settings.max-Vector2.one);
+            yield return preview.Layout();
+            // The navigation document may be moved independently of the HUD.
+            var nav = new Rect(300,215,200,40);
+            Vector2 point = ScreenPoint(nav.max-Vector2.one);
+            Assert.AreEqual(LocalGame.HudBindings.Arena,hud.Hit(nav.center,true));
             BeginTouch(1,point,time:1);
-            controls.Read(area,scale,false,nav.Bounds);
+            controls.Read(hud,area,scale,false,nav);
             EndTouch(1,point,time:1.1);
-            controls.Read(area,scale,false,nav.Bounds);
+            controls.Read(hud,area,scale,false,nav);
             Assert.AreEqual(-1,controls.Cast);
             Assert.IsFalse(controls.Firing);
         }
 
-        [Test]
-        public void TappingUiNeverFiresAndHoldingAButtonDoesNotRepeatSpells()
+        [UnityTest]
+        public IEnumerator TappingUiNeverFiresAndHoldingAButtonDoesNotRepeatSpells()
         {
+            yield return preview.Layout();
             int finger = 1;
-            foreach (Vector2 p in new[] { layout.Tile(6).center,layout.Health.center,
-                         new Vector2(area.width/scale-60,40),layout.Stick })
+            foreach (Vector2 p in new[] { Slot(6),Center("health-track"),
+                         Center("overview"),Center("camera-stick") })
             {
                 var point = ScreenPoint(p);
                 BeginTouch(finger,point);
@@ -133,7 +148,7 @@ namespace SpellBrawl.Tests
             }
             for (int i=1;i<=4;i++)
             {
-                var point = ScreenPoint(layout.Tile(i).center);
+                var point = ScreenPoint(Slot(i));
                 BeginTouch(finger,point);
                 Read();
                 Assert.AreEqual(i,controls.Cast);
@@ -147,23 +162,24 @@ namespace SpellBrawl.Tests
             }
         }
 
-        [Test]
-        public void SlideToDiagonalAndAcrossIconsDoesNotCastOrStickAfterPause()
+        [UnityTest]
+        public IEnumerator SlideToDiagonalAndAcrossIconsDoesNotCastOrStickAfterPause()
         {
-            BeginTouch(1,ScreenPoint(layout.Arrow(Vector2.left).center));
+            yield return preview.Layout();
+            BeginTouch(1,ScreenPoint(Center("left")));
             Read();
             Assert.AreEqual(Vector2.left,controls.Move);
-            MoveTouch(1,ScreenPoint(layout.Pad));
+            MoveTouch(1,ScreenPoint(Center("jump")));
             Read();
             Assert.IsFalse(controls.Jump,"Sliding through the middle must not jump");
             Assert.AreEqual(Vector2.zero,controls.Move);
-            MoveTouch(1,ScreenPoint(layout.Pad+new Vector2(60,-60)));
+            MoveTouch(1,ScreenPoint(Center("jump")+new Vector2(60,-60)));
             Read();
             Assert.AreEqual(Vector2.one.normalized,controls.Move);
-            MoveTouch(1,ScreenPoint(layout.Tile(4).center));
+            MoveTouch(1,ScreenPoint(Slot(4)));
             Read();
             Assert.AreEqual(-1,controls.Cast);
-            BeginTouch(2,ScreenPoint(layout.Tile(0).center));
+            BeginTouch(2,ScreenPoint(Slot(0)));
             Read();
             Assert.IsTrue(controls.Firing);
             controls.Clear();

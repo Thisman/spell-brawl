@@ -27,7 +27,10 @@ namespace SpellBrawl
             ("Отражение", "Reflection", "mirror")
         };
 
-        WorldView world;
+        [SerializeField] WorldView world;
+        [SerializeField, Min(.1f)] float orbitDistance;
+        Vector3 pivot;
+        float pitch;
         PlayerState mage;
         MatchState frame;
         int current = (int)Effect.Root;
@@ -35,9 +38,12 @@ namespace SpellBrawl
         bool combined, paused;
         float clock, freezeStart, runTime, yaw, zoom = 1;
 
-        protected override void CreateView()
+        protected override void BindView()
         {
-            world = new WorldView(view, Maps.Default);
+            world.Bind(view, Maps.Default);
+            pivot = view.transform.position + view.transform.forward * orbitDistance;
+            pitch = view.transform.eulerAngles.x * Mathf.Deg2Rad;
+            yaw = view.transform.eulerAngles.y * Mathf.Deg2Rad;
             mage = new PlayerState { id="preview", skin=skin, outfit=outfit, hp=120, maxHp=120 };
             frame = new MatchState {
                 map=Maps.Default, radius=24, players=new[] { mage }, events=Array.Empty<BattleEvent>(),
@@ -45,7 +51,6 @@ namespace SpellBrawl
             };
         }
 
-        protected override void ReleaseView() => world?.Dispose();
 
         void Replay()
         {
@@ -98,7 +103,7 @@ namespace SpellBrawl
             if (GameInput.Down(Key.RightArrow)) Next(1);
             if (GameInput.Down(Key.Space)) paused = !paused;
             if (GameInput.Down(Key.R)) Replay();
-            if (GameInput.Holding && GameInput.Position.x > Screen.width * .48f)
+            if (GameInput.Holding && OnStage)
                 yaw += GameInput.Delta.x * .005f * ui.Settings.Sensitivity;
             zoom = Mathf.Clamp(zoom - GameInput.Wheel*.04f*ui.Settings.ScrollSpeed, .7f, 1.65f);
 
@@ -128,17 +133,13 @@ namespace SpellBrawl
             mage.vx = mage.haste ? 7 * Mathf.Cos(runTime) : 0;
             mage.ax = mage.haste ? mage.vx : .28;
             mage.az = 1;
-            const float pitch = .31f;
             var rotation = Quaternion.Euler(pitch*Mathf.Rad2Deg, yaw*Mathf.Rad2Deg, 0);
             bool overhead = mage.silence || mage.disarmed || mage.stun || mage.poisoned;
-            float height = mage.rage ? (overhead ? 2.64f : 1.95f) : 1.08f;
-            float framing = mage.rage ? (overhead ? 11.6f : 8.3f) : 6.5f;
-            var focus = WorldView.Position(mage) + Vector3.up*height;
+            float lift = mage.rage ? (overhead ? 1.56f : .87f) : 0;
+            float framing = mage.rage ? (overhead ? 11.6f : 8.3f) : orbitDistance;
+            var focus = WorldView.Position(mage) + pivot + Vector3.up*lift;
             float distance = Mathf.Max(framing,mage.haste ? 8.3f : 0) * zoom / Mathf.Min(1,view.aspect/1.55f);
             var eye = focus - rotation * Vector3.forward * distance;
-            var projection = Matrix4x4.Perspective(38, view.aspect, .1f, 330);
-            projection.m02 = -.43f;
-            view.projectionMatrix = projection;
             world.Render(frame,clock,dt,mage.id,"",eye,yaw,pitch,false,Vector3.zero,false);
         }
 

@@ -9,8 +9,10 @@
         <ui:Instance name="outfit" style="display: none;" class="screen" template="outfit" />
         <ui:Instance name="lobby" style="display: none;" class="screen" template="lobby" />
         <ui:VisualElement name="connecting" style="display: none;" class="screen center shade">
-            <ui:Label name="heading" class="heading" />
-            <ui:Instance name="cancel" template="Button" style="width: 320px; height: 86px; margin-top: 24px;" />
+            <ui:Label name="heading" class="heading" text="Подключение…" />
+            <ui:Instance name="cancel" template="Button" style="width: 320px; margin-top: 24px;">
+                <ui:AttributeOverrides element-name="button-slot" caption="Отменить" icon="X" />
+            </ui:Instance>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

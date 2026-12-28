@@ -1,21 +1,74 @@
-#settings-form, #settings-form .setting { position: absolute; }
-#settings-form #heading { -unity-text-align: middle-left; }
-#settings-body { overflow: hidden; }
-#settings-form .level-caption {
-    height: 25px;
-    align-items: center;
+#settings-form {
+    width: 540px;
+    height: 540px;
+    padding: 24px 30px 30px;
+}
+#settings-tabs {
+    margin-top: 16px;
     justify-content: space-between;
 }
-#settings-form .level-caption Label {
-    padding: 0;
-    margin: 0;
-    font-size: 17px;
+#settings-tabs > TemplateContainer { width: 152px; }
+#settings-body {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 0;
+    margin-top: 16px;
+    overflow: hidden;
+}
+#settings-form #done { margin-top: 16px; }
+
+.settings-list {
+    flex-grow: 1;
+    flex-shrink: 0;
+    padding-bottom: 2px;
+    justify-content: center;
+}
+.settings-list.scrollable { margin-right: 18px; }
+#audio-page { padding-top: 5px; }
+#audio-page .level { margin-bottom: 8px; }
+#controls-page .level { margin-bottom: 19px; }
+#settings-scroll {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    background-color: #210f32;
+}
+#settings-scroll-thumb {
+    position: absolute;
+    width: 100%;
+    background-color: #aa85d3;
+}
+
+#graphics-page { justify-content: center; }
+#graphics-page #resolution {
+    position: absolute;
+    top: 50%;
+    margin-top: -74px;
+    height: 32px;
+    width: 100%;
+    font-size: 20px;
+    -unity-text-align: middle-center;
+}
+.resolution-picker { height: var(--control-size); }
+.resolution-picker #pixels {
+    height: 100%;
+    margin: 0 12px;
+    font-size: 18px;
+    -unity-text-align: middle-center;
+    color: #ffd865;
+}
+
+.level-control { height: 65px; }
+.level-caption { height: 25px; justify-content: space-between; }
+.level-caption Label {
     color: #fff6e9;
     -unity-text-align: middle-left;
 }
-#settings-form .level-caption #percent { color: #ffd865; -unity-text-align: middle-right; }
-#settings-form .pixel-bar { position: absolute; }
-#settings-form .bar-ends {
+.level-caption #percent { color: #ffd865; -unity-text-align: middle-right; }
+.level-control .pixel-bar { position: absolute; }
+.level-control .bar-ends {
     position: absolute;
     top: 3px;
     bottom: 3px;
@@ -23,7 +76,7 @@
     right: 0;
     background-color: #210f32;
 }
-#settings-form .bar-fill {
+.level-control .bar-fill {
     position: absolute;
     top: 0;
     bottom: 0;
@@ -33,20 +86,26 @@
     border-bottom-width: 3px;
     border-color: #210f32;
 }
-#settings-form .level #track {
+.level-control #track {
     top: 38px;
     left: 0;
     right: 0;
     height: 16px;
 }
-#settings-form #track .bar-fill { background-color: #1b1333; }
-#settings-form .level #progress {
-    height: 100%;
+.level-control #track > .bar-fill { background-color: #1b1333; }
+.level-control #range { height: 100%; margin: 0 9px; }
+.level-control #progress { height: 100%; width: 100%; }
+.level-control .level-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -9px;
+    right: 0;
     border-top-width: 4px;
     border-top-color: #bf8bee;
     background-color: #8855c4;
 }
-#settings-form .level #slider {
+.level-control #slider {
     position: absolute;
     top: 25px;
     left: 0;
@@ -57,12 +116,14 @@
     min-width: 0;
     opacity: 0;
 }
-#settings-form .level #thumb {
+.level-control #thumb {
     width: 24px;
     height: 30px;
-    top: 31px;
+    top: 50%;
+    right: 0;
+    translate: 50% -50%;
 }
-#settings-form .thumb-face {
+.level-control .thumb-face {
     height: 100%;
     border-top-width: 4px;
     border-top-color: #fff5bb;
@@ -70,23 +131,4 @@
     border-bottom-color: #d87324;
     background-color: #ffd865;
 }
-#settings-form .lit .thumb-face { background-color: #ffe983; }
-#settings-form #settings-scroll {
-    position: absolute;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    width: 6px;
-    background-color: #210f32;
-}
-#settings-form #settings-scroll-thumb {
-    position: absolute;
-    width: 100%;
-    background-color: #aa85d3;
-}
-#settings-form #resolution { -unity-text-align: middle-center; }
-#settings-form #pixels { -unity-text-align: middle-center; color: #ffd865; }
-.touch #settings-form .level-caption { height: 40%; }
-.touch #settings-form .level #track { top: 67%; margin-top: 1px; translate: 0 -50%; }
-.touch #settings-form .level #slider { top: 67%; translate: 0 -50%; height: 56px; }
-.touch #settings-form .level #thumb { top: 67%; margin-top: 1px; translate: 0 -50%; width: 40px; height: 46px; }
+.lit .thumb-face { background-color: #ffe983; }

@@ -96,9 +96,7 @@ namespace SpellBrawl.Editor
             }
             arena.blockers = blockers.ToArray();
             arena.movingSurfaces = animated.ToArray();
-            var entry = ScriptableObject.CreateInstance<ArenaReference>();
-            entry.prefab = SavePrefab(arena.gameObject, Prefabs+"Environment/"+name).GetComponent<ArenaView>();
-            Save(entry, Catalog+map+".asset");
+            SavePrefab(arena.gameObject, Prefabs+"Environment/"+name);
         }
 
         static Bounds ReadBox(BinaryReader file)

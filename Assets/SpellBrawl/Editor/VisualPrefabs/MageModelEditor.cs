@@ -38,12 +38,16 @@ namespace SpellBrawl.Editor
                 camera.transform.position = new Vector3(0,2,-6.8f)*scale;
                 camera.transform.LookAt(Vector3.up*1.22f*scale);
             }
-            if (!model || rebuild)
+            if (!model)
             {
-                if (model) DestroyImmediate(model.gameObject);
                 model = Instantiate(source);
                 preview.AddSingleGO(model.gameObject);
                 model.transform.position = Vector3.zero;
+                model.gameObject.SetActive(true);
+                rebuild = true;
+            }
+            if (rebuild)
+            {
                 model.Configure(skin,hat | robe<<2 | wand<<4,daylight);
                 rebuild = false;
             }
@@ -83,7 +87,7 @@ namespace SpellBrawl.Editor
                 if (GUILayout.Button("Cast") && model) { playing = true; model.Cast(); }
             }
             EditorGUILayout.HelpBox("Preview controls are temporary. Edit the equipment prefabs below to change all outfits.",MessageType.Info);
-            if (DrawDefaultInspector()) rebuild = true;
+            if (DrawDefaultInspector() && model) DestroyImmediate(model.gameObject);
         }
     }
 }

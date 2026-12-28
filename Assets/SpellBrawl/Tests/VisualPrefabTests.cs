@@ -1,27 +1,49 @@
 using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
+using SpellBrawl.Editor;
 using UnityEngine;
 
 namespace SpellBrawl.Tests
 {
     public sealed class VisualPrefabTests
     {
+        static ArenaView ArenaPrefab(string map) =>
+            AssetDatabase.LoadAssetAtPath<GameObject>(VisualPrefabBuilder.ArenaPrefabPath(map)).GetComponent<ArenaView>();
+
+        internal static ArenaView ArenaInstance(string map,Camera camera)
+        {
+            var arena = Object.Instantiate(ArenaPrefab(map));
+            arena.Bind(camera);
+            return arena;
+        }
+
+        static SpellView SpellPrefab =>
+            AssetDatabase.LoadAssetAtPath<GameObject>(VisualPrefabBuilder.SpellPrefabPath).GetComponent<SpellView>();
+
+        internal static SpellView SpellInstance(Camera camera)
+        {
+            var effects = Object.Instantiate(SpellPrefab);
+            effects.Bind(camera);
+            return effects;
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void WardrobeAndBattleUseEditableMeshesForAllEquipment(bool preview)
         {
-            var library = MageParts.Shared;
-            var prefab = preview ? library.preview : library.arena;
+            var prefab = MageModelTests.Prefab(preview);
+            var platform = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/SpellBrawl/Prefabs/Models/Sundial.prefab");
             Assert.IsTrue(PrefabUtility.IsPartOfPrefabAsset(prefab));
-            Assert.IsTrue(PrefabUtility.IsPartOfPrefabAsset(library.platform));
+            Assert.IsTrue(PrefabUtility.IsPartOfPrefabAsset(platform));
             Assert.AreEqual(4,prefab.styles.Length);
             for (int i = 0; i < 4; i++)
             {
                 var slot = prefab.styles[i];
-                var mage = MageModel.Create(4,i*21,preview,"ruins");
+                var mage = Object.Instantiate(prefab);
                 try
                 {
+                    mage.Configure(4,i*21,true);
                     Assert.AreEqual(i == MageModel.NoCloak,slot.cape == null);
                     var meshes = mage.GetComponentsInChildren<MeshFilter>();
                     foreach (var piece in new[] {slot.suit,slot.hat,slot.staff,slot.jewel})
@@ -41,11 +63,11 @@ namespace SpellBrawl.Tests
         [Test]
         public void SeparateArenasShareStaticMeshesButCanShrinkIndependently()
         {
-            var source = Resources.Load<ArenaReference>("Visuals/isles").prefab;
+            var source = ArenaPrefab("isles");
             Assert.IsTrue(PrefabUtility.IsPartOfPrefabAsset(source));
             var camera = new GameObject("Test eye").AddComponent<Camera>();
-            var one = ArenaView.Create("isles",camera);
-            var two = ArenaView.Create("isles",camera);
+            var one = ArenaInstance("isles",camera);
+            var two = ArenaInstance("isles",camera);
             try
             {
                 Mesh MeshOf(ArenaView view,string part) =>
@@ -72,10 +94,85 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
+        public void RebindingRestoresIslandsAndReusesTheSceneMeshes()
+        {
+            var camera = new GameObject("Test eye").AddComponent<Camera>();
+            var other = new GameObject("Next eye").AddComponent<Camera>();
+            var arena = ArenaInstance("isles",camera);
+            try
+            {
+                var bridge = arena.islands.spans[0];
+                var initialScale = bridge.localScale;
+                var ground = arena.movingSurfaces[0].sharedMaterial;
+                var shore = arena.islands.shores[0].GetComponent<MeshFilter>();
+                var mesh = shore.sharedMesh;
+                uint indices = mesh.GetIndexCount(0);
+                other.transform.position = new Vector3(3,5,7);
+                foreach (var eye in new[] { camera,other })
+                {
+                    arena.Tick(120,0);
+                    Assert.IsFalse(bridge.gameObject.activeSelf);
+                    arena.Bind(eye);
+                    Assert.IsTrue(bridge.gameObject.activeSelf);
+                    Assert.AreEqual(initialScale,bridge.localScale);
+                    Assert.AreEqual(eye.transform.position,arena.sky.position);
+                    Assert.AreSame(ground,arena.movingSurfaces[0].sharedMaterial);
+                    Assert.AreEqual(24,ground.GetFloat("_Radius"));
+                    Assert.AreSame(mesh,shore.sharedMesh);
+                    Assert.AreEqual(indices,mesh.GetIndexCount(0));
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(arena.gameObject);
+                Object.DestroyImmediate(camera.gameObject);
+                Object.DestroyImmediate(other.gameObject);
+            }
+        }
+
+        [Test]
+        public void RebindingClearsEffectsAndKeepsTheFivePrefabRenderers()
+        {
+            var camera = new GameObject("Test eye").AddComponent<Camera>();
+            var other = new GameObject("Next eye").AddComponent<Camera>();
+            var fx = Object.Instantiate(SpellPrefab);
+            try
+            {
+                var renderers = fx.GetComponentsInChildren<MeshRenderer>();
+                Assert.AreEqual(5,renderers.Length);
+                Assert.IsTrue(renderers.All(r => !r.enabled && r.GetComponent<MeshFilter>()));
+                fx.Bind(camera);
+                var meshes = renderers.Select(r => r.GetComponent<MeshFilter>().sharedMesh).ToArray();
+                var materials = renderers.Select(r => r.sharedMaterial).ToArray();
+                var frame = new MatchState { players = new PlayerState[0], radius = 24 };
+                foreach (var eye in new[] { camera,other })
+                {
+                    fx.Push(new[] { new BattleEvent { kind="blink",spell="blink",x2=3 } });
+                    fx.Reticle(true,Vector3.zero,true);
+                    fx.Tick(.01f,frame);
+                    Assert.IsTrue(fx.decals.enabled && fx.sprites.enabled);
+                    fx.Bind(eye);
+                    Assert.IsTrue(renderers.All(r => !r.enabled));
+                    fx.Tick(.01f,frame);
+                    Assert.IsTrue(renderers.All(r => !r.enabled));
+                    CollectionAssert.AreEqual(renderers,fx.GetComponentsInChildren<MeshRenderer>());
+                    CollectionAssert.AreEqual(meshes,renderers.Select(r => r.GetComponent<MeshFilter>().sharedMesh));
+                    CollectionAssert.AreEqual(materials,renderers.Select(r => r.sharedMaterial));
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(fx.gameObject);
+                Object.DestroyImmediate(camera.gameObject);
+                Object.DestroyImmediate(other.gameObject);
+            }
+        }
+
+        [Test]
         public void EveryProjectileKindUsesAPrefabAndHundredsOfShotsShareFiveBatches()
         {
             var camera = new GameObject("Test eye").AddComponent<Camera>();
-            var fx = SpellView.Create(camera);
+            var fx = SpellInstance(camera);
             try
             {
                 var kinds = new[]{"bolt","rocket","hook","fireball","scatter","swarm","boomerang",
@@ -99,7 +196,7 @@ namespace SpellBrawl.Tests
         public void EditingProjectileChangesTheRenderedMeshWithoutChangingTheSnapshot()
         {
             var camera = new GameObject("Test eye").AddComponent<Camera>();
-            var fx = SpellView.Create(camera);
+            var fx = SpellInstance(camera);
             var style = Object.Instantiate(fx.projectiles.Single(p => p.kind=="bolt"));
             try
             {

@@ -14,9 +14,6 @@ namespace SpellBrawl
         static MageParts library;
         public static MageParts Shared => library ? library : library = Resources.Load<MageParts>("Visuals/MageParts");
 
-        public MageModel arena, preview;
-        public GameObject platform;
-        public Material echo;
         [ColorUsage(false, true)] public Color[] jewelEmission;
         [ColorUsage(false, true)] public Color[] jewelGlow;
 
@@ -25,6 +22,41 @@ namespace SpellBrawl
         readonly System.Random idle = new();
         Material silhouette;
         public float NextIdlePhase() => (float)idle.NextDouble() * 2 * Mathf.PI;
+
+#if UNITY_EDITOR
+        // Scene colour is a preview only. Never assign temporary material
+        // instances to a renderer that might be saved with the scene.
+        internal void Preview(MeshRenderer[] surfaces, MageModel.Style[] styles, int skin, bool daylight)
+        {
+            var block = new MaterialPropertyBlock();
+            foreach (var renderer in surfaces)
+            {
+                var source = renderer.sharedMaterial;
+                if (!source || !source.HasProperty("_Stage")) continue;
+                if (skin == 0 && !daylight)
+                {
+                    renderer.SetPropertyBlock(null);
+                    continue;
+                }
+                block.Clear();
+                if (daylight) block.SetFloat("_Stage",1);
+                bool gem = System.Array.Exists(styles,style => style != null && style.jewel &&
+                    renderer.transform.IsChildOf(style.jewel));
+                if (source.HasProperty("_Row"))
+                {
+                    block.SetFloat("_Row",(skin+.5f)/6);
+                    if (gem) block.SetVector("_Emission",jewelEmission[skin]);
+                }
+                else if (gem && source.HasProperty("_Tint"))
+                {
+                    Color tint = jewelGlow[skin];
+                    tint.a = source.GetVector("_Tint").w;
+                    block.SetVector("_Tint",tint);
+                }
+                renderer.SetPropertyBlock(block);
+            }
+        }
+#endif
 
         public void Dress(MeshRenderer[] surfaces, Transform jewel, int skin, bool daylight)
         {
@@ -74,20 +106,6 @@ namespace SpellBrawl
             fade.SetFloat("_Src",(float)BlendMode.SrcAlpha);
             fade.SetFloat("_Dst",(float)BlendMode.OneMinusSrcAlpha);
             return fades[surface] = new[]{silhouette,fade};
-        }
-
-        internal MeshRenderer Afterimage(Transform parent, Mesh mesh)
-        {
-            var obj = new GameObject("Afterimage");
-            obj.transform.SetParent(parent, false);
-            obj.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var renderer = obj.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = echo;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            renderer.lightProbeUsage = LightProbeUsage.Off;
-            renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
-            return renderer;
         }
 
         void OnDisable()

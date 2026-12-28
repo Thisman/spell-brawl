@@ -1,15 +1,16 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Template name="Button" src="../Components/Button.uxml" />
     <ui:Template name="ScoreRow" src="ScoreRow.uxml" />
+    <Style src="../Game.uss" />
     <Style src="Results.uss" />
-    <ui:VisualElement class="screen center shade">
+    <ui:VisualElement class="game screen center shade">
         <ui:VisualElement name="score-panel" class="panel">
             <ui:VisualElement name="score-summary" class="score-block">
                 <ui:VisualElement class="row score-title">
                     <ui:VisualElement name="trophy" class="glyph" />
                     <ui:Label name="winner" class="heading" enable-rich-text="false" text="Победа!" />
                 </ui:VisualElement>
-                <ui:Label name="summary" class="body" enable-rich-text="false" />
+                <ui:Label name="summary" class="body" enable-rich-text="false" text="Последний маг — Магистр Бум    ·    2:14" />
             </ui:VisualElement>
             <ui:VisualElement name="score-table" class="score-block">
                 <ui:VisualElement name="score-header" class="row table-head">
@@ -17,20 +18,64 @@
                     <ui:Label name="kills" class="stat" text="Выбито" />
                     <ui:Label name="health" class="stat" text="Здоровье" />
                 </ui:VisualElement>
-                <ui:Instance name="score0" template="ScoreRow" class="row score stripe" />
-                <ui:Instance name="score1" template="ScoreRow" class="row score" />
-                <ui:Instance name="score2" template="ScoreRow" class="row score stripe" />
-                <ui:Instance name="score3" template="ScoreRow" class="row score" />
-                <ui:Instance name="score4" template="ScoreRow" class="row score stripe" />
-                <ui:Instance name="score5" template="ScoreRow" class="row score" />
-                <ui:Instance name="score6" template="ScoreRow" class="row score stripe" />
-                <ui:Instance name="score7" template="ScoreRow" class="row score" />
-                <ui:Instance name="score8" template="ScoreRow" class="row score stripe" />
-                <ui:Instance name="score9" template="ScoreRow" class="row score" />
+                <ui:Instance name="score0" template="ScoreRow" class="row score stripe mine">
+                    <ui:AttributeOverrides element-name="mage" text="Магистр Бум · Вы" />
+                    <ui:AttributeOverrides element-name="kos" text="4" />
+                    <ui:AttributeOverrides element-name="hp" text="43" />
+                </ui:Instance>
+                <ui:Instance name="score1" template="ScoreRow" class="row score">
+                    <ui:AttributeOverrides element-name="mage" text="Мистер Шмяк" />
+                    <ui:AttributeOverrides element-name="kos" text="2" />
+                    <ui:AttributeOverrides element-name="hp" text="0" />
+                </ui:Instance>
+                <ui:Instance name="score2" template="ScoreRow" class="row score stripe">
+                    <ui:AttributeOverrides element-name="mage" text="Сэр Кекс" />
+                    <ui:AttributeOverrides element-name="kos" text="1" />
+                    <ui:AttributeOverrides element-name="hp" text="0" />
+                </ui:Instance>
+                <ui:Instance name="score3" template="ScoreRow" class="row score">
+                    <ui:AttributeOverrides element-name="mage" text="Лорд Плюх" />
+                    <ui:AttributeOverrides element-name="kos" text="1" />
+                    <ui:AttributeOverrides element-name="hp" text="0" />
+                </ui:Instance>
+                <ui:Instance name="score4" template="ScoreRow" class="row score stripe">
+                    <ui:AttributeOverrides element-name="mage" text="Граф Бабах" />
+                    <ui:AttributeOverrides element-name="kos" text="1" />
+                    <ui:AttributeOverrides element-name="hp" text="0" />
+                </ui:Instance>
+                <ui:Instance name="score5" template="ScoreRow" class="row score">
+                    <ui:AttributeOverrides element-name="mage" text="Старик Тыквич" />
+                    <ui:AttributeOverrides element-name="kos" text="0" />
+                    <ui:AttributeOverrides element-name="hp" text="0" />
+                </ui:Instance>
+                <ui:Instance name="score6" template="ScoreRow" class="row score stripe">
+                    <ui:AttributeOverrides element-name="mage" text="Дед Салют" />
+                    <ui:AttributeOverrides element-name="kos" text="0" />
+                    <ui:AttributeOverrides element-name="hp" text="0" />
+                </ui:Instance>
+                <ui:Instance name="score7" template="ScoreRow" class="row score">
+                    <ui:AttributeOverrides element-name="mage" text="Магистр Кот" />
+                    <ui:AttributeOverrides element-name="kos" text="0" />
+                    <ui:AttributeOverrides element-name="hp" text="0" />
+                </ui:Instance>
+                <ui:Instance name="score8" template="ScoreRow" class="row score stripe">
+                    <ui:AttributeOverrides element-name="mage" text="Барон Ух" />
+                    <ui:AttributeOverrides element-name="kos" text="0" />
+                    <ui:AttributeOverrides element-name="hp" text="0" />
+                </ui:Instance>
+                <ui:Instance name="score9" template="ScoreRow" class="row score">
+                    <ui:AttributeOverrides element-name="mage" text="Сэр Перчик" />
+                    <ui:AttributeOverrides element-name="kos" text="0" />
+                    <ui:AttributeOverrides element-name="hp" text="0" />
+                </ui:Instance>
             </ui:VisualElement>
-            <ui:Instance name="home" template="Button" class="result-action" />
-            <ui:Instance name="again" class="result-action primary" template="Button" />
-            <ui:Label name="waiting" class="result-action" />
+            <ui:Instance name="home" template="Button" class="result-action">
+                <ui:AttributeOverrides element-name="button-slot" caption="Главное меню" icon="LogOut" />
+            </ui:Instance>
+            <ui:Instance name="again" class="result-action primary" template="Button">
+                <ui:AttributeOverrides element-name="button-slot" caption="Ещё бой" icon="RotateCw" />
+            </ui:Instance>
+            <ui:Label name="waiting" class="result-action" style="display: none;" text="Ждём хоста…" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

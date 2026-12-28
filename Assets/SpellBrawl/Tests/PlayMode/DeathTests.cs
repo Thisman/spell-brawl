@@ -41,7 +41,11 @@ namespace SpellBrawl.PlayTests
             // independent client-side animation runs on real frame time.
             now = Time.realtimeSinceStartupAsDouble+10;
             session.Update(now);
+            // The synthetic first snapshot can arrive before the additive
+            // Battle scene. Wait for its actual binding, not a fixed frame.
+            for (int i=0;i<180 && !Read<WorldView>(game,"world");++i) yield return null;
             world = Read<WorldView>(game,"world");
+            Assert.IsTrue(world && world.gameObject.activeInHierarchy,"Battle did not bind the pending snapshot");
             shared = Resources.Load<MageAnimationSettings>(nameof(MageAnimationSettings));
             Assert.AreSame(shared,world.MageAnimation);
             // Exercise the serialized field without modifying the designer's asset.

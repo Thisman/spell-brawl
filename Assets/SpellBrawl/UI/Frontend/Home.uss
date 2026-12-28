@@ -1,16 +1,50 @@
-.home #logo { background-image: url("../../Art/UI/Resources/Title.png"); -unity-background-scale-mode: scale-to-fit; }
-.home #name .unity-base-text-field__input { padding-left: 46px; padding-right: 48px; }
-.touch .home #name .unity-base-text-field__input { padding: 2px 12px; }
-.home .primary .action { font-size: 22px; }
-#footer { font-size: 14px; color: #e7ddfe; }
-#status { -unity-text-align: middle-left; }
-#customize #icon { -unity-background-image-tint-color: #ffdc65; }
+.home #home-preview { left: 50%; }
+.home #home-stack {
+    position: absolute;
+    top: 56px;
+    bottom: 64px;
+    left: 27%;
+    translate: -50% 0;
+    width: 397px;
+    align-items: center;
+    justify-content: center;
+}
+.home #logo {
+    width: 100%;
+    height: 264px;
+    min-height: 0;
+    margin-bottom: 6px;
+    background-image: url("../../Art/UI/Resources/Title.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+.home #player, .home-action {
+    width: 344px;
+    height: var(--control-size);
+    flex-shrink: 0;
+}
+.home-action { margin-top: 14px; }
+.home #name { flex-grow: 1; }
+.home #name .unity-base-text-field__input {
+    padding-left: var(--control-size);
+    padding-right: var(--control-size);
+}
 .home #user {
+    position: absolute;
+    left: 0;
+    top: 0;
     background-image: url("../../Art/UI/Resources/Icons/Menu/UserRound.png");
     -unity-background-image-tint-color: #e0d2ff;
 }
-.touch .home #user { display: none; }
-.home #dice #icon { -unity-background-image-tint-color: #ffd865; }
-.home #play #icon { width: 22px; height: 22px; }
-.touch .home #dice .button-frame, .touch .home #dice .button-light { display: flex; }
-.touch .home #dice #icon { width: 40px; height: 40px; }
+.home #dice { position: absolute; right: 0; top: 0; }
+.home #footer {
+    position: absolute;
+    bottom: 32px;
+    left: 32px;
+    right: 32px;
+    height: 18px;
+    font-size: 14px;
+    color: #e7ddfe;
+}
+.home #status { -unity-text-align: middle-left; color: #e0d2ff; }
+.home #status.online { color: #9deebe; }
+.home #status.offline { color: #ffd478; }

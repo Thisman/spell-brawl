@@ -5,8 +5,8 @@ namespace SpellBrawl
 {
     public sealed partial class LocalGame
     {
-        // Main owns the camera, session and overlay. Preload both lightweight
-        // layouts once. No scene IO during a draft, countdown or rematch.
+        // Main owns the camera, session and overlay. Preload UI and the world
+        // together. No scene IO during a draft, countdown or rematch.
         Layer frontend, battle;
         protected override bool CanActivate => !leaving;
 
@@ -16,7 +16,17 @@ namespace SpellBrawl
             frontend = new Layer("Frontend");
             battle = new Layer("Battle");
             frontend.Load();
-            battle.Load();
+            battle.Load(scene =>
+            {
+                foreach (var root in scene.GetRootGameObjects())
+                    if (root.TryGetComponent(out world))
+                    {
+                        if (frame == null) world.Hide();
+                        else world.Bind(view,frame.map);
+                        return;
+                    }
+                UnityEngine.Debug.LogError($"Missing WorldView in {scene.path}");
+            });
         }
 
         void ReleaseScreens()
@@ -35,8 +45,8 @@ namespace SpellBrawl
             bool draft = Room?.phase == "draft";
             bool inBattle = draft || frame != null;
             bool allow = !overlay && popup == Popup.None && !ui.SettingsVisible && !leaving;
-            frontend.Layout(play && !inBattle,area,ui.Scale,ShowTouchHud);
-            battle.Layout(play && inBattle,area,ui.Scale,ShowTouchHud);
+            frontend.Layout(play && !inBattle,area,ui.Scale);
+            battle.Layout(play && inBattle,area,ui.Scale);
             VisualElement active = inBattle ? battle.Root : frontend.Root;
             if (play && active != null)
             {
@@ -68,7 +78,7 @@ namespace SpellBrawl
             }
             var modal = SyncOverlay(overlay,Room!=null,Room!=null && scores==null,popup!=Popup.None,RoomMessage,
                 home:Room==null && customization==null);
-            if (modal != null) SyncDialog(modal,ui.LanguageRect(Room!=null));
+            if (modal != null) SyncDialog(modal);
             EndScreenFrame();
             EndInvitationCopy();
         }

@@ -12,10 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 915ae45aec6de4884a74fe38668a0ace, type: 3}
   m_Name: MageParts
   m_EditorClassIdentifier: SpellBrawl::SpellBrawl.MageParts
-  arena: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
-  preview: {fileID: 8877733728863390148, guid: f75057a0a85f1413d83f58bae0a3af5b, type: 3}
-  platform: {fileID: 9054029393525963065, guid: 5cb7f32821c5d4ecab82c91532a24c82, type: 3}
-  echo: {fileID: 2100000, guid: 7325ba84e56fd494a9e9895e805831e0, type: 2}
   jewelEmission:
   - {r: 0.032041904, g: 0.21508232, b: 0.2371245, a: 1}
   - {r: 0.07343018, g: 0.24168402, b: 0.27503017, a: 1}

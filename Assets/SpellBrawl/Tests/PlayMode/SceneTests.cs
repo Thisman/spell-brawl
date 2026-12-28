@@ -56,7 +56,9 @@ namespace SpellBrawl.PlayTests
             yield return Open("Main");
             var game = Camera.main.GetComponent<LocalGame>();
             Assert.IsTrue(game);
-            Assert.IsTrue(Object.FindAnyObjectByType<MageModel>().Detail);
+            var hero = Object.FindAnyObjectByType<MageModel>();
+            Assert.IsTrue(hero.Detail);
+            var menuPosition = Camera.main.transform.position;
             game.SendMessage("StartRound");
             yield return null;
             for (int i = 0; i < 7; ++i)
@@ -67,12 +69,26 @@ namespace SpellBrawl.PlayTests
             Assert.IsTrue(Object.FindAnyObjectByType<ArenaView>());
             Assert.AreEqual(10, Object.FindObjectsByType<MageModel>().Length);
             yield return new WaitForSecondsRealtime(3.2f);
-            Assert.IsTrue(Object.FindAnyObjectByType<SpellView>());
+            var spells = Object.FindAnyObjectByType<SpellView>();
+            Assert.IsTrue(spells);
+            var actors = Object.FindObjectsByType<MageModel>();
+            Assert.AreEqual(1,Object.FindObjectsByType<Camera>().Length);
             game.SendMessage("Home");
             yield return null;
             yield return null;
             Assert.IsNull(Object.FindAnyObjectByType<ArenaView>());
-            Assert.AreEqual(1, Object.FindObjectsByType<MageModel>().Length);
+            Assert.AreSame(hero,Object.FindAnyObjectByType<MageModel>());
+            Assert.AreEqual(menuPosition,Camera.main.transform.position);
+            Assert.IsFalse(spells.gameObject.activeInHierarchy);
+            game.SendMessage("StartRound");
+            yield return null;
+            for (int i = 0; i < 7; ++i)
+            {
+                game.SendMessage("Pick", i % 3);
+                yield return null;
+            }
+            Assert.AreSame(spells,Object.FindAnyObjectByType<SpellView>());
+            CollectionAssert.AreEquivalent(actors,Object.FindObjectsByType<MageModel>());
             LogAssert.NoUnexpectedReceived();
         }
     }

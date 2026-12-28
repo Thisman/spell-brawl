@@ -39,52 +39,59 @@ namespace SpellBrawl
                 ActionButton(pause,"preferences",T("Настройки","Settings"),Icon.Settings,ui.OpenSettings);
                 ActionButton(pause,"leave",canLeave ? T("Выйти","Leave") :
                     T("Главное меню","Main menu"),Icon.LogOut,LeaveMenu);
-                if (Backdrop(pause,"pause-panel",Rect.zero)) ToggleMenu();
+                if (Backdrop(pause,"pause-panel")) ToggleMenu();
             }
             return null;
         }
 
-        void SyncNavigation(VisualElement bar,bool small,bool enabled,bool home)
+        // All pointer coordinates use the safe area's upper-left corner.
+        Rect OverlayBounds(VisualElement element)
         {
-            var nav = ui.TopNavigation(small);
-            Fit(bar.Q("gear"),nav.Settings);
-            Fit(bar.Q("sound"),nav.Sound);
-            Fit(bar.Q("language"),nav.Language);
-            ActionButton(bar,"gear","",Icon.Settings,small ? ToggleMenu : ui.OpenSettings,enabled)
-                .tooltip = home ? "" : small ? T("Меню","Menu") : T("Настройки","Settings");
+            var box = element.worldBound;
+            box.position -= overlays.Root.worldBound.position;
+            return box;
+        }
+
+        protected Rect NavigationBounds =>
+            overlays?.Root is { } root ? OverlayBounds(root.Q("nav")) : Rect.zero;
+
+        void SyncNavigation(VisualElement bar,bool inRoom,bool enabled,bool home)
+        {
+            bar.EnableInClassList("in-room",inRoom);
+            ActionButton(bar,"gear","",Icon.Settings,inRoom ? ToggleMenu : ui.OpenSettings,enabled)
+                .tooltip = home ? "" : inRoom ? T("Меню","Menu") : T("Настройки","Settings");
             ActionButton(bar,"sound","",ui.Audio.Muted ? Icon.VolumeX : Icon.Volume2,ui.Audio.Toggle,enabled)
                 .tooltip = home ? "" : ui.Audio.Muted ? T("Включить звук","Unmute") : T("Выключить звук","Mute");
             var language = ActionButton(bar,"language",T(
                 "<color=#ffd865><u>RU</u></color> / <color=#e0d2ff>EN</color>",
                 "<color=#e0d2ff>RU</color> / <color=#ffd865><u>EN</u></color>"),null,ChangeLanguage);
             language.Q<Label>("caption").enableRichText = true;
-            language.style.fontSize = ui.TouchMode ? 23 : small ? 13 : 17;
         }
 
         protected void EndScreenFrame()
         {
             var root = overlays.Root;
-            var hint = root.Q<Label>("hint");
+            var anchor = root.Q("hint-anchor");
             var hit = Mode == Viewport.Play && !ui.TouchMode ?
                 root.panel?.Pick(ui.Pointer + root.worldBound.position) : null;
             while (hit != null && string.IsNullOrEmpty(hit.tooltip)) hit = hit.parent;
-            Show(hint,hit != null);
+            Show(anchor,hit != null);
             if (hit != null)
             {
-                hint.text = hit.tooltip;
-                var size = hint.MeasureTextSize(hint.text,316,VisualElement.MeasureMode.AtMost,0,VisualElement.MeasureMode.Undefined);
-                float width = Mathf.Min(356,size.x+40), height = size.y+26;
-                Fit(hint,new Rect(Mathf.Clamp(ui.Pointer.x-width/2,6,W-width-6),
-                    ui.Pointer.y>height+22 ? ui.Pointer.y-height-12 : ui.Pointer.y+20,width,height));
+                Text(anchor,"hint",hit.tooltip);
+                var size = anchor.worldBound.size;
+                float x = Mathf.Clamp(ui.Pointer.x-size.x/2,0,W-size.x);
+                float y = ui.Pointer.y >= size.y ? ui.Pointer.y-size.y : ui.Pointer.y;
+                anchor.style.translate = new Translate(x,y,0);
             }
             if (Mode == Viewport.Play) Dispatch(root);
         }
 
-        protected bool Backdrop(VisualElement root,string panelName,Rect except)
+        protected bool Backdrop(VisualElement root,string panelName,bool exceptLanguage=false)
         {
-            var box = root.Q(panelName).worldBound;
+            var box = OverlayBounds(root.Q(panelName));
             if (box.width <= 0 || !float.IsFinite(box.width)) return false;
-            box.position -= root.worldBound.position;
+            var except = exceptLanguage ? OverlayBounds(overlays.Root.Q("language")) : Rect.zero;
             return ui.ReleasedOutside(box,except);
         }
 
@@ -92,6 +99,8 @@ namespace SpellBrawl
 
     public sealed partial class LocalGame
     {
+        bool focusField;
+
         protected override void LeaveMenu()
         {
             if (Room?.phase=="connecting") Home();
@@ -123,7 +132,7 @@ namespace SpellBrawl
             }
         }
 
-        void SyncDialog(VisualElement root,Rect language)
+        void SyncDialog(VisualElement root)
         {
             bool join = popup==Popup.Join, edit = popup==Popup.Server, copy = popup==Popup.Copy;
             var panel = root.Q("dialog-panel");
@@ -175,7 +184,7 @@ namespace SpellBrawl
                 field.SetValueWithoutNotify(copyLink ? RoomClient.InviteUrl(Room.code) : Room.code);
                 ManualCopyField(field.worldBound);
             }
-            if (Backdrop(root,"dialog-panel",language)) DismissDialog();
+            if (Backdrop(root,"dialog-panel",exceptLanguage:true)) DismissDialog();
             else if (GameInput.Enter && field.focusController?.focusedElement is not Button) ConfirmDialog();
         }
     }

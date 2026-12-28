@@ -22,7 +22,10 @@ Shader "SpellBrawl/Arena/Panorama"
             Varyings vert(float4 vertex : POSITION)
             {
                 Varyings o;
-                o.pos = TransformObjectToHClip(vertex.xyz);
+                // Keep the horizon centred for both Scene and Game cameras,
+                // including when no gameplay updates are running.
+                float3 offset = mul((float3x3)unity_ObjectToWorld, vertex.xyz);
+                o.pos = TransformWorldToHClip(GetCameraPositionWS() + offset);
                 o.ray = vertex.xyz;
                 return o;
             }

@@ -1,20 +1,156 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace SpellBrawl.Tests
 {
     public sealed class MageModelTests
     {
-        static MeshRenderer[] Images(MageModel mage) => mage.GetComponentsInChildren<MeshRenderer>()
-            .Where(renderer => renderer.enabled && renderer.name == "Afterimage").ToArray();
+        internal static MageModel Prefab(bool preview)
+        {
+            string name = preview ? "Mage Preview" : "Mage";
+            return AssetDatabase.LoadAssetAtPath<GameObject>("Assets/SpellBrawl/Prefabs/Models/"+name+".prefab")
+                .GetComponent<MageModel>();
+        }
+
+        static MageModel Create(int skin, int outfit, bool preview)
+        {
+            var mage = Object.Instantiate(Prefab(preview));
+            mage.Configure(skin,outfit,false);
+            return mage;
+        }
+
+        static MeshRenderer[] Images(MageModel mage) => mage.trailRenderers
+            .Where(renderer => renderer.enabled && renderer.gameObject.activeInHierarchy).ToArray();
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ReconfigureRestoresAuthoredMaterialsAndPoseAfterDeath(bool preview)
+        {
+            var mage = Create(0,0,preview);
+            try
+            {
+                var scale = mage.transform.localScale;
+                var renderers = mage.GetComponentsInChildren<MeshRenderer>(true);
+                var originals = renderers.Select(r => r.sharedMaterials).ToArray();
+                var hat = mage.styles[0].hat;
+                var jewel = mage.styles[0].jewel;
+                var body = mage.body.localPosition;
+                var face = mage.face.localScale;
+                float stone = jewel.localPosition.y;
+                float phase = mage.IdlePhase;
+                mage.Configure(4,0,true);
+                mage.Tick(0,.1f,5,accelerated:true,veiled:true,rage:true);
+                mage.Cast();
+                mage.transform.position = Vector3.right;
+                mage.Tick(.1f,.1f,5,accelerated:true,veiled:true,rage:true);
+                if (!preview) Assert.IsNotEmpty(Images(mage));
+                mage.Tick(.4f,.1f,death:.8f);
+                Assert.IsFalse(mage.body.gameObject.activeSelf);
+                Assert.AreSame(mage.transform,hat.parent);
+
+                mage.Configure(3,63,true);
+                Assert.AreSame(mage.body,hat.parent);
+                Assert.IsTrue(mage.body.gameObject.activeSelf);
+                Assert.AreEqual(scale,mage.transform.localScale);
+                Assert.IsFalse(hat.gameObject.activeSelf);
+                Assert.IsTrue(mage.styles[3].hat.gameObject.activeSelf);
+                Assert.IsEmpty(Images(mage));
+                mage.gameObject.SetActive(false);
+                mage.Configure(0,0,false);
+                Assert.IsFalse(mage.gameObject.activeSelf);
+                mage.gameObject.SetActive(true);
+                Assert.IsTrue(hat.gameObject.activeInHierarchy);
+                Assert.AreEqual(Vector3.right,mage.transform.position);
+                for (int i=0;i<renderers.Length;i++)
+                {
+                    CollectionAssert.AreEqual(originals[i],renderers[i].sharedMaterials,renderers[i].name);
+                    Assert.IsFalse(renderers[i].HasPropertyBlock(),renderers[i].name);
+                }
+                // Compare at the same idle argument, independently of the random phase.
+                mage.Tick((phase-mage.IdlePhase)/2.7f,0);
+                Assert.Less(Vector3.Distance(body,mage.body.localPosition),.00001f);
+                Assert.Less(Vector3.Distance(face,mage.face.localScale),.00001f);
+                Assert.AreEqual(stone,jewel.localPosition.y,.00001f);
+            }
+            finally { Object.DestroyImmediate(mage.gameObject); }
+        }
+
+        [Test]
+        public void ReconfigureRebuildsTheTrailFromTheNewOutfit()
+        {
+            var mage = Create(0,0,false);
+            try
+            {
+                void Move()
+                {
+                    mage.Tick(0,.1f,5,accelerated:true);
+                    mage.transform.position += Vector3.right;
+                    mage.Tick(.1f,.1f,5,accelerated:true);
+                }
+                var children = mage.GetComponentsInChildren<Transform>(true);
+                Assert.AreEqual(4,mage.trailRenderers.Distinct().Count());
+                foreach (var renderer in mage.trailRenderers)
+                {
+                    Assert.IsFalse(renderer.enabled);
+                    Assert.IsFalse(renderer.gameObject.activeSelf);
+                    Assert.IsNull(renderer.GetComponent<MeshFilter>().sharedMesh);
+                    Assert.IsTrue(AssetDatabase.Contains(renderer.sharedMaterial));
+                }
+                Move();
+                var original = Images(mage).Single();
+                var silhouette = original.GetComponent<MeshFilter>().sharedMesh;
+                mage.Configure(3,63,true);
+                Assert.IsFalse(silhouette);
+                Assert.IsFalse(original.enabled);
+                Assert.IsNull(original.GetComponent<MeshFilter>().sharedMesh);
+                Move();
+                var image = Images(mage).Single();
+                Assert.AreSame(original,image);
+                CollectionAssert.AreEquivalent(children,mage.GetComponentsInChildren<Transform>(true));
+                var block = new MaterialPropertyBlock();
+                image.GetPropertyBlock(block);
+                Assert.AreEqual(3.5f/6,block.GetFloat("_Row"),.00001f);
+                Assert.AreEqual(1,block.GetFloat("_Stage"));
+                var count = mage.GetComponentsInChildren<MeshRenderer>()
+                    .Where(r => !mage.trailRenderers.Contains(r) && r.sharedMaterial.HasProperty("_Row"))
+                    .Sum(r => r.GetComponent<MeshFilter>().sharedMesh.vertexCount);
+                Assert.AreEqual(count,image.GetComponent<MeshFilter>().sharedMesh.vertexCount);
+            }
+            finally { Object.DestroyImmediate(mage.gameObject); }
+        }
+
+        [Test]
+        public void ScenePreviewChangesColorWithoutReplacingMaterialAssets()
+        {
+            var mage = Object.Instantiate(Prefab(false));
+            try
+            {
+                var gem = mage.styles[0].jewel.GetComponent<MeshRenderer>();
+                var material = gem.sharedMaterial;
+                mage.previewSkin = 4;
+                mage.previewDaylight = true;
+                mage.RefreshPreview();
+                Assert.AreSame(material,gem.sharedMaterial);
+                var block = new MaterialPropertyBlock();
+                gem.GetPropertyBlock(block);
+                Assert.AreEqual(4.5f/6,block.GetFloat("_Row"),.00001f);
+                Assert.AreEqual(1,block.GetFloat("_Stage"));
+                Assert.AreEqual((Vector4)MageParts.Shared.jewelEmission[4],block.GetVector("_Emission"));
+                mage.Configure(0,0,false);
+                Assert.AreSame(material,gem.sharedMaterial);
+                Assert.IsFalse(gem.HasPropertyBlock());
+            }
+            finally { Object.DestroyImmediate(mage.gameObject); }
+        }
 
         [TestCase(0)]
         [TestCase(63)]
         public void SpeedTrailFreezesRealPosesAndFadesWithoutFollowingTheMage(int outfit)
         {
-            var mage = MageModel.Create(3, outfit, false);
+            var mage = Create(3, outfit, false);
             try
             {
                 var parts = mage.GetComponentsInChildren<MeshRenderer>().Where(r => r.sharedMaterial.HasProperty("_Row")).ToArray();
@@ -49,7 +185,7 @@ namespace SpellBrawl.Tests
         [Test]
         public void TrailSkipsStationaryMagesAndClearsOnBlinkAndDeath()
         {
-            var mage = MageModel.Create(0, 0, false);
+            var mage = Create(0, 0, false);
             try
             {
                 for (int i = 0; i < 10; ++i) mage.Tick(i*.1f, .1f, accelerated:true);
@@ -72,7 +208,7 @@ namespace SpellBrawl.Tests
         [Test]
         public void VeilDimsOpaquePartsAndRageOnlyChangesTheEyesAndScale()
         {
-            var mage = MageModel.Create(2, 20, false);
+            var mage = Create(2, 20, false);
             try
             {
                 var parts = mage.GetComponentsInChildren<MeshRenderer>().Where(r =>
@@ -112,7 +248,7 @@ namespace SpellBrawl.Tests
             float x, float y, float z, float sx, float sy, float sz)
         {
             // Reference world positions with idle argument 8, stride 1.4 and 100 ms of casting.
-            var mage = MageModel.Create(0,0,detail);
+            var mage = Create(0,0,detail);
             try
             {
                 mage.transform.rotation = Quaternion.Euler(0,180 - yaw * Mathf.Rad2Deg,0);
@@ -127,32 +263,6 @@ namespace SpellBrawl.Tests
             finally { Object.DestroyImmediate(mage.gameObject); }
         }
 
-        [TestCase(1280,720,.25711884f)]
-        [TestCase(1216,840,.30408249f)]
-        public void PreviewFramesThePlatformAndRetainsEachSkinsPose(int width,int height,float platformY)
-        {
-            var eye = new GameObject("Wardrobe test camera").AddComponent<Camera>();
-            try
-            {
-                eye.aspect = (float)width / height;
-                using var room = new DressingRoom(eye);
-                room.Tick(1,.01f,0,0,-.28f);
-                var first = room.Hero;
-                var point = eye.WorldToViewportPoint(Vector3.zero);
-                Assert.AreEqual(.73f,point.x,.00001f);
-                Assert.AreEqual(platformY,point.y,.00001f);
-                room.Tick(2,.01f,1,0,-.28f);
-                Assert.IsFalse(first.gameObject.activeSelf);
-                room.Tick(3,.01f,0,0,-.28f);
-                Assert.AreSame(first,room.Hero);
-                Assert.IsTrue(first.gameObject.activeSelf);
-                room.Tick(4,.01f,0,1,-.28f);
-                Assert.AreEqual(1,room.Hero.Outfit);
-                Assert.IsFalse(first);
-            }
-            finally { Object.DestroyImmediate(eye.gameObject); }
-        }
-
         [TestCase(false, 10854)]
         [TestCase(true, 12954)]
         public void EveryOutfitCanWalkJumpAndCast(bool preview, int defaultVertices)
@@ -161,7 +271,7 @@ namespace SpellBrawl.Tests
             var counts = new List<int>();
             for (int code = 0; code < 64; ++code)
             {
-                var mage = MageModel.Create(code % 6, code, preview);
+                var mage = Create(code % 6, code, preview);
                 try
                 {
                     mage.Cast();
@@ -192,7 +302,7 @@ namespace SpellBrawl.Tests
         [TestCase(false, 2f)]
         public void DeathFreezesTheLastRunningCastWhileTheBodyFades(bool preview, float height)
         {
-            var mage = MageModel.Create(0, 0, preview);
+            var mage = Create(0, 0, preview);
             try
             {
                 mage.transform.position = Vector3.up * height;
@@ -241,7 +351,7 @@ namespace SpellBrawl.Tests
         {
             for (int style = 0; style < 4; ++style)
             {
-                var mage = MageModel.Create(0, style * 21, preview); // same variant in all three slots
+                var mage = Create(0, style * 21, preview); // same variant in all three slots
                 try
                 {
                     mage.transform.SetPositionAndRotation(new Vector3(3,height,-6), Quaternion.Euler(0,135,0));
@@ -278,7 +388,7 @@ namespace SpellBrawl.Tests
         [Test]
         public void CastingCanInterruptDeathPreview()
         {
-            var mage = MageModel.Create(0,0,true);
+            var mage = Create(0,0,true);
             try
             {
                 var staff = System.Array.Find(mage.GetComponentsInChildren<Transform>(),
@@ -296,8 +406,8 @@ namespace SpellBrawl.Tests
         [Test]
         public void SkinChangesShareGeometryAndFabric()
         {
-            var a = MageModel.Create(0, 0, true);
-            var b = MageModel.Create(5, 0, true);
+            var a = Create(0, 0, true);
+            var b = Create(5, 0, true);
             try
             {
                 var first = a.GetComponentsInChildren<MeshFilter>();

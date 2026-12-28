@@ -1,11 +1,24 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Template name="Button" src="../Components/Button.uxml" />
-    <ui:VisualElement class="screen center shade">
+    <Style src="../Game.uss" />
+    <Style src="Overlay.uss" />
+    <ui:VisualElement class="game screen center shade">
         <ui:VisualElement name="pause-panel" class="panel">
-            <ui:VisualElement class="row "><ui:Label name="heading" class="heading stretch" enable-rich-text="false" text="Меню" /><ui:Instance name="close" class="close" template="Button" /></ui:VisualElement>
-            <ui:Instance name="continue" class="primary" template="Button" />
-            <ui:Instance name="preferences" template="Button" />
-            <ui:Instance name="leave" template="Button" />
+            <ui:VisualElement class="row">
+                <ui:Label name="heading" class="heading stretch" enable-rich-text="false" text="Меню" />
+                <ui:Instance name="close" class="close" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="" icon="X" />
+                </ui:Instance>
+            </ui:VisualElement>
+            <ui:Instance name="continue" class="primary" template="Button">
+                <ui:AttributeOverrides element-name="button-slot" caption="Продолжить" icon="Play" />
+            </ui:Instance>
+            <ui:Instance name="preferences" template="Button">
+                <ui:AttributeOverrides element-name="button-slot" caption="Настройки" icon="Settings" />
+            </ui:Instance>
+            <ui:Instance name="leave" template="Button">
+                <ui:AttributeOverrides element-name="button-slot" caption="Выйти" icon="LogOut" />
+            </ui:Instance>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

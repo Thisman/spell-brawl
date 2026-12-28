@@ -10,7 +10,8 @@ namespace SpellBrawl
     {
         public Vector2 Pointer { get; private set; }
         readonly InputAction pointerButton = new InputAction("UI press",InputActionType.PassThrough,"<Pointer>/press");
-        readonly Queue<(bool down,Vector2 point)> edges = new Queue<(bool,Vector2)>();
+        readonly Queue<(Pointer device,bool down,Vector2 point)> edges = new();
+        Pointer dragPointer;
         Vector2 downAt, upAt;
         bool pressedHere, pressedNow, click, handled;
         internal bool PointerBusy => pressedHere || edges.Count!=0;
@@ -23,7 +24,7 @@ namespace SpellBrawl
         void CaptureButton(InputAction.CallbackContext context)
         {
             if(context.control.device is UnityEngine.InputSystem.Pointer device)
-                edges.Enqueue((context.ReadValueAsButton(),device.position.ReadValue()));
+                edges.Enqueue((device,context.ReadValueAsButton(),device.position.ReadValue()));
         }
 
         internal bool ReleasedInside(Rect r) =>
@@ -31,13 +32,18 @@ namespace SpellBrawl
 
         internal void ReadPointer()
         {
-            Pointer=ScreenToUi(GameInput.Position);
+            // The device that began the press owns this drag, even if a
+            // different pointer moves over the panel in the meantime.
+            if (pressedHere && !dragPointer.added) pressedHere=false;
+            Pointer=ScreenToUi(pressedHere ? dragPointer.position.ReadValue() : GameInput.Position);
             handled=click=pressedNow=false;
             while(edges.Count>0)
             {
                 var edge=edges.Dequeue();
+                if (!edge.device.added || pressedHere && edge.device != dragPointer) continue;
                 if(edge.down)
                 {
+                    dragPointer=edge.device;
                     downAt=ScreenToUi(edge.point);
                     pressedNow=pressedHere=true;
                     Focus(null);

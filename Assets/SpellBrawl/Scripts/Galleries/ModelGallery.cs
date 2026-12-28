@@ -8,17 +8,17 @@ namespace SpellBrawl
 {
     public sealed class ModelGallery : Gallery
     {
-        DressingRoom display;
+        [SerializeField] DressingRoom display;
         public MageAnimationSettings MageAnimation { get; set; }
         OutfitEditor editor;
         (VisualElement root, bool english, bool walk, bool replay) animationButtons;
         float death = -1, turn = -.28f;
         bool walk;
 
-        protected override void CreateView()
+        protected override void BindView()
         {
             MageAnimation = MageAnimationSettings.Load();
-            display = new DressingRoom(view);
+            display.Bind(view);
             editor = new OutfitEditor(ui);
         }
 
@@ -88,16 +88,6 @@ namespace SpellBrawl
             string label = replay ? T("Повторить","Replay") : T("Смерть","Death");
             var deathButton = ActionButton(controls,"death",label,Icon.Skull,PreviewDeath);
             deathButton.tooltip = replay ? "" : T("Показать смерть · D","Play death animation · D");
-            int font = 16;
-            while (font > 12 && ui.TextWidth(label,font) > 120-12-16*1.8f) font--;
-            deathButton.style.fontSize = font;
-            var icon = deathButton.Q("icon");
-            icon.style.width = icon.style.height = font*1.28f;
-        }
-
-        protected override void ReleaseView()
-        {
-            display?.Dispose();
         }
     }
 }

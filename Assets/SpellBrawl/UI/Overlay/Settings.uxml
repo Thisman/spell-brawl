@@ -2,38 +2,73 @@
     <ui:Template name="Button" src="../Components/Button.uxml" />
     <ui:Template name="Level" src="Level.uxml" />
     <ui:Template name="Switch" src="Switch.uxml" />
+    <Style src="../Game.uss" />
     <Style src="Settings.uss" />
-    <ui:VisualElement class="screen shade">
+    <ui:VisualElement class="game screen shade center">
         <ui:VisualElement name="settings-form">
             <ui:VisualElement name="settings-panel" class="screen panel-frame" picking-mode="Ignore" />
-            <ui:Label name="heading" class="setting heading" enable-rich-text="false" text="Настройки" />
-            <ui:Instance name="close" class="setting close compact" template="Button" />
-            <ui:Instance name="sound" class="setting compact" template="Button" />
-            <ui:Instance name="graphics" class="setting compact" template="Button" />
-            <ui:Instance name="controls" class="setting compact" template="Button" />
-            <ui:VisualElement name="settings-body" class="setting">
-                <ui:VisualElement name="audio-page" class="screen">
-                    <ui:Instance name="master" class="setting level" template="Level" />
-                    <ui:Instance name="menu" class="setting level" template="Level" />
-                    <ui:Instance name="battle" class="setting level" template="Level" />
-                    <ui:Instance name="mute" class="setting" template="Switch" />
+            <ui:VisualElement class="row">
+                <ui:Label name="heading" class="heading stretch" enable-rich-text="false" text="Настройки" />
+                <ui:Instance name="close" class="close" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="" icon="X" />
+                </ui:Instance>
+            </ui:VisualElement>
+            <ui:VisualElement name="settings-tabs" class="row">
+                <ui:Instance name="sound" class="selected" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="Звук" />
+                </ui:Instance>
+                <ui:Instance name="graphics" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="Графика" />
+                </ui:Instance>
+                <ui:Instance name="controls" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="Управление" />
+                </ui:Instance>
+            </ui:VisualElement>
+            <ui:VisualElement name="settings-body">
+                <ui:VisualElement name="audio-page" class="settings-list">
+                    <ui:Instance name="master" class="level" template="Level">
+                        <ui:AttributeOverrides element-name="title" text="Общая громкость" />
+                    </ui:Instance>
+                    <ui:Instance name="menu" class="level" template="Level">
+                        <ui:AttributeOverrides element-name="title" text="Звуки интерфейса" />
+                    </ui:Instance>
+                    <ui:Instance name="battle" class="level" template="Level">
+                        <ui:AttributeOverrides element-name="title" text="Звуки боя" />
+                    </ui:Instance>
+                    <ui:Instance name="mute" class="option" template="Switch">
+                        <ui:AttributeOverrides element-name="button-slot" caption="Выключить звук" />
+                    </ui:Instance>
                 </ui:VisualElement>
-                <ui:VisualElement name="graphics-page" class="screen">
-                    <ui:Label name="resolution" class="setting" enable-rich-text="false" />
-                    <ui:Instance name="lower" class="setting compact" template="Button" />
-                    <ui:Label name="pixels" class="setting inset" enable-rich-text="false" />
-                    <ui:Instance name="higher" class="setting compact" template="Button" />
+                <ui:VisualElement name="graphics-page" class="screen" style="display: none;">
+                    <ui:Label name="resolution" enable-rich-text="false" text="Разрешение экрана" />
+                    <ui:VisualElement class="row resolution-picker">
+                        <ui:Instance name="lower" class="square" template="Button">
+                            <ui:AttributeOverrides element-name="button-slot" caption="" icon="ChevronLeft" />
+                        </ui:Instance>
+                        <ui:Label name="pixels" class="inset stretch" enable-rich-text="false" text="1280 × 720" />
+                        <ui:Instance name="higher" class="square" template="Button">
+                            <ui:AttributeOverrides element-name="button-slot" caption="" icon="ChevronRight" />
+                        </ui:Instance>
+                    </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:VisualElement name="controls-page" class="screen">
-                    <ui:Instance name="camera" class="setting level" template="Level" />
-                    <ui:Instance name="zoom" class="setting level" template="Level" />
-                    <ui:Instance name="invert" class="setting" template="Switch" />
+                <ui:VisualElement name="controls-page" class="settings-list" style="display: none;">
+                    <ui:Instance name="camera" class="level" template="Level">
+                        <ui:AttributeOverrides element-name="title" text="Чувствительность камеры" />
+                    </ui:Instance>
+                    <ui:Instance name="zoom" class="level" template="Level">
+                        <ui:AttributeOverrides element-name="title" text="Скорость прокрутки и зума" />
+                    </ui:Instance>
+                    <ui:Instance name="invert" class="option" template="Switch">
+                        <ui:AttributeOverrides element-name="button-slot" caption="Инверсия оси Y" />
+                    </ui:Instance>
                 </ui:VisualElement>
-                <ui:VisualElement name="settings-scroll" picking-mode="Ignore">
+                <ui:VisualElement name="settings-scroll" style="display: none;" picking-mode="Ignore">
                     <ui:VisualElement name="settings-scroll-thumb" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:Instance name="done" class="setting primary" template="Button" />
+            <ui:Instance name="done" class="primary" template="Button">
+                <ui:AttributeOverrides element-name="button-slot" caption="Готово" />
+            </ui:Instance>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

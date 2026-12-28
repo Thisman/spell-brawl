@@ -25,9 +25,9 @@ namespace SpellBrawl
         public LocalAudio(GameObject camera, GameSettings settings)
         {
             this.settings = settings;
-            menu = camera.AddComponent<AudioSource>();
-            battle = camera.AddComponent<AudioSource>();
-            menu.playOnAwake = battle.playOnAwake = false;
+            var channels = camera.GetComponents<AudioSource>();
+            menu = channels[0];
+            battle = channels[1];
             settings.AudioChanged += ApplyVolumes;
             ApplyVolumes();
             // Browser decoders can finish asynchronously after LoadAudioData.
@@ -156,9 +156,9 @@ namespace SpellBrawl
                 if (Application.isPlaying) UnityEngine.Object.Destroy(item);
                 else UnityEngine.Object.DestroyImmediate(item);
             }
+            if (menu) menu.Stop();
+            if (battle) battle.Stop();
             foreach (var clip in clips.Values) Release(clip);
-            Release(menu);
-            Release(battle);
         }
 
         enum Wave { Sine, Triangle, Saw, Noise }

@@ -90,7 +90,9 @@ namespace SpellBrawl.PlayTests
             // Frontend loads additively. Wait for the first UI Toolkit layout.
             for (int i=0;i<120;i++)
             {
-                if (GameObject.Find("Frontend") && Frontend.Q(name)?.worldBound.width>0) yield break;
+                if (GameObject.Find("Frontend") && Frontend.Q(name)?.Q<Button>() is Button button &&
+                    button.userData != null && button.worldBound.width > 0 &&
+                    button.panel.Pick(button.worldBound.center) == button) yield break;
                 yield return null;
             }
             Assert.Fail("Frontend did not finish layout for "+name);
@@ -105,12 +107,13 @@ namespace SpellBrawl.PlayTests
 
         protected static bool Headless => Application.isBatchMode && SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null;
 
-        protected static Rect SpellTab(LocalUi ui,int index)
+        protected static Rect GalleryButton(string parent,string name)
         {
-            float scale = ui.Scale;
-            float left = Mathf.Max(22,(Screen.width/scale*.54f-400)/2);
-            float top = (Screen.height/scale-648)/2;
-            return new Rect(left+19+index*122,top+63,117,41);
+            if (Headless) return new Rect(50,50,100,50);
+            var root = GameObject.Find("Gallery").GetComponent<UIDocument>().rootVisualElement;
+            var bounds = root.Q(parent).Q(name).Q<Button>().worldBound;
+            Assert.Greater(bounds.width,0,name);
+            return bounds;
         }
 
         protected static void CheckHit(LocalUi ui,Rect button,bool expected)
@@ -191,9 +194,8 @@ namespace SpellBrawl.PlayTests
             yield return Open("Spells");
             var gallery = Camera.main.GetComponent<SpellGallery>();
             Assert.IsTrue(gallery);
-            var ui = Read<LocalUi>(gallery,"ui");
-            yield return Click(gallery,SpellTab(ui,1),"tab",1,true);
-            yield return Click(gallery,SpellTab(ui,2),"tab",2,false);
+            yield return Click(gallery,GalleryButton("tabs","ultimates"),"tab",1,true);
+            yield return Click(gallery,GalleryButton("tabs","items"),"tab",2,false);
         }
 
         [UnityTest]
@@ -203,10 +205,7 @@ namespace SpellBrawl.PlayTests
             var gallery = Camera.main.GetComponent<ModelGallery>();
             Assert.IsTrue(gallery);
             int initial = Read<int>(gallery,"outfit");
-            var ui = Read<LocalUi>(gallery,"ui");
-            float w = Screen.width/ui.Scale, h = Screen.height/ui.Scale;
-            float scale = Mathf.Min(1,w*.44f/449);
-            Rect Hat(int i) => new Rect(w*.25f+(-142+i*73.25f)*scale,h*.5f-114*scale,65*scale,65*scale);
+            Rect Hat(int i) => GalleryButton("hat","tile-"+i);
             int next = (initial+1)&3;
             yield return Click(gallery,Hat(next),"outfit",ModelGallery.Change(initial,0,next),true);
             yield return Click(gallery,Hat(initial&3),"outfit",initial,false);

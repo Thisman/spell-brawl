@@ -3,6 +3,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
@@ -18,6 +19,9 @@ namespace SpellBrawl.Editor
         internal const string Textures = Root + "Art/Textures/";
         internal const string Catalog = Prefabs + "Resources/Visuals/";
         internal const string Prefabs = Root + "Prefabs/";
+        public const string SpellPrefabPath = Prefabs+"SpellView.prefab";
+        public static string ArenaPrefabPath(string map) =>
+            Prefabs+"Environment/"+char.ToUpperInvariant(map[0])+map.Substring(1)+".prefab";
         static Scene stage;
 
         [MenuItem("Spell Brawl/Art/Create visual prefabs")]
@@ -28,9 +32,11 @@ namespace SpellBrawl.Editor
             stage = EditorSceneManager.NewPreviewScene();
             try
             {
-                if (!File.Exists(Catalog+"MageParts.asset")) new MageBuilder().Bake();
+                if (!File.Exists(Catalog+"MageParts.asset") || !File.Exists(Prefabs+"Models/Mage.prefab")
+                    || !File.Exists(Prefabs+"Models/Mage Preview.prefab") || !File.Exists(Prefabs+"Models/Sundial.prefab"))
+                    new MageBuilder().Bake();
                 foreach (string map in new[] {"arena","ruins","isles"})
-                    if (!File.Exists(Catalog+map+".asset")) new ArenaBuilder().Bake(map);
+                    if (!File.Exists(ArenaPrefabPath(map))) new ArenaBuilder().Bake(map);
                 BuildProjectiles();
                 Debug.Log("Spell Brawl visual prefabs ready in " + Prefabs);
             }
@@ -98,9 +104,20 @@ namespace SpellBrawl.Editor
             return texture;
         }
 
+        static MeshRenderer RenderPass(SpellView fx, string name)
+        {
+            var part = new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));
+            part.transform.SetParent(fx.transform,false);
+            var renderer = part.GetComponent<MeshRenderer>();
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.enabled = false;
+            return renderer;
+        }
+
         static void BuildProjectiles()
         {
-            if (File.Exists(Catalog+"SpellView.prefab")) return;
+            if (File.Exists(SpellPrefabPath)) return;
             var fx = RootObject("SpellView").AddComponent<SpellView>();
             fx.sheet = ImportImage("Effects/SpellSheet",File.ReadAllBytes(Sources+"Sheet.bytes"));
             fx.shader = Resources.Load<Shader>("BrawlFX/SpellEffects");
@@ -114,7 +131,12 @@ namespace SpellBrawl.Editor
                 var prefab = SavePrefab(shot.gameObject,Prefabs+"Projectiles/"+shape);
                 fx.projectiles[(int)shape] = prefab.GetComponent<ProjectileView>();
             }
-            SavePrefab(fx.gameObject,Catalog+"SpellView");
+            fx.decals = RenderPass(fx,"Decals");
+            fx.ribbons = RenderPass(fx,"Ribbons");
+            fx.halos = RenderPass(fx,"Halos");
+            fx.sprites = RenderPass(fx,"Sprites");
+            fx.statusSprites = RenderPass(fx,"Conditions");
+            SavePrefab(fx.gameObject,Prefabs+"SpellView");
         }
     }
 

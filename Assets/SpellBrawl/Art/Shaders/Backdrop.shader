@@ -19,6 +19,7 @@ Shader "SpellBrawl/Backdrop"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _MainTex_ST;
+                float4 _MainTex_TexelSize;
             CBUFFER_END
 
             struct Varyings { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -26,7 +27,9 @@ Shader "SpellBrawl/Backdrop"
                 Varyings o;
                 o.pos = float4(vertex.xy * 2, 0, 1);
                 o.pos.y *= _ProjectionParams.x;
-                o.uv = (vertex.xy + .5) * _MainTex_ST.xy + _MainTex_ST.zw;
+                float ratio = (_ScreenParams.x * _MainTex_TexelSize.w) / (_ScreenParams.y * _MainTex_TexelSize.z);
+                float2 crop = min(1.0, float2(ratio, rcp(ratio)));
+                o.uv = (vertex.xy * crop + .5) * _MainTex_ST.xy + _MainTex_ST.zw;
                 return o;
             }
             float4 frag(Varyings i) : SV_Target {

@@ -5,7 +5,7 @@ using Object = UnityEngine.Object;
 
 namespace SpellBrawl
 {
-    // Shared geometry stays on the prefab. A match owns the few animated
+    // Shared geometry stays on the prefab. A scene owns the few animated
     // materials, fading walls and deformable island meshes that it changes.
     public sealed class ArenaView : MonoBehaviour
     {
@@ -23,15 +23,8 @@ namespace SpellBrawl
         readonly List<Object> owned = new();
         readonly List<Material> animated = new();
         Camera view;
+        bool initialized;
         float lastTime = float.NaN;
-
-        public static ArenaView Create(string map, Camera camera)
-        {
-            if (map != "ruins" && map != "isles") map = "arena";
-            var arena = Instantiate(Resources.Load<ArenaReference>("Visuals/"+map).prefab);
-            arena.Bind(camera);
-            return arena;
-        }
 
         Material Own(MeshRenderer renderer)
         {
@@ -41,15 +34,22 @@ namespace SpellBrawl
             return mat;
         }
 
-        void Bind(Camera camera)
+        internal void Bind(Camera camera)
         {
             view = camera;
             view.clearFlags = CameraClearFlags.SolidColor;
             view.backgroundColor = background;
             view.farClipPlane = farClip;
-            foreach (var renderer in movingSurfaces) animated.Add(Own(renderer));
-            foreach (var blocker in blockers) blocker.Bind(this);
-            if (islands.hub) islands.Bind(this);
+            if (!initialized)
+            {
+                foreach (var renderer in movingSurfaces) animated.Add(Own(renderer));
+                foreach (var blocker in blockers) blocker.Bind(this);
+                if (islands.hub) islands.Bind(this);
+                initialized = true;
+            }
+            // Restore the full island and resolve wall opacity immediately, even
+            // when the previous round ended at a much later simulation time.
+            lastTime = float.NaN;
             Tick(0,24);
         }
 

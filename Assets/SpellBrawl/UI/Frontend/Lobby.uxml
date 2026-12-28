@@ -2,33 +2,75 @@
     <ui:Template name="Button" src="../Components/Button.uxml" />
     <ui:Template name="Seat" src="Seat.uxml" />
     <ui:Template name="Switch" src="../Overlay/Switch.uxml" />
+    <Style src="../Game.uss" />
     <Style src="Lobby.uss" />
-    <ui:VisualElement class="screen shade lobby">
-        <ui:VisualElement name="room-panel" class="panel" />
-        <ui:Label name="room-title" class="heading" enable-rich-text="false" text="Комната" />
-        <ui:Label name="occupancy" class="inset" enable-rich-text="false" />
-        <ui:Instance name="share" template="Button" />
-        <ui:Label name="code-title" class="body" enable-rich-text="false" />
-        <ui:Instance name="code" class="selected" template="Button" />
-        <ui:Instance name="ffa" template="Button" />
-        <ui:Instance name="teams" template="Button" />
-        <ui:Instance name="blue" class="flat" template="Button" />
-        <ui:Instance name="red" class="flat" template="Button" />
-        <ui:Instance name="seat0" class="seat" template="Seat" />
-        <ui:Instance name="seat1" class="seat" template="Seat" />
-        <ui:Instance name="seat2" class="seat" template="Seat" />
-        <ui:Instance name="seat3" class="seat" template="Seat" />
-        <ui:Instance name="seat4" class="seat" template="Seat" />
-        <ui:Instance name="seat5" class="seat" template="Seat" />
-        <ui:Instance name="seat6" class="seat" template="Seat" />
-        <ui:Instance name="seat7" class="seat" template="Seat" />
-        <ui:Instance name="seat8" class="seat" template="Seat" />
-        <ui:Instance name="seat9" class="seat" template="Seat" />
-        <ui:Instance name="fill" class="option" template="Switch" />
-        <ui:Instance name="direct" class="option" template="Switch" />
-        <ui:Label name="direct-note" class="body" picking-mode="Ignore" enable-rich-text="false" />
-        <ui:Instance name="leave" template="Button" />
-        <ui:Instance name="start" class="primary" template="Button" />
-        <ui:Label name="waiting" class="body" enable-rich-text="false" />
+    <ui:VisualElement class="game screen shade center lobby">
+        <ui:VisualElement name="room-panel" class="panel">
+            <ui:VisualElement name="room-header" class="row">
+                <ui:Label name="room-title" class="heading" enable-rich-text="false" text="Комната" />
+                <ui:Label name="occupancy" class="inset" enable-rich-text="false" text="1 / 10" />
+                <ui:VisualElement class="stretch center">
+                    <ui:Instance name="share" template="Button">
+                        <ui:AttributeOverrides element-name="button-slot" caption="Скопировать ссылку" icon="Link2" />
+                    </ui:Instance>
+                    <ui:Label name="code-title" class="body" enable-rich-text="false" text="Код комнаты" style="display: none;" />
+                </ui:VisualElement>
+                <ui:Instance name="code" class="selected" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="AB123" icon="Copy" />
+                </ui:Instance>
+            </ui:VisualElement>
+            <ui:VisualElement name="modes" class="row">
+                <ui:Instance name="ffa" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="Каждый за себя" icon="Swords" />
+                </ui:Instance>
+                <ui:Instance name="teams" class="selected" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="5 на 5" icon="Users" />
+                </ui:Instance>
+            </ui:VisualElement>
+            <ui:VisualElement name="team-actions" class="row">
+                <ui:Instance name="blue" class="flat" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="Синие  ·  Вы здесь" />
+                </ui:Instance>
+                <ui:Instance name="red" class="flat" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="Красные  ·  Перейти" icon="ArrowRight" />
+                </ui:Instance>
+            </ui:VisualElement>
+            <ui:VisualElement name="roster" class="row">
+                <ui:VisualElement class="seat-column">
+                    <ui:Instance name="seat0" class="seat mine" template="Seat">
+                        <ui:AttributeOverrides element-name="mage" text="Магистр Бум" />
+                    </ui:Instance>
+                    <ui:Instance name="seat1" class="seat empty" template="Seat" />
+                    <ui:Instance name="seat2" class="seat empty" template="Seat" />
+                    <ui:Instance name="seat3" class="seat empty" template="Seat" />
+                    <ui:Instance name="seat4" class="seat empty" template="Seat" />
+                </ui:VisualElement>
+                <ui:VisualElement class="seat-column">
+                    <ui:Instance name="seat5" class="seat empty" template="Seat" />
+                    <ui:Instance name="seat6" class="seat empty" template="Seat" />
+                    <ui:Instance name="seat7" class="seat empty" template="Seat" />
+                    <ui:Instance name="seat8" class="seat empty" template="Seat" />
+                    <ui:Instance name="seat9" class="seat empty" template="Seat" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Instance name="fill" class="option" template="Switch">
+                <ui:AttributeOverrides element-name="button-slot" caption="Заполнить свободные места ботами" />
+            </ui:Instance>
+            <ui:VisualElement name="direct-options">
+                <ui:Instance name="direct" class="option" template="Switch">
+                    <ui:AttributeOverrides element-name="button-slot" caption="Быстрая передача команд" />
+                </ui:Instance>
+                <ui:Label name="direct-note" class="body" picking-mode="Ignore" enable-rich-text="false" text="Играйте с теми, кому доверяете." />
+            </ui:VisualElement>
+            <ui:VisualElement name="room-actions" class="row">
+                <ui:Instance name="leave" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="Выйти" icon="LogOut" />
+                </ui:Instance>
+                <ui:Instance name="start" class="primary" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="Начать бой" icon="Swords" />
+                </ui:Instance>
+                <ui:Label name="waiting" class="body" enable-rich-text="false" text="Ждём старта от хоста…" style="display: none;" />
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

@@ -1,0 +1,98 @@
+.sb-preview {
+    position: absolute;
+    bottom: 32px;
+    right: 16px;
+    width: 388px;
+    height: 252px;
+    max-width: 90%;
+    max-height: 48%;
+    border-width: 2px;
+    border-color: #9474c4;
+    border-radius: 5px;
+    background-color: #171028;
+    overflow: hidden;
+}
+.sb-preview.on-left {
+    left: 16px;
+    right: auto;
+}
+.sb-preview.expanded {
+    top: 7%;
+    bottom: 6%;
+    left: 6%;
+    right: 6%;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+}
+.sb-preview #preview-toolbar {
+    height: 32px;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    padding: 4px;
+    background-color: #302049;
+}
+.sb-preview #preview-toolbar > Button {
+    height: 24px;
+    min-width: 0;
+    margin: 0 0 0 4px;
+    padding: 0 7px;
+    border-width: 0;
+    border-radius: 3px;
+    background-image: none;
+    background-color: #513677;
+    color: #fff6e9;
+    font-size: 12px;
+}
+.sb-preview #preview-toolbar > Button:hover { background-color: #7553a7; }
+.sb-preview #preview-toolbar > Button:active { background-color: #46296b; }
+.sb-preview #preview-toolbar #choose {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: 0;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.sb-preview #preview-toolbar #edit {
+    flex-shrink: 0;
+    background-color: #ffd865;
+    color: #30173d;
+    -unity-font-style: bold;
+}
+.sb-preview #preview-toolbar #edit:hover { background-color: #ffea98; }
+.sb-preview #preview-toolbar #edit:active { background-color: #eaa83d; }
+.sb-preview #preview-toolbar .sb-icon-button {
+    width: 24px;
+    flex-shrink: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+}
+.sb-preview .sb-tool-icon {
+    width: 14px;
+    height: 14px;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: #fff6e9;
+}
+.sb-preview #side .sb-tool-icon { background-image: url("../Art/UI/Resources/Icons/Menu/ChevronLeft.png"); }
+.sb-preview.on-left #side .sb-tool-icon { background-image: url("../Art/UI/Resources/Icons/Menu/ChevronRight.png"); }
+.sb-preview.expanded #side { display: none; }
+.sb-preview #expand .sb-tool-icon { background-image: url("../Art/UI/Resources/Icons/Menu/Maximize.png"); }
+.sb-preview.expanded #expand .sb-tool-icon { background-image: url("../Art/UI/Resources/Icons/Menu/Minimize.png"); }
+.sb-preview #hide .sb-tool-icon { background-image: url("../Art/UI/Resources/Icons/Menu/X.png"); }
+.sb-preview #stage-area {
+    flex-grow: 1;
+    justify-content: center;
+    align-items: center;
+}
+.sb-preview #canvas {
+    position: absolute;
+    width: 1280px;
+    height: 720px;
+    overflow: hidden;
+}
+.sb-preview #canvas, .sb-preview-battle { background-color: #211540; }

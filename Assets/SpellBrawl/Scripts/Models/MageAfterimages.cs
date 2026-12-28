@@ -15,7 +15,8 @@ namespace SpellBrawl
         readonly Transform[] parts;
         readonly Mesh mesh;
         readonly Matrix4x4[] pose = new Matrix4x4[PartLimit];
-        readonly Image[] trail = new Image[4];
+        internal const int Count = 4;
+        readonly Image[] trail = new Image[Count];
         readonly int eyes;
         Vector3 last;
         int next;
@@ -28,10 +29,12 @@ namespace SpellBrawl
             public Vector3 position;
             public float age = Lifetime;
 
-            public Image(MeshRenderer renderer, Material source)
+            public Image(MeshRenderer renderer, Mesh mesh, Material source)
             {
                 this.renderer = renderer;
                 renderer.enabled = false;
+                renderer.GetComponent<MeshFilter>().sharedMesh = mesh;
+                renderer.gameObject.SetActive(true);
                 block.SetFloat("_Row", source.GetFloat("_Row"));
                 block.SetFloat("_Stage", source.GetFloat("_Stage"));
             }
@@ -46,11 +49,12 @@ namespace SpellBrawl
             }
         }
 
-        public MageAfterimages(Transform owner, Transform face)
+        public MageAfterimages(MageModel mage, MeshRenderer[] equipped)
         {
-            this.owner = owner;
-            var originals = owner.GetComponentsInChildren<MeshRenderer>();
-            var surfaces = Array.FindAll(originals, r => r.sharedMaterial.HasProperty("_Row"));
+            owner = mage.transform;
+            if (mage.trailRenderers.Length != Count || Array.Exists(mage.trailRenderers,r => !r))
+                throw new InvalidOperationException("The battle mage needs four assigned afterimage renderers.");
+            var surfaces = Array.FindAll(equipped, r => r.sharedMaterial.HasProperty("_Row"));
             parts = Array.ConvertAll(surfaces, r => r.transform);
             if (parts.Length > PartLimit) throw new InvalidOperationException("Too many mage parts");
 
@@ -71,9 +75,9 @@ namespace SpellBrawl
             mesh.SetUVs(1, uv);
             mesh.bounds = new Bounds(Vector3.up, Vector3.one * 6);
             mesh.UploadMeshData(true);
-            eyes = Array.IndexOf(parts, face);
+            eyes = Array.IndexOf(parts, mage.face);
             for (int i = 0; i < trail.Length; ++i)
-                trail[i] = new Image(MageParts.Shared.Afterimage(owner, mesh), surfaces[0].sharedMaterial);
+                trail[i] = new Image(mage.trailRenderers[i],mesh,surfaces[0].sharedMaterial);
             Clear();
         }
 
@@ -124,6 +128,18 @@ namespace SpellBrawl
 
         public void Dispose()
         {
+            // The renderer slots belong to the prefab. Only the combined
+            // silhouette depends on the equipped set of meshes.
+            foreach (var image in trail)
+            {
+                var renderer = image.renderer;
+                if (!renderer) continue;
+                renderer.enabled = false;
+                renderer.SetPropertyBlock(null);
+                renderer.GetComponent<MeshFilter>().sharedMesh = null;
+                renderer.transform.localPosition = Vector3.zero;
+                renderer.gameObject.SetActive(false);
+            }
             if (Application.isPlaying) Object.Destroy(mesh);
             else Object.DestroyImmediate(mesh);
         }

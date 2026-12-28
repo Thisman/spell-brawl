@@ -3,8 +3,7 @@ using UnityEngine;
 
 namespace SpellBrawl.Editor
 {
-    // Use the same animated meshes as the live game. The camera and batches
-    // stay in a private preview scene and are never saved with the prefab.
+    // The preview owns a private instance of the same renderer prefab as the scene.
     [CustomEditor(typeof(ProjectileView))]
     internal sealed class ProjectileViewEditor : UnityEditor.Editor
     {
@@ -29,7 +28,8 @@ namespace SpellBrawl.Editor
         bool Prepare()
         {
             if (effects) return true;
-            if (!Resources.Load<SpellView>("Visuals/SpellView")) return false;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(VisualPrefabBuilder.SpellPrefabPath);
+            if (!prefab) return false;
             var style = (ProjectileView)target;
             var key = style.kind switch { "boulder" => "rock", "rocket" => "recoil", _ => style.kind };
             // Sample the real launch data. Only the fallback shapes have
@@ -61,8 +61,9 @@ namespace SpellBrawl.Editor
             camera.transform.LookAt(new Vector3(-.25f,.91f,0));
             camera.nearClipPlane = .05f;
             camera.farClipPlane = 25;
-            effects = SpellView.Create(camera);
+            effects = Instantiate(prefab).GetComponent<SpellView>();
             preview.AddSingleGO(effects.gameObject);
+            effects.Bind(camera);
             renderers = effects.GetComponentsInChildren<MeshRenderer>();
             return true;
         }

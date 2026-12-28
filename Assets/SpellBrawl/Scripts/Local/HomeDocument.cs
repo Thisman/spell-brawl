@@ -8,8 +8,10 @@ namespace SpellBrawl
     public sealed partial class LocalGame
     {
         TextField mageName;
-        (VisualElement root, float width, float height, float target, bool touch,
-            bool english, bool invited, bool resume, bool message) homeState;
+        VisualElement homePreview;
+        bool OnHomePreview => homePreview?.panel != null &&
+            homePreview.worldBound.Contains(ui.ScreenToUi(GameInput.Position) + homeState.root.worldBound.position);
+        (VisualElement root, bool english, string invitation, bool resume) homeState;
 
         void SyncHome(VisualElement root,bool allow)
         {
@@ -23,8 +25,9 @@ namespace SpellBrawl
             bool resume = RoomClient.CanResume;
             string status = RelayPlay.Enabled ? "Unity Relay" : !ping.HasValue ? T("Подключение","Connecting")
                 : ping < 0 ? T("Без сети","Offline") : T("В сети","Online")+"   ·   "+ping+T(" мс"," ms");
-            Text(root,"status",status).style.color = RelayPlay.Enabled || !ping.HasValue ? Pale :
-                Hex(ping >= 0 ? "#9deebe" : "#ffd478");
+            var connection = Text(root,"status",status);
+            connection.EnableInClassList("online",!RelayPlay.Enabled && ping >= 0);
+            connection.EnableInClassList("offline",!RelayPlay.Enabled && ping < 0);
 
             if (mageName == null || mageName.panel != root.panel)
             {
@@ -35,22 +38,10 @@ namespace SpellBrawl
             }
             if (mageName.value != playerName) mageName.SetValueWithoutNotify(playerName);
             if (editingName && GameInput.Enter) mageName.Blur();
-            var state = (root,W,H,ui.TouchSize,ShowTouchHud,english,invited,resume,RoomMessage!=null);
+            var state = (root,english,invitation,resume);
             if (state == homeState) return;
             homeState = state;
-            var layout = new MainMenuLayout(W,H,ShowTouchHud,resume,ui.TouchSize,RoomMessage!=null);
-            void Place(string name, Rect bounds) => Fit(root.Q(name),bounds);
-            Place("user",new Rect(layout.Name.x+14,layout.Name.y+13,22,22));
-            Place("logo",layout.Logo);
-            Place("name",layout.Name);
-            Place("dice",layout.Dice);
-            Place("invite",layout.Primary);
-            Place("play",invited ? layout.Secondary(0) : layout.Primary);
-            Place("create",layout.Secondary(invited ? 1 : 0));
-            Place("join",layout.Secondary(1));
-            Place("resume",layout.Secondary(2));
-            Place("customize",layout.Customize);
-            Place("footer",layout.Footer);
+            homePreview = root.Q("home-preview");
             Text(root,"version","v"+Application.version);
             Show(root.Q("invite"),invited);
             Show(root.Q("join"),!invited);
@@ -58,7 +49,7 @@ namespace SpellBrawl
             root.Q("play").EnableInClassList("primary",!invited);
             ActionButton(root,"dice","",Icon.Dices,() =>
                 SetName(RandomEntry(english ? titlesEn : titlesRu)+" "+RandomEntry(english ? wordsEn : wordsRu)));
-            ActionButton(root,"invite",T("ВОЙТИ В ","JOIN ")+invitation,Icon.LogIn,() =>
+            ActionButton(root,"invite",T("Войти в ","Join ")+invitation,Icon.LogIn,() =>
             {
                 roomCode = invitation;
                 Connect("join");

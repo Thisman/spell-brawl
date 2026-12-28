@@ -2,7 +2,8 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
-using VisualElement = UnityEngine.UIElements.VisualElement;
+using UnityEngine.UIElements;
+using Cursor = UnityEngine.Cursor;
 
 namespace SpellBrawl
 {
@@ -10,10 +11,12 @@ namespace SpellBrawl
     public abstract class Gallery : DocumentView
     {
         Layer gallery;
+        protected bool OnStage => gallery?.Root is { } root && root.Q("stage") is { } stage &&
+            stage.worldBound.Contains(root.worldBound.position + ui.ScreenToUi(GameInput.Position));
         protected int skin, outfit;
         protected Camera view;
         // OnEnable also runs after a script reload. Awake runs only on the
-        // first load, and Unity cannot serialize the runtime UI or renderer.
+        // first load, and Unity cannot serialize the runtime UI.
         protected void OnEnable()
         {
             if (ui!=null) return;
@@ -33,7 +36,7 @@ namespace SpellBrawl
             gallery.Attach(gameObject.scene);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            CreateView();
+            BindView();
         }
 
         protected void Home() => SceneManager.LoadScene("Main");
@@ -46,15 +49,13 @@ namespace SpellBrawl
         void Release()
         {
             if (ui==null) return;
-            ReleaseView();
             gallery?.Dispose();
             ReleaseOverlay();
             ui.Dispose();
             ui=null;
         }
 
-        protected abstract void CreateView();
-        protected abstract void ReleaseView();
+        protected abstract void BindView();
         protected abstract void Draw(VisualElement root);
 
         bool menu;
@@ -85,7 +86,7 @@ namespace SpellBrawl
             ui?.UpdateViewport();
             if (!BeginScreenFrame() || gallery.Root == null) return;
             bool play = LocalUi.Mode == LocalUi.Viewport.Play;
-            gallery.Layout(play,LocalUi.ScreenArea,ui.Scale,ui.TouchMode);
+            gallery.Layout(play,LocalUi.ScreenArea,ui.Scale);
             if (play)
             {
                 bool allow = !menu && !ui.SettingsVisible;

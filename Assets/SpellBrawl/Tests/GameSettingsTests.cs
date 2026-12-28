@@ -118,6 +118,8 @@ namespace SpellBrawl.Tests
             var owner = new GameObject("Settings test");
             try
             {
+                owner.AddComponent<AudioSource>();
+                owner.AddComponent<AudioSource>();
                 using var sound = new LocalAudio(owner,settings);
                 var sources = owner.GetComponents<AudioSource>();
                 Assert.AreEqual(2,sources.Length);
@@ -155,8 +157,9 @@ namespace SpellBrawl.Tests
             Assert.AreEqual(0,LocalUi.SliderValue(-20,480,false));
             Assert.AreEqual(.5f,LocalUi.SliderValue(240,480,false));
             Assert.AreEqual(1,LocalUi.SliderValue(502,480,false));
-            Assert.AreEqual(.25f,LocalUi.SliderValue(12,480,true));
-            Assert.AreEqual(2,LocalUi.SliderValue(468,480,true));
+            Assert.AreEqual(.25f,LocalUi.SliderValue(0,456,true));
+            Assert.AreEqual(2,LocalUi.SliderValue(456,456,true));
+            Assert.AreEqual(.75f,LocalUi.SliderValue(150,200,false));
             settings.Sensitivity = 0;
             settings.ScrollSpeed = 1.12f;
             settings.BattleVolume = 2;
@@ -179,10 +182,6 @@ namespace SpellBrawl.Tests
             Assert.AreEqual(100,motion.Step(82,100,0,99,true,1f/60));
             Assert.AreEqual(0,motion.Step(100,100,0,-200,true,1f/60));
             Assert.AreEqual(0,motion.Step(0,100,0,0,false,1f/60));
-            var compact = LocalUi.SettingsPanelRect(980,540);
-            var desktop = LocalUi.SettingsPanelRect(1280,720);
-            Assert.Less(compact.height,desktop.height);
-            Assert.AreEqual(new Vector2(640,360),desktop.center);
         }
     }
 }

@@ -1,9 +1,17 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Template name="Button" src="../Components/Button.uxml" />
     <ui:VisualElement class="row playback-buttons" picking-mode="Ignore">
-        <ui:Instance name="previous" template="Button" class="playback-step compact" />
-        <ui:Instance name="pause" template="Button" class="playback-action" />
-        <ui:Instance name="replay" template="Button" class="playback-action primary" />
-        <ui:Instance name="next" template="Button" class="playback-step compact" />
+        <ui:Instance name="previous" template="Button" class="playback-step">
+            <ui:AttributeOverrides element-name="button-slot" caption="" icon="ChevronLeft" />
+        </ui:Instance>
+        <ui:Instance name="pause" template="Button" class="playback-action">
+            <ui:AttributeOverrides element-name="button-slot" caption="Пауза" />
+        </ui:Instance>
+        <ui:Instance name="replay" template="Button" class="playback-action primary">
+            <ui:AttributeOverrides element-name="button-slot" caption="Повторить" />
+        </ui:Instance>
+        <ui:Instance name="next" template="Button" class="playback-step">
+            <ui:AttributeOverrides element-name="button-slot" caption="" icon="ChevronRight" />
+        </ui:Instance>
     </ui:VisualElement>
 </ui:UXML>

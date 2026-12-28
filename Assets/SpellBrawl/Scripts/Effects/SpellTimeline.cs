@@ -410,15 +410,16 @@ namespace SpellBrawl
         {
             clock=0;
             serial=0;
-            aimVisible=false;
+            aimVisible=aimLocked=false;
+            projectileTint=UnityEngine.Color.white;
             cues.Clear();
             scars.Clear();
             players.Clear();
-            patch.Flush();
-            ribbon.Flush();
-            halo.Flush();
-            pixel.Flush();
-            conditions.Flush();
+            patch?.Clear();
+            ribbon?.Clear();
+            halo?.Clear();
+            pixel?.Clear();
+            conditions?.Clear();
             rootStart.Clear();
         }
 

@@ -19,6 +19,8 @@ namespace SpellBrawl
         [SerializeField] internal Texture2D sheet;
         [SerializeField] internal Shader shader;
         [SerializeField] internal ProjectileView[] projectiles;
+        [Header("Render passes")]
+        [SerializeField] internal MeshRenderer decals, ribbons, halos, sprites, statusSprites;
 
         readonly Dictionary<string,ProjectileView> templates = new();
         Texture2D statusSheet;
@@ -28,25 +30,27 @@ namespace SpellBrawl
         bool aimVisible, aimLocked;
         Vector3 aim;
 
-        public static SpellView Create(Camera camera)
+        internal void Bind(Camera camera)
         {
-            var fx = Instantiate(Resources.Load<SpellView>("Visuals/SpellView"));
-            fx.view = camera;
-            foreach (var projectile in fx.projectiles)
-                fx.templates.Add(projectile.kind,projectile);
-            var shader = fx.shader;
-            // The original three aim rings did not consume the 256 spell decals.
-            fx.patch = new Batch(fx.transform, shader, "Decals", 256, 4, 0, 3);
-            fx.ribbon = new Batch(fx.transform, shader, "Ribbons", 1024, 6, 1);
-            fx.halo = new Batch(fx.transform, shader, "Halos", 512, 9, 2);
-            fx.pixel = new Batch(fx.transform, shader, "Sprites", 4096, 10, 3);
-            fx.pixel.material.SetTexture("_Sheet", fx.sheet);
-            fx.pixel.material.SetVector("_Cells",new Vector4(Frames,Rows,0,0));
-            fx.conditions = new Batch(fx.transform, shader, "Conditions", 1024, 11, 4);
-            fx.statusSheet = StatusSprites.Create();
-            fx.conditions.material.SetTexture("_Sheet",fx.statusSheet);
-            fx.conditions.material.SetVector("_Cells",new Vector4(StatusSprites.Columns,StatusSprites.Rows,0,0));
-            return fx;
+            view = camera;
+            if (patch != null)
+            {
+                Clear();
+                return;
+            }
+
+            foreach (var projectile in projectiles) templates.Add(projectile.kind,projectile);
+            // The three aim rings have dedicated space beyond the 256 spell decals.
+            patch = new Batch(decals, shader, 256, 4, 0, 3);
+            ribbon = new Batch(ribbons, shader, 1024, 6, 1);
+            halo = new Batch(halos, shader, 512, 9, 2);
+            pixel = new Batch(sprites, shader, 4096, 10, 3);
+            pixel.material.SetTexture("_Sheet", sheet);
+            pixel.material.SetVector("_Cells",new Vector4(Frames,Rows,0,0));
+            conditions = new Batch(statusSprites, shader, 1024, 11, 4);
+            statusSheet = StatusSprites.Create();
+            conditions.material.SetTexture("_Sheet",statusSheet);
+            conditions.material.SetVector("_Cells",new Vector4(StatusSprites.Columns,StatusSprites.Rows,0,0));
         }
 
 #if UNITY_EDITOR
@@ -104,10 +108,9 @@ namespace SpellBrawl
             int used, reserved;
             static readonly Bounds Bounds = new Bounds(Vector3.zero,Vector3.one*1024);
 
-            public Batch(Transform parent, Shader shader, string name, int capacity, int order, int type, int extra=0)
+            public Batch(MeshRenderer renderer, Shader shader, int capacity, int order, int type, int extra=0)
             {
-                var go = new GameObject(name);
-                go.transform.SetParent(parent,false);
+                this.renderer = renderer;
                 material = new Material(shader) {renderQueue = 3000 + order};
                 material.SetFloat("_Type",type);
                 if (type == 2)
@@ -125,7 +128,7 @@ namespace SpellBrawl
                     triangles[t]=j; triangles[t+1]=j+1; triangles[t+2]=j+2;
                     triangles[t+3]=j+2; triangles[t+4]=j+1; triangles[t+5]=j+3;
                 }
-                mesh = new Mesh {name = name};
+                mesh = new Mesh {name = renderer.name};
                 mesh.MarkDynamic();
                 mesh.SetVertexBufferParams(vertices.Length,
                     new VertexAttributeDescriptor(VertexAttribute.Position,VertexAttributeFormat.Float32,3),
@@ -134,11 +137,8 @@ namespace SpellBrawl
                     new VertexAttributeDescriptor(VertexAttribute.TexCoord1,VertexAttributeFormat.Float32,4));
                 mesh.SetIndices(triangles,MeshTopology.Triangles,0,false);
                 mesh.bounds = Bounds;
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                renderer = go.AddComponent<MeshRenderer>();
+                renderer.GetComponent<MeshFilter>().sharedMesh = mesh;
                 renderer.sharedMaterial = material;
-                renderer.shadowCastingMode = ShadowCastingMode.Off;
-                renderer.receiveShadows = false;
                 renderer.enabled = false;
             }
 
@@ -160,6 +160,12 @@ namespace SpellBrawl
             }
 
             public void ReserveAimRings() => reserved = vertices.Length-limit;
+
+            public void Clear()
+            {
+                used = reserved = 0;
+                renderer.enabled = false;
+            }
 
             public void Flush()
             {

@@ -80,10 +80,34 @@ namespace SpellBrawl.PlayTests
             yield return null;
         }
 
+        VisualElement Document(string name) =>
+            System.Array.Find(controller.gameObject.scene.GetRootGameObjects(),go => go.name==name)
+                .GetComponent<UIDocument>().rootVisualElement;
+
+        VisualElement Overlay => Document("Overlay");
+        VisualElement Form => Overlay.Q("settings-form");
+        Rect SettingsWindow => Form.Q("settings-body").worldBound;
+        Vector2 Gear => Overlay.Q("nav").Q("gear").worldBound.center;
+
+        Vector2 LevelPoint(string name,float ratio)
+        {
+            var range = Form.Q(name).Q("range").worldBound;
+            Assert.Greater(range.width,0,name);
+            return new Vector2(range.x+range.width*ratio,range.center.y);
+        }
+
+        IEnumerator WaitForSettings()
+        {
+            for (int i=0;i<24 && !ui.SettingsVisible;i++) yield return null;
+            Assert.IsTrue(ui.SettingsVisible);
+            if (Headless) yield break;
+            for (int i=0;i<24 && !(SettingsWindow.width>0);i++) yield return null;
+            Assert.Greater(SettingsWindow.width,0);
+        }
+
         IEnumerator ClickSettings()
         {
-            Vector2 middle = new Vector2(Screen.width,Screen.height)/ui.Scale*.5f;
-            var button = new Rect(middle.x-176,middle.y+6,352,50);
+            var button = Headless ? new Rect(50,50,100,50) : Overlay.Q("preferences").worldBound;
             yield return Move(button.center,true);
             if (Headless) CheckHit(ui,button,false);
             yield return Move(button.center,false);
@@ -94,18 +118,7 @@ namespace SpellBrawl.PlayTests
                 CheckHit(ui,button,true);
                 ui.OpenSettings();
             }
-            for (int i=0; i<24 && !ui.SettingsVisible; ++i) yield return null;
-            Assert.IsTrue(ui.SettingsVisible);
-        }
-
-        Rect SettingsWindow
-        {
-            get
-            {
-                var middle = new Vector2(Screen.width,Screen.height)/ui.Scale*.5f;
-                float height = Mathf.Min(middle.y*2-60,520);
-                return new Rect(middle.x-240,middle.y-height*.5f+149,480,height-248);
-            }
+            yield return WaitForSettings();
         }
 
         IEnumerator Tap(Vector2 point)
@@ -114,14 +127,26 @@ namespace SpellBrawl.PlayTests
             yield return Move(point,false);
         }
 
-        IEnumerator ScrollToBottom(float contentHeight)
+        IEnumerator OpenTab(string tab, string firstControl)
+        {
+            yield return Tap(Form.Q(tab).worldBound.center);
+            var target = Form.Q(firstControl);
+            // Dispatch runs at the end of the frame. The newly visible page
+            // receives its geometry on the next UI Toolkit layout pass.
+            for (int i=0;i<24 && !(target.worldBound.width>0);i++) yield return null;
+            Assert.IsTrue(Form.Q(tab).ClassListContains("selected"),tab);
+            Assert.Greater(target.worldBound.width,0,firstControl);
+        }
+
+        IEnumerator ScrollToBottom(string page,string second)
         {
             var window = SettingsWindow;
-            if (window.height < contentHeight)
+            float contentHeight = Form.Q(page).worldBound.height;
+            if (window.height+1 < contentHeight)
             {
                 // The second label can be dragged without grabbing a thumb.
-                var from = window.position+new Vector2(90,88);
-                var to = from+Vector2.down*86;
+                var from = Form.Q(second).Q("title").worldBound.center;
+                var to = from+Vector2.down*(contentHeight-window.height+1);
                 yield return Move(from,true);
                 var drag = new MouseState {position=ScreenPoint(to),delta=ScreenPoint(to)-ScreenPoint(from)};
                 InputSystem.QueueStateEvent(mouse,drag.WithButton(MouseButton.Left));
@@ -134,34 +159,46 @@ namespace SpellBrawl.PlayTests
 
         IEnumerator DragMaster()
         {
-            var window = SettingsWindow;
-            float width = window.height < 272 ? 462 : 480;
-            var from = window.position+new Vector2(12+.25f*(width-24),50);
-            var to = window.position+new Vector2(12+.75f*(width-24),50);
             if (Headless)
             {
-                var track = new Rect(window.x,window.y+30,width,40);
-                yield return Move(from,true);
+                var track = new Rect(50,50,200,40);
+                yield return Move(track.center-Vector2.right*50,true);
                 CheckHit(ui,track,false);
-                yield return Move(to,false);
+                yield return Move(track.center+Vector2.right*50,false);
                 CheckHit(ui,track,true);
                 yield break;
             }
+            var from = LevelPoint("master",.25f);
+            var to = LevelPoint("master",.75f);
             yield return Move(from,true);
             for (int i=0;i<24 && ui.Settings.MasterVolume!=.25f;i++) yield return null;
             Assert.AreEqual(.25f,ui.Settings.MasterVolume);
             yield return Move(to,true);
             for (int i=0;i<24 && ui.Settings.MasterVolume!=.75f;i++) yield return null;
+            // Another device becoming current must not move this slider.
+            var other = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                InputSystem.QueueStateEvent(other,new MouseState {position=ScreenPoint(from)});
+                yield return null;
+                yield return null;
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(other);
+                mouse.MakeCurrent();
+            }
             Assert.AreEqual(.75f,ui.Settings.MasterVolume,"The thumb follows held mouse input");
             yield return Move(to,false);
             Assert.AreEqual(.75f,new GameSettings().MasterVolume);
+            Assert.AreEqual(to.x,Form.Q("master").Q("thumb").worldBound.center.x,1);
         }
 
         IEnumerator OpenMainSettings()
         {
             if (Headless) ui.OpenSettings();
-            else yield return Tap(new Vector2(Screen.width/ui.Scale-188,52));
-            Assert.IsTrue(ui.SettingsVisible);
+            else yield return Tap(Gear);
+            yield return WaitForSettings();
         }
 
         [UnityTest]
@@ -209,7 +246,7 @@ namespace SpellBrawl.PlayTests
             Assert.IsNull(home.Q("palette"));
             Assert.IsNull(home.Q("prev"));
             Assert.IsNull(home.Q("next"));
-            var nav = GameObject.Find("Overlay").GetComponent<UIDocument>().rootVisualElement.Q("nav");
+            var nav = Overlay.Q("nav");
             foreach (string key in new[] {"gear","sound"})
                 Assert.IsTrue(string.IsNullOrEmpty(nav.Q(key).Q<Button>().tooltip));
             Rect face = home.Q("customize").worldBound;
@@ -262,7 +299,7 @@ namespace SpellBrawl.PlayTests
             yield return OpenMainCustomization();
             yield return Tap(Frontend.Q("color3").worldBound.center);
             yield return Press(Key.RightArrow);
-            yield return Tap(new Vector2(ui.Width-188,52));
+            yield return Tap(Gear);
             Assert.IsTrue(ui.SettingsVisible);
             yield return Press(Key.RightArrow);
             yield return Press(Key.Escape);
@@ -279,9 +316,6 @@ namespace SpellBrawl.PlayTests
             Assert.AreEqual(1,Read<int>(controller,"outfit"));
             Assert.AreEqual(1,PlayerPrefs.GetInt("spellbrawl.outfit"));
         }
-
-        IEnumerator TapAnimation(int index) =>
-            Tap(new Vector2(Screen.width*.73f/ui.Scale+index*128,Screen.height*.94f/ui.Scale-78));
 
         [UnityTest]
         public IEnumerator MainCustomizationIgnoresDebugAnimationControls()
@@ -301,9 +335,11 @@ namespace SpellBrawl.PlayTests
                 AssertIdle();
             }
             if (Headless) yield break;
+            Assert.IsNull(Frontend.Q("animations"));
+            // Clicking where gallery controls used to appear cannot start an animation.
             for (int i=-1; i<=1; ++i)
             {
-                yield return TapAnimation(i);
+                yield return Tap(new Vector2(Screen.width*.73f/ui.Scale+i*128,Screen.height*.94f/ui.Scale-78));
                 AssertIdle();
             }
         }
@@ -314,12 +350,33 @@ namespace SpellBrawl.PlayTests
             if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
             yield return Load<ModelGallery>("Customization");
             var mage = Read<DressingRoom>(controller,"display").Hero;
-            yield return TapAnimation(-1);
+            var animations = Document("Gallery").Q("animations");
+            yield return Tap(animations.Q("run").worldBound.center);
             Assert.IsTrue(Read<bool>(controller,"walk"));
-            yield return TapAnimation(0);
+            yield return Tap(animations.Q("attack").worldBound.center);
             Assert.Greater(Read<float>(mage,"attack"),0f);
-            yield return TapAnimation(1);
+            yield return Tap(animations.Q("death").worldBound.center);
             Assert.AreEqual(((ModelGallery)controller).MageAnimation.DeathDuration>0,Read<bool>(mage,"dying"));
+        }
+
+        [UnityTest]
+        public IEnumerator MovingSettingsInTheDocumentMovesInputAndBackdropWithIt()
+        {
+            if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
+            yield return Load<LocalGame>("Main");
+            yield return OpenMainSettings();
+            var form = Form;
+            var original = form.worldBound;
+            Assert.AreEqual(ui.Width*.5f,original.center.x,1);
+            Assert.AreEqual(ui.Height*.5f,original.center.y,1);
+            form.style.translate = new Translate(80,0,0);
+            form.Q("master").style.marginLeft = 60;
+            yield return null;
+            yield return null;
+            Assert.AreEqual(original.center.x+80,form.worldBound.center.x,1);
+            yield return DragMaster();
+            yield return Tap(new Vector2(original.x+10,original.center.y));
+            Assert.IsFalse(ui.SettingsVisible);
         }
 
         [UnityTest]
@@ -328,29 +385,35 @@ namespace SpellBrawl.PlayTests
             if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
             yield return Load<LocalGame>("Main");
             yield return OpenMainSettings();
+            var close = Form.Q("close").Q<Button>().worldBound;
+            foreach (string name in new[] {"sound","graphics","controls","done","mute"})
+                Assert.AreEqual(close.height,Form.Q(name).Q<Button>().worldBound.height,1,name);
+            Assert.That(Form.Q("done").Q<Label>("caption").text,Is.EqualTo("Готово").Or.EqualTo("Done"));
             yield return DragMaster();
-            var window = SettingsWindow;
-            float width = window.height < 272 ? 462 : 480;
-            yield return Tap(window.position+new Vector2(width/2,123));
-            yield return ScrollToBottom(272);
-            yield return Tap(new Vector2(window.x+12+.25f*(width-24),window.yMax-76));
+            yield return Tap(LevelPoint("menu",.5f));
+            yield return ScrollToBottom("audio-page","menu");
+            yield return Tap(LevelPoint("battle",.25f));
             // Exercise both channels from the default, audible state. Only
             // this test needs to mute, never setup for unrelated UI tests.
             var channels = controller.GetComponents<AudioSource>();
             Assert.AreEqual(2,channels.Length);
             Assert.IsFalse(channels[0].mute || channels[1].mute);
-            var mute = new Vector2(window.x+20,window.yMax-25);
-            yield return Tap(mute);
+            var mute = Form.Q("mute");
+            var track = mute.Q(className:"switch-track").worldBound;
+            var caption = mute.Q<Label>("caption").worldBound;
+            Assert.AreEqual(mute.worldBound.xMin+close.width/2,track.center.x,1);
+            Assert.Less(track.xMax,caption.xMin);
+            yield return Tap(track.center);
             Assert.IsTrue(channels[0].mute && channels[1].mute);
             Assert.IsTrue(new GameSettings().Muted);
-            yield return Tap(mute);
+            yield return Tap(caption.center);
             Assert.IsFalse(channels[0].mute || channels[1].mute);
             var saved = new GameSettings();
             Assert.AreEqual(.75f,saved.MasterVolume);
             Assert.AreEqual(.5f,saved.UiVolume);
             Assert.AreEqual(.25f,saved.BattleVolume);
             Assert.IsFalse(saved.Muted);
-            yield return Tap(new Vector2(window.center.x,window.yMax+44));
+            yield return Tap(Form.Q("done").worldBound.center);
             Assert.IsFalse(ui.SettingsVisible);
         }
 
@@ -360,13 +423,13 @@ namespace SpellBrawl.PlayTests
             if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
             yield return Load<LocalGame>("Main");
             yield return OpenMainSettings();
-            yield return Tap(SettingsWindow.position+new Vector2(240,-43));
+            yield return OpenTab("graphics","higher");
             Assert.AreEqual(720,ui.Settings.ResolutionHeight);
             var original = SettingsWindow;
-            yield return Tap(original.center+Vector2.right*216);
+            yield return Tap(Form.Q("higher").worldBound.center);
             Assert.AreEqual(900,new GameSettings().ResolutionHeight);
             Assert.AreEqual(original,SettingsWindow);
-            yield return Tap(original.center+Vector2.left*216);
+            yield return Tap(Form.Q("lower").worldBound.center);
             Assert.AreEqual(720,new GameSettings().ResolutionHeight);
             Assert.AreEqual(original,SettingsWindow);
             Assert.IsTrue(ui.SettingsVisible);
@@ -379,14 +442,12 @@ namespace SpellBrawl.PlayTests
             if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
             yield return Load<LocalGame>("Main");
             yield return OpenMainSettings();
-            var window = SettingsWindow;
-            yield return Tap(window.position+new Vector2(404,-43));
-            float offset = Mathf.Max(0,(window.height-216)*.5f);
-            yield return Tap(window.position+new Vector2(12,offset+45));
-            yield return Tap(window.position+new Vector2(window.height<216 ? 450 : 468,offset+129));
-            yield return ScrollToBottom(216);
-            yield return Tap(new Vector2(window.x+20,window.yMax-offset-25));
-            yield return Tap(new Vector2(window.center.x,window.yMax+44));
+            yield return OpenTab("controls","camera");
+            yield return Tap(LevelPoint("camera",0));
+            yield return Tap(LevelPoint("zoom",1));
+            yield return ScrollToBottom("controls-page","zoom");
+            yield return Tap(Form.Q("invert").worldBound.center);
+            yield return Tap(Form.Q("done").worldBound.center);
             Assert.IsFalse(ui.SettingsVisible);
             var saved = new GameSettings();
             Assert.AreEqual(.25f,saved.Sensitivity);
@@ -429,10 +490,10 @@ namespace SpellBrawl.PlayTests
             Assert.IsFalse(Menu());
             Assert.AreSame(controller,Camera.main.GetComponent<T>());
             if (controller is SpellGallery)
-                yield return Click(controller,SpellTab(ui,1),"tab",1,true);
+                yield return Click(controller,GalleryButton("tabs","ultimates"),"tab",1,true);
             if (controller is ModelGallery && !Headless)
             {
-                yield return Tap(new Vector2(ui.Width-188,52));
+                yield return Tap(Gear);
                 Assert.IsTrue(ui.SettingsVisible);
                 Assert.IsFalse(Menu());
                 yield return Press(Key.Escape);
