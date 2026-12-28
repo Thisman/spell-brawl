@@ -1,7 +1,11 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="Controls.uss" />
     <ui:Button class="selection-cell">
+        <ui:VisualElement class="pixel-shadow" picking-mode="Ignore" />
         <ui:VisualElement class="cell-frame" picking-mode="Ignore" />
+        <ui:VisualElement class="pixel-bevel" picking-mode="Ignore">
+            <ui:VisualElement class="pixel-glint" picking-mode="Ignore" />
+        </ui:VisualElement>
         <ui:VisualElement name="icon" class="slot-icon" picking-mode="Ignore" />
         <ui:Label name="caption" text="" enable-rich-text="false" picking-mode="Ignore" />
     </ui:Button>

@@ -5,18 +5,19 @@ using static System.Math;
 
 namespace SpellBrawl
 {
-    // Cache synthesized envelopes and the individual press/release recordings
-    // separately so their playback rates and timing remain independent.
+    // Imported spell clips belong to Resources. Only the synthesized cues and
+    // button slices in clips are owned and destroyed by this session.
     internal sealed class LocalAudio : IDisposable
     {
         const int Rate = 24000;
         readonly AudioSource menu, battle;
         readonly GameSettings settings;
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
+        readonly Dictionary<string, AudioClip> spells = new();
         readonly Dictionary<AudioClip, float[]> recordings = new Dictionary<AudioClip, float[]>();
         readonly Dictionary<string, int> previous = new Dictionary<string, int>();
         readonly System.Random takes = new System.Random();
-        readonly Dictionary<string, double> last = new Dictionary<string, double>();
+        readonly Dictionary<(string owner, string cue), double> last = new();
         readonly System.Random noise = new System.Random(147);
         readonly float[] samples = new float[Rate*3];
         int length;
@@ -47,6 +48,92 @@ namespace SpellBrawl
 
         internal static bool IsMenuCue(string cue) => cue is "click" or "back" or "pick" or "ready" or "join";
 
+        static string Impact(string id) => id is "fireball" or "geyser" or "meteor" or "mine" or "bomb"
+            or "blackhole" or "leap" or "quake" or "ricochet" or "mirror" ? id + "-impact" : null;
+
+        internal void PrepareBattle(PlayerState[] players)
+        {
+            last.Clear();
+            PrepareSpell("bolt");
+            foreach (var player in players)
+                foreach (string pick in player.picks ?? Array.Empty<string>()) PrepareSpell(pick);
+        }
+
+        // Load each active card once, even when several players picked it.
+        internal void PrepareSpell(string id)
+        {
+            if (id is null or "ice" or "frost" or "blizzard" or "mute" || spells.ContainsKey(id)) return;
+            for (int i = 0; i < Cards.ItemStart; ++i)
+                if (Cards.All[i].id == id)
+                {
+                    Load(id);
+                    Load(Impact(id));
+                    return;
+                }
+
+            void Load(string cue)
+            {
+                if (cue == null) return;
+                var clip = Resources.Load<AudioClip>("Spells/" + cue);
+                if (!clip) return;
+                if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
+                spells[cue] = clip;
+            }
+        }
+
+        internal AudioClip SpellClip(BattleEvent e, string player, string preview = null)
+        {
+            if (e.seen || string.IsNullOrEmpty(e.owner)) return null;
+            if (preview != null && (e.owner != player || e.spell != preview)) return null;
+            string cue = e.kind switch
+            {
+                "shoot" when e.spell == "bolt" => "bolt",
+                "cast" => e.spell,
+                "burst" => Impact(e.spell),
+                _ => null
+            };
+            return cue != null && spells.TryGetValue(cue,out var clip) ? clip : null;
+        }
+
+        // Use the event origin, not the caster's current position or camera zoom.
+        // Keep the near field flat and reach 1/3 at the original arena radius.
+        internal static float DistanceGain(Point source, Point listener)
+        {
+            const double near = 4;
+            double distance = Maps.Hypot(source.x-listener.x,source.z-listener.z);
+            double t = Max(0,distance-near)/(Match.InitialRadius-near);
+            return (float)(1/(1+2*t*t));
+        }
+
+        internal (AudioClip clip, float gain) NextCombat(BattleEvent e, string player, Point listener,
+            double now, string preview = null)
+        {
+            if (e.seen) return default;
+            AudioClip clip;
+            if (preview == null && e.kind is "hit" or "death" or "jump")
+            {
+                string actor = e.kind == "jump" ? e.owner : e.target;
+                string cue = e.kind == "hit" && e.target == player ? "hurt" : e.kind;
+                if (!TakeCue(actor,cue,now)) return default;
+                clip = Synthesized(cue);
+            }
+            else
+            {
+                clip = SpellClip(e,player,preview);
+                if (!clip || !TakeCue(e.owner,clip.name,now)) return default;
+            }
+            return (clip,preview == null ? DistanceGain(e,listener) : 1f);
+        }
+
+        internal void PlayCombat(BattleEvent e, string player, Point listener, string preview = null)
+        {
+            if (!Audible(battle)) return;
+            var (clip,gain) = NextCombat(e,player,listener,Time.realtimeSinceStartupAsDouble,preview);
+            if (clip) battle.PlayOneShot(clip,gain);
+        }
+
+        internal void StopPreview() => battle.Stop();
+
         public void Toggle()
         {
             settings.Muted = !settings.Muted;
@@ -54,18 +141,25 @@ namespace SpellBrawl
             Play("click");
         }
 
+        bool Audible(AudioSource source) => !Muted && source.volume > 0 && Application.isFocused;
+
+        bool TakeCue(string owner, string cue, double now)
+        {
+            double cooldown = cue switch
+            {
+                "hurt" => .16, "hit" => .075, "zone" => 1.3, "bolt" => .068,
+                "death" => .19, _ => .04
+            };
+            // Do not suppress a local cast because another mage used the same spell.
+            if (last.TryGetValue((owner,cue), out double at) && now-at < cooldown) return false;
+            last[(owner,cue)] = now;
+            return true;
+        }
+
         public void Play(string cue)
         {
             var source = IsMenuCue(cue) ? menu : battle;
-            if (Muted || source.volume<=0 || !Application.isFocused) return;
-            double now = Time.realtimeSinceStartupAsDouble;
-            double cooldown = cue switch
-            {
-                "hurt" => .16, "hit" => .075, "zone" => 1.3, "shoot" => .068,
-                "death" => .19, "ult" => .17, _ => .04
-            };
-            if (last.TryGetValue(cue, out double at) && now-at < cooldown) return;
-            last[cue] = now;
+            if (!Audible(source) || !TakeCue(null,cue,Time.realtimeSinceStartupAsDouble)) return;
             switch (cue)
             {
                 case "click":
@@ -76,6 +170,11 @@ namespace SpellBrawl
                 case "pick": Button("sd-resonant",6,true,0,.46f,1); break;
                 case "ready": Button("sd-resonant",6,false,0,.4f,.98); break;
             }
+            source.PlayOneShot(Synthesized(cue));
+        }
+
+        AudioClip Synthesized(string cue)
+        {
             if (!clips.TryGetValue(cue, out var clip))
             {
                 Array.Clear(samples, 0, length);
@@ -87,7 +186,7 @@ namespace SpellBrawl
                 clip.SetData(pcm, 0);
                 clips.Add(cue, clip);
             }
-            source.PlayOneShot(clip);
+            return clip;
         }
 
         void Button(string key, int count, bool release, double when, float level, double rate)
@@ -161,7 +260,7 @@ namespace SpellBrawl
             foreach (var clip in clips.Values) Release(clip);
         }
 
-        enum Wave { Sine, Triangle, Saw, Noise }
+        enum Wave { Sine, Triangle, Noise }
 
         void Tone(double start, double hz, double end, double duration, double level,
             Wave wave = Wave.Sine, double attack = .006)
@@ -187,8 +286,7 @@ namespace SpellBrawl
                 }
                 else
                 {
-                    value = wave == Wave.Triangle ? 1-4*Abs(phase-.5) :
-                        wave == Wave.Saw ? 2*phase-1 : Sin(phase*2*PI);
+                    value = wave == Wave.Triangle ? 1-4*Abs(phase-.5) : Sin(phase*2*PI);
                     phase += hz/Rate;
                     phase -= Floor(phase);
                 }
@@ -238,39 +336,14 @@ namespace SpellBrawl
                     }
                     break;
                 case "jump": Tone(0,183,543,.23,.145,Wave.Triangle); Swish(0,510,1550,.24,.21); break;
-                case "shoot": Tone(0,525,93,.205,.145,Wave.Triangle); Swish(0,2850,510,.18,.18); break;
-                case "cast":
+                case "cast": // Battle volume slider preview.
                     Tone(0,220,760,.33,.128,Wave.Triangle,.054);
                     Swish(0,540,2550,.36,.31,.073); Chime(.089,880,.062);
-                    break;
-                case "ice":
-                    Swish(0,4800,1300,.5,.16);
-                    Chime(0,1175,.052); Chime(.038,1568,.052); Chime(.076,2349,.052); Chime(.114,1760,.052);
-                    break;
-                case "fire":
-                    Swish(0,320,1750,.74,.58,.095); Tone(0,183,47,.52,.245,Wave.Triangle);
-                    for (int i = 0; i < 6; ++i) Swish(i*.046,3000,900,.078,.13,.002);
-                    break;
-                case "shock":
-                    for (int i = 0; i < 4; ++i)
-                    {
-                        Swish(i*.038,3700,550,.105,.23,.003);
-                        Tone(i*.038,260,86+i*48,.15,.075,Wave.Saw);
-                    }
-                    break;
-                case "warp":
-                    Swish(0,350,3600,.3,.21,.112); Tone(0,193,1280,.21,.168,Wave.Sine,.102);
-                    Tone(.13,960,118,.32,.11);
                     break;
                 case "hit": Swish(0,2020,390,.16,.27,.002); Tone(0,226,73,.2,.23,Wave.Triangle,.003); break;
                 case "hurt": Swish(0,1180,105,.32,.48); Tone(0,184,51,.32,.32,Wave.Triangle); Tone(.022,112,52,.25,.2); break;
                 case "death": Swish(0,2130,220,.72,.35); Tone(0,434,56,.87,.2,Wave.Triangle); Tone(.035,581,84,.78,.14); break;
                 case "zone": Tone(0,134,73,.27,.25,Wave.Triangle); Tone(.165,134,73,.27,.25,Wave.Triangle); break;
-                case "ult":
-                    Tone(0,138,575,.31,.22,Wave.Triangle,.129); Swish(0,430,3620,.39,.37,.153);
-                    Tone(.188,162,46,.85,.36); Swish(.188,2450,145,.85,.34);
-                    foreach (int hz in new[] {392,588,784}) Chime(.2,hz,.103,1.22);
-                    break;
                 default: throw new ArgumentOutOfRangeException(nameof(cue));
             }
         }

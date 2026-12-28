@@ -1,13 +1,16 @@
-#outfit-close, #outfit-actions { display: none; }
+#outfit-close { display: none; }
+/* Reserve space below the scrolling grid for the two rows of actions. */
+#content #portrait-panel { bottom: 160px; }
 #animations {
     position: absolute;
-    left: 73%;
-    top: 94%;
-    margin: -112px 0 0 -216px;
-    width: 432px;
+    left: 38px;
+    bottom: 28px;
+    width: 360px;
+    height: 108px;
+    justify-content: space-between;
+}
+#animations .row {
     height: var(--control-size);
     justify-content: space-between;
 }
-#animations #run { width: 104px; }
-#animations #attack { width: 132px; }
-#animations #death { width: 176px; }
+#animations .row > * { width: 48%; }

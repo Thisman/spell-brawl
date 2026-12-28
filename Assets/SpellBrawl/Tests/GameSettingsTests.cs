@@ -50,6 +50,34 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
+        public void CharacterPixelationIsSharedAndOnlyAuthoredInTheInspector()
+        {
+            Assert.IsNull(typeof(GameSettings).GetProperty("CharacterPixelation"));
+            var shared = MageAnimationSettings.Load();
+            Assert.IsNotNull(shared);
+            Assert.That(shared.CharacterPixelation,Is.InRange(0f,1f));
+#if !UNITY_SERVER
+            MageAnimationSettings.ApplyPixelation();
+            Assert.AreEqual(shared.CharacterPixelation-.5f,Shader.GetGlobalFloat("_SpellBrawlHeroPixelationOffset"));
+#endif
+            var settings = ScriptableObject.CreateInstance<MageAnimationSettings>();
+            try
+            {
+                Assert.AreEqual(.5f,settings.CharacterPixelation);
+                using var inspector = new UnityEditor.SerializedObject(settings);
+                var pixelation = inspector.FindProperty("characterPixelation");
+                foreach (float input in new[] {-1f, 0f, .375f, .5f, 1f, 2f})
+                {
+                    pixelation.floatValue = input;
+                    inspector.ApplyModifiedPropertiesWithoutUndo();
+                    Assert.AreEqual(Mathf.Clamp01(input),settings.CharacterPixelation);
+                }
+                Assert.AreEqual(3f,settings.DeathDuration);
+            }
+            finally { Object.DestroyImmediate(settings); }
+        }
+
+        [Test]
         public void DeathDurationIsAnInspectorValueWithNoPlayerSetting()
         {
             Assert.IsNull(typeof(GameSettings).GetProperty("DeathDuration"));

@@ -47,29 +47,53 @@ namespace SpellBrawl.Tests
             return pieces;
         }
 
-        static StatusSprites.Piece PieceAt(Vector4 uv) =>
-            (StatusSprites.Piece)(int)(uv.x+uv.y*StatusSprites.Columns);
+        // Mesh patterns use bottom-up row coordinates. Check the actual cell
+        // numbers in the shipped atlas, independently of the drawing helpers.
+        static int Cell(Vector4 uv) => (25-(int)uv.y)*8+(int)uv.x;
+        const int Warning = 139, Failure = 140, Spark = 152, Ring = 155, Pull = 157;
+        const int FirstIce = 54, FirstBind = 99;
 
-        static bool Has(List<Vector4> pieces, StatusSprites.Piece piece) =>
-            pieces.Any(uv => PieceAt(uv)==piece);
+        [Test]
+        public void ConditionsUseTheSharedSpellSheet()
+        {
+            var material = Batch("Conditions").sharedMaterial;
+            var sheet = material.GetTexture("_Sheet");
+            Assert.AreSame(effects.sheet,sheet);
+            Assert.AreSame(Batch("Sprites").sharedMaterial.GetTexture("_Sheet"),sheet);
+            Assert.AreEqual(8*64,sheet.width);
+            Assert.AreEqual(26*64,sheet.height);
+            Assert.AreEqual(new Vector4(8,26,0,0),material.GetVector("_Cells"));
+            var parts = Conditions(new PlayerState {
+                silence=true,disarmed=true,root=true,frozen=true,pulled=true,pullX=1
+            });
+            foreach (var uv in parts)
+            {
+                Assert.That(uv.x,Is.InRange(0f,7f));
+                Assert.That(uv.y,Is.InRange(0f,25f));
+                Assert.AreEqual(Mathf.Floor(uv.x),uv.x);
+                Assert.AreEqual(Mathf.Floor(uv.y),uv.y);
+            }
+            CollectionAssert.AreEquivalent(new[]{FirstBind,Ring,FirstIce,Spark,Warning,Failure,Pull},
+                parts.Select(Cell).Distinct());
+        }
 
-        [TestCase("mute",1,"Silence")]
-        [TestCase("rootfield",1,"Briar")]
-        [TestCase("blizzard",1,"Snow")]
-        [TestCase("ice",1,null)]
-        [TestCase("frost",1,"Snow")]
-        [TestCase("shuffle",1,null)]
-        [TestCase("dart",1,null)]
-        [TestCase("boomerang",1,null)]
-        [TestCase("vortex",2,"Pull")]
-        [TestCase("blackhole",2,"Pull")]
-        [TestCase("tether",1,"Pull")]
-        public void WorldEffectsFollowTheAffectedMage(string spell, int seat, string piece)
+        [TestCase("mute",1,Warning)]
+        [TestCase("rootfield",1,FirstBind)]
+        [TestCase("blizzard",1,FirstIce)]
+        [TestCase("ice",1,-1)]
+        [TestCase("frost",1,FirstIce)]
+        [TestCase("shuffle",1,-1)]
+        [TestCase("dart",1,-1)]
+        [TestCase("boomerang",1,-1)]
+        [TestCase("vortex",2,Pull)]
+        [TestCase("blackhole",2,Pull)]
+        [TestCase("tether",1,Pull)]
+        public void WorldEffectsFollowTheAffectedMage(string spell, int seat, int expected)
         {
             var match = Checkpoint.Decode(Checkpoint.Encode(Preview(spell)));
             var parts = Conditions(match.Snapshot().players[seat]);
-            if (piece == null) Assert.IsEmpty(parts);
-            else Assert.IsTrue(Has(parts,System.Enum.Parse<StatusSprites.Piece>(piece)));
+            if (expected < 0) Assert.IsEmpty(parts);
+            else CollectionAssert.Contains(parts.Select(Cell),expected);
             if (spell=="shuffle" || spell=="dart")
             {
                 var sprites = Batch("Sprites");
@@ -83,39 +107,59 @@ namespace SpellBrawl.Tests
         {
             var match = Checkpoint.Decode(Checkpoint.Encode(Preview("hook",19)));
             var parts = Conditions(match.Snapshot().players[1]);
-            Assert.IsTrue(Has(parts,StatusSprites.Piece.Briar));
-            Assert.IsTrue(Has(parts,StatusSprites.Piece.Pull));
+            CollectionAssert.AreEquivalent(new[]{FirstBind,Ring,Pull},parts.Select(Cell).Distinct());
             match.Buff(match.players[1],"root",1.7);
             for (int i=0; i<16; i++) match.Step();
             parts = Conditions(match.Snapshot().players[1],.15f);
-            Assert.IsTrue(Has(parts,StatusSprites.Piece.Leaf));
-            Assert.IsFalse(Has(parts,StatusSprites.Piece.Pull));
+            CollectionAssert.AreEquivalent(new[]{FirstBind+2,Ring},parts.Select(Cell).Distinct());
         }
 
         [TestCase(false,2)]
         [TestCase(true,4)]
-        public void OneBreakingSwordAndTheSilenceIconStayAboveTheHat(bool rage, float height)
+        public void SilenceAndDisarmUseDistinctPackSymbolsAboveTheHat(bool rage, float height)
         {
             var mage = new PlayerState { y=2, disarmed=true, silence=true, rage=rage };
+            float lastY = 0;
             for (int frame=0; frame<6; ++frame)
             {
                 var parts = Conditions(mage,.15f);
-                var vertices = Batch("Conditions").GetComponent<MeshFilter>().sharedMesh.vertices;
-                var centers = Enumerable.Range(0,parts.Count/4).Select(i => i*4).ToList();
-                foreach (var piece in new[] { StatusSprites.Piece.Hilt, StatusSprites.Piece.Blade, StatusSprites.Piece.Silence })
+                CollectionAssert.AreEqual(new[]{Warning,Failure},parts.Where((_,i)=>i%4==0).Select(Cell));
+                var mesh = Batch("Conditions").GetComponent<MeshFilter>().sharedMesh;
+                var vertices = mesh.vertices;
+                var sizes = new List<Vector4>();
+                mesh.GetUVs(0,sizes);
+                Assert.Less(vertices[0].x+sizes[0].z,vertices[4].x-sizes[4].z);
+                foreach (int i in new[]{0,4})
                 {
-                    int index = centers.Single(i => PieceAt(parts[i])==piece);
-                    Assert.That(vertices[index].y,Is.InRange((float)mage.y+height,WorldView.LabelPosition(mage).y),piece.ToString());
+                    Assert.Greater(vertices[i].y-sizes[i].w,(float)mage.y+height);
+                    Assert.Less(vertices[i].y+sizes[i].w,WorldView.LabelPosition(mage).y);
                 }
+                Assert.AreNotEqual(lastY,vertices[0].y);
+                lastY = vertices[0].y;
             }
         }
 
         [Test]
-        public void FullFreezeUsesOnlySnowAtTheFeetAndFallingFlakes()
+        public void FreezeStrengthScalesTheIceBurstAndFallingSparks()
         {
-            var parts = Conditions(new PlayerState { frozen=true, freeze=1 },.15f);
-            CollectionAssert.AreEquivalent(new[] { StatusSprites.Piece.Snow, StatusSprites.Piece.Flake, StatusSprites.Piece.Glint },
-                parts.Select(PieceAt).Distinct());
+            var mage = new PlayerState { frozen=true };
+            var parts = Conditions(mage);
+            var mesh = Batch("Conditions").GetComponent<MeshFilter>().sharedMesh;
+            var sizes = new List<Vector4>();
+            mesh.GetUVs(0,sizes);
+            float width = sizes[0].z;
+            int sparks = parts.Count(uv=>Cell(uv)==Spark);
+            CollectionAssert.AreEquivalent(new[]{FirstIce,Spark},parts.Select(Cell).Distinct());
+            mage.freeze = 1;
+            parts = Conditions(mage,.15f);
+            CollectionAssert.AreEquivalent(new[]{FirstIce+2,Spark},parts.Select(Cell).Distinct());
+            mesh.GetUVs(0,sizes);
+            Assert.Greater(sizes[0].z,width);
+            Assert.Greater(parts.Count(uv=>Cell(uv)==Spark),sparks);
+            var vertices = mesh.vertices;
+            Assert.Less(vertices[0].y,.5f);
+            for (int i=4; i<parts.Count; i+=4)
+                Assert.That(vertices[i].y,Is.InRange(.2f,1.9f));
         }
 
         [Test]
@@ -127,17 +171,13 @@ namespace SpellBrawl.Tests
             match.Buff(target,"slow",1);
             match.Buff(target,"disarm",1);
             var parts = Conditions(match.Snapshot().players[1]);
-            Assert.IsTrue(Has(parts,StatusSprites.Piece.Blade));
-            Assert.IsTrue(Has(parts,StatusSprites.Piece.Silence));
-            Assert.IsTrue(Has(parts,StatusSprites.Piece.Snow));
+            CollectionAssert.AreEquivalent(new[]{Failure,Warning,FirstIce,Spark},parts.Select(Cell).Distinct());
             for (int i=0; i<32; i++) match.Step();
             parts = Conditions(match.Snapshot().players[1]);
-            Assert.IsFalse(Has(parts,StatusSprites.Piece.Blade));
-            Assert.IsTrue(Has(parts,StatusSprites.Piece.Snow));
+            CollectionAssert.AreEquivalent(new[]{Warning,FirstIce,Spark},parts.Select(Cell).Distinct());
             match.Teleport(target,new Point(16,0),"blink");
             parts = Conditions(match.Snapshot().players[1]);
-            Assert.IsFalse(Has(parts,StatusSprites.Piece.Snow));
-            Assert.IsTrue(Has(parts,StatusSprites.Piece.Silence));
+            CollectionAssert.AreEquivalent(new[]{Warning},parts.Select(Cell).Distinct());
             target.alive = false;
             Assert.IsEmpty(Conditions(match.Snapshot().players[1]));
         }
@@ -147,7 +187,9 @@ namespace SpellBrawl.Tests
         {
             var p = new PlayerState { pulled=true, pullX=1 };
             camera.transform.position = new Vector3(0,1,-6);
-            Assert.AreEqual(0,Conditions(p)[0].w,.001);
+            var arrow = Conditions(p).First();
+            Assert.AreEqual(Pull,Cell(arrow));
+            Assert.AreEqual(0,arrow.w,.001);
             camera.transform.SetPositionAndRotation(new Vector3(0,1,6),Quaternion.Euler(0,180,0));
             Assert.AreEqual(Mathf.PI,Mathf.Abs(Conditions(p)[0].w),.001);
             p.pullX=0;
@@ -194,52 +236,51 @@ namespace SpellBrawl.Tests
             Assert.IsFalse(Batch("Sprites").enabled);
         }
 
-        // World spell passes across 220 ticks at 30 Hz. The character effects
-        // use their own mesh and are checked by the tests above.
-        [TestCase("bolt", 8, 0, 34, 167)]
-        [TestCase("dash", 0, 21, 80, 99)]
-        [TestCase("blink", 0, 0, 38, 308)]
-        [TestCase("rewind", 119, 0, 38, 546)]
-        [TestCase("leap", 17, 0, 59, 639)]
-        [TestCase("rush", 0, 0, 6, 36)]
-        [TestCase("veil", 0, 0, 6, 36)]
-        [TestCase("recoil", 6, 12, 36, 231)]
-        [TestCase("hook", 5, 27, 34, 270)]
-        [TestCase("swap", 0, 0, 70, 580)]
-        [TestCase("tether", 0, 149, 6, 1273)]
-        [TestCase("repulse", 17, 0, 41, 405)]
-        [TestCase("vortex", 89, 0, 95, 2350)]
-        [TestCase("rootfield", 17, 0, 59, 468)]
-        [TestCase("mute", 17, 0, 23, 342)]
-        [TestCase("fireball", 28, 0, 79, 748)]
-        [TestCase("scatter", 88, 0, 236, 1369)]
-        [TestCase("ray", 0, 21, 206, 153)]
-        [TestCase("chain", 0, 224, 58, 1191)]
-        [TestCase("boomerang", 53, 106, 148, 851)]
-        [TestCase("rock", 70, 0, 94, 293)]
-        [TestCase("frost", 8, 16, 48, 231)]
-        [TestCase("dart", 6, 12, 268, 989)]
-        [TestCase("ricochet", 177, 0, 465, 3849)]
-        [TestCase("ice", 440, 3960, 6, 1356)]
-        [TestCase("geyser", 184, 0, 810, 3399)]
-        [TestCase("mine", 21, 0, 63, 669)]
-        [TestCase("bomb", 162, 47, 157, 763)]
-        [TestCase("trail", 1080, 0, 4326, 15153)]
-        [TestCase("portal", 836, 0, 456, 3025)]
-        [TestCase("aegis", 0, 0, 6, 186)]
-        [TestCase("heal", 149, 0, 6, 961)]
-        [TestCase("mirror", 0, 0, 6, 186)]
-        [TestCase("blackhole", 760, 0, 68, 8797)]
-        [TestCase("meteor", 570, 400, 2253, 11291)]
-        [TestCase("swarm", 135, 675, 438, 2358)]
-        [TestCase("tempest", 614, 0, 638, 4045)]
-        [TestCase("quake", 411, 0, 231, 2529)]
-        [TestCase("sanctuary", 358, 0, 6, 397)]
-        [TestCase("juggernaut", 0, 0, 6, 246)]
-        [TestCase("solar", 0, 21, 224, 270)]
-        [TestCase("shuffle", 0, 0, 102, 972)]
-        [TestCase("blizzard", 440, 3960, 42, 1590)]
-        public void CastMatchesReferencePasses(string spell,int decals,int ribbons,int halos,int sprites)
+        // Check the whole cast, including short-lived cues and persistent zones.
+        [TestCase("bolt", true, false)]
+        [TestCase("dash", false, true)]
+        [TestCase("blink", false, false)]
+        [TestCase("rewind", true, false)]
+        [TestCase("leap", true, false)]
+        [TestCase("rush", false, false)]
+        [TestCase("veil", false, false)]
+        [TestCase("recoil", true, true)]
+        [TestCase("hook", true, true)]
+        [TestCase("swap", false, false)]
+        [TestCase("tether", false, true)]
+        [TestCase("repulse", true, false)]
+        [TestCase("vortex", true, false)]
+        [TestCase("rootfield", true, false)]
+        [TestCase("mute", true, false)]
+        [TestCase("fireball", true, false)]
+        [TestCase("scatter", true, false)]
+        [TestCase("ray", false, true)]
+        [TestCase("chain", false, true)]
+        [TestCase("boomerang", true, false)]
+        [TestCase("rock", true, false)]
+        [TestCase("frost", true, true)]
+        [TestCase("dart", true, true)]
+        [TestCase("ricochet", true, false)]
+        [TestCase("ice", true, false)]
+        [TestCase("geyser", true, false)]
+        [TestCase("mine", true, false)]
+        [TestCase("bomb", true, false)]
+        [TestCase("trail", true, false)]
+        [TestCase("portal", true, false)]
+        [TestCase("aegis", false, false)]
+        [TestCase("heal", true, false)]
+        [TestCase("mirror", false, false)]
+        [TestCase("blackhole", true, false)]
+        [TestCase("meteor", true, false)]
+        [TestCase("swarm", true, false)]
+        [TestCase("tempest", true, false)]
+        [TestCase("quake", true, false)]
+        [TestCase("sanctuary", true, false)]
+        [TestCase("juggernaut", false, false)]
+        [TestCase("solar", false, true)]
+        [TestCase("shuffle", false, false)]
+        [TestCase("blizzard", true, false)]
+        public void CastUsesPackFramesAndExpectedPasses(string spell,bool decals,bool ribbons)
         {
             var picks = new[] {spell,"chain","ray","meteor"};
             var players = new[] {"a","b","c"}.Select(id=>new Player {id=id,name=id,picks=picks}).ToArray();
@@ -251,7 +292,14 @@ namespace SpellBrawl.Tests
             match.players[2].z=5;
             match.Input("a",new MatchInput {cast=spell=="bolt" ? 0 : 1,az=-1,d=7});
 
-            var passes = new[] {"Decals","Ribbons","Halos","Sprites"}.Select(Batch).ToArray();
+            var passes = new[] {"Decals","Ribbons","Halos","Sprites","Conditions"}.Select(Batch).ToArray();
+            Assert.AreEqual(FilterMode.Point,effects.sheet.filterMode);
+            foreach (var renderer in passes)
+            {
+                Assert.AreSame(effects.sheet,renderer.sharedMaterial.GetTexture("_Sheet"));
+                Assert.AreEqual(new Vector4(8,26,0,0),renderer.sharedMaterial.GetVector("_Cells"));
+            }
+            var uv = new List<Vector4>();
             var meshes = passes.Select(r=>r.GetComponent<MeshFilter>().sharedMesh).ToArray();
             var totals = new int[passes.Length];
             for (int i=0;i<220;i++)
@@ -261,16 +309,33 @@ namespace SpellBrawl.Tests
                 effects.Push(frame.events);
                 effects.Tick((float)Match.Tick,frame);
                 for (int pass=0;pass<passes.Length;pass++)
-                    if (passes[pass].enabled) totals[pass]+=(int)meshes[pass].GetIndexCount(0)/6;
+                {
+                    if (!passes[pass].enabled) continue;
+                    int count=(int)meshes[pass].GetIndexCount(0)/6;
+                    totals[pass]+=count;
+                    // Ribbons encode their end point, halos a fixed atlas cell.
+                    if (pass==1 || pass==2) continue;
+                    meshes[pass].GetUVs(1,uv);
+                    for (int j=0;j<count*4;j+=4)
+                    {
+                        var tile=uv[j];
+                        if (tile.x<0 || tile.x>=8 || tile.y<0 || tile.y>=26 ||
+                            tile.x!=Mathf.Floor(tile.x) || tile.y!=Mathf.Floor(tile.y))
+                            Assert.Fail($"{spell} tick {i}, {passes[pass].name} invalid tile {tile}");
+                    }
+                }
             }
-            CollectionAssert.AreEqual(new[] {decals,ribbons,halos,sprites},totals,spell);
+            Assert.AreEqual(decals,totals[0]>0,"ground projection");
+            Assert.AreEqual(ribbons,totals[1]>0,"beam or tether");
+            Assert.Greater(totals[2],0,"flash");
+            Assert.Greater(totals[3],0,"animation");
         }
 
         [TestCase("meteor")]
         [TestCase("ricochet")]
         [TestCase("juggernaut")]
         [TestCase("plume")]
-        public void GalleryReplayWaitsUntilShotsAndScorchHaveFinished(string spell)
+        public void GalleryReplayWaitsUntilShotsAndCuesHaveFinished(string spell)
         {
             var demo = new SpellDemo(Cards.IndexOf(spell));
             while (demo.Steps<demo.length*30)

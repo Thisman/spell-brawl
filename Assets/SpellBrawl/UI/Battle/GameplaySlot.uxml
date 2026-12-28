@@ -2,7 +2,11 @@
     <Style src="../Components/Controls.uss" />
     <Style src="GameplaySlot.uss" />
     <ui:Button class="game gameplay-slot" focusable="false" picking-mode="Ignore">
+        <ui:VisualElement class="pixel-shadow" picking-mode="Ignore" />
         <ui:VisualElement class="button-frame" picking-mode="Ignore" />
+        <ui:VisualElement class="pixel-bevel" picking-mode="Ignore">
+            <ui:VisualElement class="pixel-glint" picking-mode="Ignore" />
+        </ui:VisualElement>
         <ui:VisualElement name="icon" class="slot-icon" picking-mode="Ignore" />
         <ui:Label name="cooldown" class="slot-cooldown" text="3" picking-mode="Ignore" />
         <ui:Label name="key" class="slot-key" text="Q" picking-mode="Ignore" />

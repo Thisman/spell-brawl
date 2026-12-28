@@ -5,16 +5,23 @@
     <Style src="Customization.uss" />
     <ui:VisualElement name="content" class="game screen" picking-mode="Ignore">
         <ui:Instance name="outfit" class="screen" template="Outfit" />
-        <ui:VisualElement name="animations" class="row" picking-mode="Ignore">
-            <ui:Instance name="run" template="Button">
-                <ui:AttributeOverrides element-name="button-slot" caption="Бег" icon="Play" />
-            </ui:Instance>
-            <ui:Instance name="attack" template="Button">
-                <ui:AttributeOverrides element-name="button-slot" caption="Атака" icon="Swords" />
-            </ui:Instance>
-            <ui:Instance name="death" template="Button">
-                <ui:AttributeOverrides element-name="button-slot" caption="Смерть" icon="Skull" />
-            </ui:Instance>
+        <ui:VisualElement name="animations" picking-mode="Ignore">
+            <ui:VisualElement class="row" picking-mode="Ignore">
+                <ui:Instance name="run" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="Бег" icon="Play" />
+                </ui:Instance>
+                <ui:Instance name="jump" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="Прыжок" icon="Jump" />
+                </ui:Instance>
+            </ui:VisualElement>
+            <ui:VisualElement class="row" picking-mode="Ignore">
+                <ui:Instance name="attack" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="Атака" icon="Swords" />
+                </ui:Instance>
+                <ui:Instance name="death" template="Button">
+                    <ui:AttributeOverrides element-name="button-slot" caption="Смерть" icon="Skull" />
+                </ui:Instance>
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

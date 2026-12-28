@@ -80,6 +80,7 @@ namespace SpellBrawl
             Store();
             online = new RoomClient();
             online.RoomChanged += RoomChanged;
+            online.Confirmed += ground.Apply;
             online.Confirmed += ReportFrame;
             online.Frame += Receive;
             online.Left += Home;

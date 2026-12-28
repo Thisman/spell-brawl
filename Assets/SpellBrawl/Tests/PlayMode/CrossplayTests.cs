@@ -45,13 +45,13 @@ namespace SpellBrawl.PlayTests
                 }
             }
 
-            host.Create("Host",2,14);
+            host.Create("Host",2,131);
             yield return WaitFor("create",()=>host.Room.phase=="lobby");
             Assert.IsTrue(host.UsingTransport && host.IsHost);
             Assert.AreEqual(5,host.Room.code.Length);
             host.Settings(false);
             yield return WaitFor("disable bots",()=>!host.Room.fill);
-            guest.Join(host.Room.code,"Guest",4,63);
+            guest.Join(host.Room.code,"Guest",3,155);
             yield return WaitFor("join",()=>guest.Room.phase=="lobby" && host.Room.players.Length==2);
             Assert.IsTrue(guest.UsingTransport);
             Assert.AreNotEqual(host.Id,guest.Id);
@@ -62,8 +62,10 @@ namespace SpellBrawl.PlayTests
                 Assert.AreEqual("ffa",client.Room.mode);
                 Assert.IsFalse(client.Room.fill);
                 Assert.AreEqual(2,client.Room.players.Length);
-                Assert.AreEqual(14,client.Room.players.Single(p=>p.id==host.Id).outfit);
-                Assert.AreEqual(63,client.Room.players.Single(p=>p.id==guest.Id).outfit);
+                var owner=client.Room.players.Single(p=>p.id==host.Id);
+                var visitor=client.Room.players.Single(p=>p.id==guest.Id);
+                Assert.AreEqual((131,0),(owner.outfit,owner.skin));
+                Assert.AreEqual((155,4),(visitor.outfit,visitor.skin));
             }
 
             host.Start();

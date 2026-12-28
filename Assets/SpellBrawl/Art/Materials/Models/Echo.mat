@@ -23,21 +23,16 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
-    - _Dyes:
-        m_Texture: {fileID: 2800000, guid: d39cd453d0e9449d59808c91d43c5e92, type: 2}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _Fabric:
-        m_Texture: {fileID: 2800000, guid: 4746d1c45d90145d89c762a2d6eff623, type: 3}
+    - _Sheet:
+        m_Texture: {fileID: 2800000, guid: 99d1567cfe8a143c7972219dbfaac5e4, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Brightness: 1
-    - _Eyes: -1
     - _Opacity: 0
-    - _Row: 0
     - _Stage: 0
-    m_Colors: []
+    m_Colors:
+    - _Cell: {r: 6, g: 14, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

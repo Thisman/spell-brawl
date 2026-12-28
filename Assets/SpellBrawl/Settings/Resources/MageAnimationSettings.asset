@@ -13,3 +13,4 @@ MonoBehaviour:
   m_Name: MageAnimationSettings
   m_EditorClassIdentifier: SpellBrawl::SpellBrawl.MageAnimationSettings
   deathDuration: 3
+  characterPixelation: 0.398

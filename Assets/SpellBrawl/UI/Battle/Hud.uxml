@@ -7,11 +7,10 @@
     <Style src="Hud.uss" />
     <ui:VisualElement name="battle-hud" class="game battle-hud" picking-mode="Ignore">
         <ui:VisualElement name="danger-edges" class="hud-layer">
-            <ui:VisualElement class="hud-layer danger-band band-1" />
-            <ui:VisualElement class="hud-layer danger-band band-2" />
-            <ui:VisualElement class="hud-layer danger-band band-3" />
-            <ui:VisualElement class="hud-layer danger-band band-4" />
-            <ui:VisualElement class="hud-layer danger-band band-5" />
+            <ui:VisualElement class="warning-flash flash-top" />
+            <ui:VisualElement class="warning-flash flash-bottom" />
+            <ui:VisualElement class="warning-flash flash-left" />
+            <ui:VisualElement class="warning-flash flash-right" />
         </ui:VisualElement>
         <ui:VisualElement name="defeat" class="hud-layer">
             <ui:Label name="defeat-text" text="Проиграл" />
@@ -86,12 +85,7 @@
             <ui:VisualElement name="target">
                 <ui:VisualElement class="target-dot" />
             </ui:VisualElement>
-            <ui:VisualElement name="impact">
-                <ui:VisualElement class="impact-top" />
-                <ui:VisualElement class="impact-bottom" />
-                <ui:VisualElement class="impact-left" />
-                <ui:VisualElement class="impact-right" />
-            </ui:VisualElement>
+            <ui:VisualElement name="impact" />
             <ui:VisualElement name="equipment">
                 <ui:VisualElement name="conditions">
                     <ui:Label name="condition-text" text="Ускорение" />

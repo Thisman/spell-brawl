@@ -4,14 +4,20 @@ namespace SpellBrawl
 {
     public sealed partial class LocalUi
     {
-        // Original pixel masks occupy tiles 0–33. The twelve outfit previews
-        // for each robe color start at tile 40, followed by the notice wizard.
+        // Keep the twelve legacy equipment previews per colour at their old indices.
+        internal const int FirstOutfitIcon = 40, OutfitIconCount = 6*12;
+
         public enum Icon
         {
             UserRound, Dices, Play, Plus, LogIn, LogOut, ChevronLeft, ChevronRight,
             ArrowRight, BookOpen, Gamepad2, Volume2, VolumeX, Maximize, Minimize,
             Menu, X, Check, Swords, Users, Crown, WifiOff, Bot, Link2, Copy, Gem,
-            Timer, Sparkles, Trophy, Skull, RotateCw, Flame, Settings, Star
+            Timer, Sparkles, Trophy, Skull, RotateCw, Flame, Settings, Star,
+            // Preserve icon numbers on either side of the two retired portraits.
+            Lotti = 35, Cannoli, Jump, Grimhay, Pixelia,
+            Morrow = FirstOutfitIcon + OutfitIconCount, Pebble, Otto, Pippik, Vulkrel, Kiki,
+            Crankbox, Cedric, Nora, Haruto, Kheper, Orin = 124, Pietro, Grubba,
+            Tovan, Hamish, Mirell, Buzzy, Pippa, Gaspard, Chamomile, Mochi
         }
 
         public enum Viewport { Play, Rotate, Small }

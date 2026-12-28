@@ -24,8 +24,9 @@ namespace SpellBrawl
             var players = new Player[4];
             for (int i = 0; i < players.Length; ++i)
             {
+                int code = i == 0 ? outfit : OutfitCode.ForBot(i);
                 players[i] = new Player { id = "p" + i,
-                    skin = i == 0 ? skin : (skin + i + 1) % 6, outfit = i == 0 ? outfit : i * 23 % 64,
+                    skin = i == 0 ? skin : OutfitCode.Palette(code), outfit = code,
                     picks = i == 0 ? picks : new[] { "ray", "fireball", "hook", "solar" } };
             }
             if (id == "blizzard") players[2].picks[0] = "blink";
@@ -49,8 +50,7 @@ namespace SpellBrawl
             {
                 "bolt" or "dash" or "blink" or "swap" or "ray" or "chain" or "fireball" or "scatter" or "plume" => 2.5,
                 "leap" or "recoil" or "hook" or "repulse" or "rock" or "solar" or "mine" or "shuffle" or "veil" => 3,
-                // The meteor stays hot for 5 s after impact, then cools for
-                // another 2.4 s. Let the full decal and last projectiles finish.
+                // Leave time after the meteor fire to inspect the burned soil.
                 "ice" or "blizzard" or "meteor" => 10,
                 "ricochet" => 7,
                 "juggernaut" => 9,

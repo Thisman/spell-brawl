@@ -19,8 +19,9 @@ namespace SpellBrawl
 
         internal static Texture2D Menu(LocalUi.Icon icon)
         {
-            int n = (int)icon - 40;
-            return Get(n < 0 ? "Menu/" + icon : $"Outfits/{n/12}-{n%12/4}-{n%4}");
+            int n = (int)icon - LocalUi.FirstOutfitIcon;
+            return Get(n >= 0 && n < LocalUi.OutfitIconCount
+                ? $"Outfits/{n/12}-{n%12/4}-{n%4}" : "Menu/" + icon);
         }
     }
 }

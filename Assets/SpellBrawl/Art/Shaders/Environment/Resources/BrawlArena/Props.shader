@@ -52,7 +52,9 @@ Shader "SpellBrawl/Arena/Props"
             float4 frag(Varyings i) : SV_Target
             {
                 float3 col = i.tint * SAMPLE_TEXTURE2D(_Tile, sampler_Tile, i.uv).rgb;
-                return float4(lerp(BrawlToDisplay(col),_FogColor.rgb,smoothstep(35,115,i.depth)),_Alpha);
+                col *= float3(.62,.67,.76);
+                float3 fog = lerp(_FogColor.rgb,float3(.34,.62,.69),.55);
+                return float4(lerp(BrawlToDisplay(col),fog,smoothstep(9,53,i.depth)),_Alpha);
             }
             ENDHLSL
         }

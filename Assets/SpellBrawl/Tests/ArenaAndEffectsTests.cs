@@ -39,8 +39,29 @@ namespace SpellBrawl.Tests
             Assert.AreEqual(30735,Mesh("Distant islands").vertexCount);
             Assert.AreEqual(CameraClearFlags.SolidColor,camera.clearFlags);
             Assert.AreEqual(new Color32(24,47,50,255),(Color32)camera.backgroundColor);
-            Assert.IsFalse(root.Find("Sky").gameObject.activeSelf);
-            Assert.IsFalse(root.Find("Distant islands").gameObject.activeSelf);
+            Assert.IsTrue(root.Find("Sky").gameObject.activeSelf);
+            Assert.IsTrue(root.Find("Distant islands").gameObject.activeSelf);
+            foreach (string layer in new[] {"Peaks","Forest"})
+            {
+                var part = arena.skyline.Find(layer);
+                Assert.IsTrue(part.gameObject.activeInHierarchy);
+                Assert.IsTrue(part.GetComponent<MeshRenderer>().enabled);
+                Assert.AreSame(arena.skyline.GetComponent<MeshRenderer>().sharedMaterial,
+                    part.GetComponent<MeshRenderer>().sharedMaterial);
+                Assert.IsNull(part.GetComponent<Collider>());
+                var mesh = part.GetComponent<MeshFilter>().sharedMesh;
+                Assert.IsTrue(mesh.bounds.Contains(new Vector3(0,1,0)));
+                Assert.Greater(mesh.bounds.max.y,layer=="Peaks" ? 16 : 7);
+                Assert.Less(mesh.vertexCount,65536);
+                foreach (var p in mesh.vertices)
+                    if (p.x*p.x + p.z*p.z <= 25*25)
+                        Assert.Fail($"{layer} enters the play area at {p}");
+            }
+            if (map!="isles")
+            {
+                var embers = root.Find("Embers").GetComponent<Renderer>().sharedMaterial;
+                Assert.AreEqual("SpellSheet",embers.GetTexture("_Sheet").name);
+            }
             var floor = root.Find("Ground").GetComponent<Renderer>().sharedMaterial;
             Assert.AreEqual(camera.backgroundColor,floor.GetColor("_Horizon"));
             var turf = floor.GetTexture("_Grass");
@@ -194,15 +215,19 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
-        public void RejoiningResumesStormSkipsExpiredHealAndReconstructsScorch()
+        public void RejoiningResumesStormSkipsExpiredHealAndReconstructsBurnedGround()
         {
             effects=VisualPrefabTests.SpellInstance(camera);
+            var marks = new GroundMarks();
             var frame = Empty();
             frame.zones=new[] {
                 new ZoneState {id=1,kind="storm",r=6,duration=7,left=3.75},
                 new ZoneState {id=2,kind="heal",r=6,duration=7,left=3.75},
-                new ZoneState {id=3,kind="fire",r=7,duration=5,left=.5,owner="a",spell="meteor"}
+                new ZoneState {id=3,kind="fire",x=12,z=-5,r=7,duration=5,left=.5,owner="a",spell="meteor"}
             };
+            marks.Apply(frame);
+            Assert.IsTrue(marks.Burned(12,-5));
+            Assert.IsFalse(marks.Burned(12,5));
             effects.Tick(.03f,frame);
             CollectionAssert.AreEqual(new[] {3,3},ClipFrames(44,7));
             CollectionAssert.IsEmpty(ClipFrames(78,16));
@@ -212,35 +237,162 @@ namespace SpellBrawl.Tests
             CollectionAssert.AreEqual(new[] {0,0},ClipFrames(44,7));
             CollectionAssert.AreEqual(new[] {10},ClipFrames(78,16));
             effects.Tick(.03f,Empty());
-            Assert.AreEqual(1,Read("Decals"));
-            Assert.AreEqual(-3,patterns[0].z);
-            effects.Clear();
-            effects.Tick(.03f,Empty());
             Assert.AreEqual(0,Read("Decals"));
+            effects.Clear();
+            Assert.IsTrue(marks.Burned(12,-5));
+            marks.Clear();
+            Assert.IsFalse(marks.Burned(12,-5));
         }
 
         [Test]
-        public void MeteorDescendsLeavesFiveSecondsOfFlamesThenACoolingMark()
+        public void MeteorDescendsLeavesFiveSecondsOfFlamesAndBurnedGround()
         {
             effects=VisualPrefabTests.SpellInstance(camera);
+            var marks = new GroundMarks();
             var match=Cast("meteor");
             Step(match,1);
             Assert.Greater(Read(),0);
             Assert.AreEqual(1,patterns[0].y);
             float initial=origins[0].y;
-            Step(match,49);
+            marks.Apply(Step(match,49));
+            Assert.IsFalse(marks.Burned(0,0));
             Assert.Greater(Read(),0);
             Assert.Less(origins[0].y,initial);
-            Step(match,1);
+            marks.Apply(Step(match,1));
+            Assert.IsTrue(marks.Burned(0,0));
             CollectionAssert.AreEqual(new[] {0},ClipFrames(21,13));
             Step(match,90);
             CollectionAssert.IsEmpty(ClipFrames(21,13));
             CollectionAssert.IsNotEmpty(ClipFrames(122,15));
             Step(match,61);
             CollectionAssert.IsEmpty(ClipFrames(122,15));
-            Assert.AreEqual(1,Read("Decals"));
-            Step(match,75);
             Assert.AreEqual(0,Read("Decals"));
+            marks.Apply(Step(match,75));
+            Assert.AreEqual(0,Read("Decals"));
+            Assert.IsTrue(marks.Burned(0,0));
+        }
+
+        [TestCase("fireball",3)]
+        [TestCase("geyser",3.4)]
+        [TestCase("meteor",7)]
+        [TestCase("bomb",5)]
+        [TestCase("mine",3.8)]
+        [TestCase("blackhole",10)]
+        [TestCase("tempest",6)]
+        [TestCase("quake",8)]
+        [TestCase("leap",4)]
+        [TestCase("repulse",6)]
+        [TestCase("rootfield",3.6)]
+        public void AreaDamageScorchesGroundUntilHealed(string spell,double radius)
+        {
+            var marks = new GroundMarks();
+            var match = Cast(spell);
+            for (int tick=0; tick<150; tick++)
+            {
+                // Trigger the armed mine only after seeing the warning circle.
+                if (spell=="mine" && tick==1) match.players[1].z=7;
+                match.Step();
+                var frame = match.Snapshot();
+                var burst = System.Array.Find(frame.events,e=>e.kind=="burst" && e.spell==spell);
+                marks.Apply(frame);
+                if (burst==null)
+                {
+                    Assert.AreEqual(0,marks.Revision,"An action, projectile or warning marked the ground before impact");
+                    continue;
+                }
+                Assert.AreEqual(radius,burst.r);
+                float x=(float)burst.x, z=(float)burst.z;
+                Assert.IsTrue(marks.Burned(x,z));
+                Assert.IsTrue(marks.Burned(x+(float)radius*.6f,z));
+                Assert.IsFalse(marks.Burned(x+(float)radius+1,z));
+                var later = Empty();
+                later.time=60;
+                marks.Apply(later);
+                Assert.IsTrue(marks.Burned(x,z));
+                return;
+            }
+            Assert.Fail("No area impact from "+spell);
+        }
+
+        [TestCase(1.65f)]
+        [TestCase(5f)]
+        [TestCase(10f)]
+        public void ScorchRimsAreChippedWithinTheirRadius(float radius)
+        {
+            var marks = new GroundMarks();
+            var frame = Empty();
+            frame.zones=new[] { new ZoneState {kind="fire",x=-1,r=radius} };
+            marks.Apply(frame);
+            byte[] original=marks.Pixels;
+            marks.Clear();
+            marks.Apply(frame);
+            CollectionAssert.AreEqual(original,marks.Pixels,"Reconstructed fire must have the same silhouette");
+
+            // A healing circle bisects the mark. Its edge must not inherit the
+            // roughness of the burned rim or disturb any pixels beyond it.
+            frame.zones=new[] { new ZoneState {kind="heal",x=3.8,r=4.8} };
+            marks.Apply(frame);
+            int holes=0, band=0, flecks=0, edge=0;
+            const float texel = 48f/GroundMarks.Size;
+            for (int i=0; i<original.Length; i++)
+            {
+                float x=(i%GroundMarks.Size+.5f)*texel-24, z=(i/GroundMarks.Size+.5f)*texel-24;
+                float d=((x+1)*(x+1)+z*z)/(radius*radius);
+                byte value=original[i];
+                if (d>1 && value!=0) Assert.Fail($"Fire outside its radius at {x},{z}");
+                if (d<.5f*.5f && value!=255) Assert.Fail($"Hole in the core at {x},{z}");
+                if (d>.73f*.73f && d<.85f*.85f) { band++; if (value==0) holes++; }
+                if (d>.9f*.9f && d<=1) { edge++; if (value>127) flecks++; }
+                bool healed=(x-3.8f)*(x-3.8f)+z*z<=4.8f*4.8f;
+                if (marks.Pixels[i]!=(healed ? 0 : value)) Assert.Fail($"Wrong healing footprint at {x},{z}");
+            }
+            Assert.Greater(holes,band/10,"Leave unburned notches inside the rim");
+            Assert.Greater(flecks,edge/25,"Keep charred flecks near the outer edge");
+        }
+
+        [Test]
+        public void HealingRestoresOnlyItsCircleAndIceLeavesNoMark()
+        {
+            var marks = new GroundMarks();
+            var frame = Empty();
+            var blast = new BattleEvent {kind="burst",spell="bomb",x=4,z=-6,r=5,predicted=true};
+            frame.events=new[] { blast };
+            marks.Apply(frame);
+            Assert.IsFalse(marks.Burned(4,-6));
+            blast.predicted=false;
+            marks.Apply(frame);
+            Assert.IsTrue(marks.Burned(4,-6));
+            Assert.IsTrue(marks.Burned(7,-6));
+            int revision = marks.Revision;
+            marks.Apply(frame);
+            Assert.AreEqual(revision,marks.Revision,"Repeated impacts must not darken existing marks");
+
+            var ice = new ZoneState {kind="ice",spell="blizzard",x=4,z=-6,r=11,duration=9,left=8};
+            frame.events=new[] {
+                new BattleEvent {kind="burst",spell="frost",x=-4,z=-6,r=.85},
+                new BattleEvent {kind="heal",amount=5,x=4,z=-6}
+            };
+            frame.zones=new[] {ice,new ZoneState {kind="ice",spell="ice",x=-4,z=-6,r=6,duration=8,left=7}};
+            marks.Apply(frame);
+            Assert.AreEqual(revision,marks.Revision,"Ice and single-target healing leave terrain unchanged");
+            Assert.IsFalse(marks.Burned(-4,-6));
+            Assert.IsTrue(marks.Burned(4,-6));
+
+            var heal = new ZoneState {kind="heal",spell="heal",x=1,z=-6,r=4.8,duration=5,left=4};
+            var trail = new ZoneState {kind="fire",spell="trail",x=1,z=-6,r=1.65,duration=3,left=2};
+            frame.events=System.Array.Empty<BattleEvent>();
+            frame.zones=new[] {heal,trail};
+            marks.Apply(frame);
+            Assert.IsFalse(marks.Burned(1,-6),"Healing wins even when listed before a fire zone");
+            Assert.IsFalse(marks.Burned(4,-6));
+            Assert.IsTrue(marks.Burned(7,-6));
+            frame.zones=new[] {trail};
+            marks.Apply(frame);
+            Assert.IsTrue(marks.Burned(1,-6));
+            Assert.IsFalse(marks.Burned(4,-6));
+            marks.Apply(Empty());
+            Assert.IsTrue(marks.Burned(1,-6));
+            Assert.IsTrue(marks.Burned(7,-6));
         }
 
         [Test]
@@ -259,6 +411,37 @@ namespace SpellBrawl.Tests
             Assert.IsTrue(System.Array.Exists(frame.events,e=>e.kind=="burst" && e.spell=="blackhole" && e.r==10));
             Step(match,30);
             Assert.AreEqual(0,Read());
+        }
+
+        [TestCase("meteor")]
+        [TestCase("fire")]
+        [TestCase("ice")]
+        [TestCase("mine")]
+        [TestCase("portal")]
+        public void ZoneProjectsPackRingAtSnapshotRadius(string kind)
+        {
+            effects=VisualPrefabTests.SpellInstance(camera);
+            var state=Empty();
+            var zone=new ZoneState {kind=kind,x=2,z=4,r=3.25,duration=4,left=2};
+            state.zones=new[]{zone};
+            foreach (double radius in new[]{3.25,.75})
+            {
+                zone.r=radius;
+                effects.Tick(.03f,state);
+                Assert.Greater(Read("Decals"),0);
+                Assert.AreEqual(new Vector3(2,.063f,-4),origins[0]);
+                Assert.AreEqual(new Vector4(3,6,0,0),patterns[0]);
+                Assert.AreEqual(radius,sizes[0].z);
+                Assert.AreEqual(radius,sizes[0].w);
+            }
+        }
+
+        [Test]
+        public void MissingPackDoesNotStartProceduralEffects()
+        {
+            effects=VisualPrefabTests.SpellInstance(camera);
+            effects.sheet=null;
+            Assert.Throws<System.InvalidOperationException>(()=>effects.Bind(camera));
         }
 
         [Test]

@@ -6,7 +6,7 @@
     left: 0;
     width: 45%;
     padding: 12px 18px 16px;
-    background-color: var(--ground);
+    background-color: var(--surface);
     border-right-width: 2px;
     border-right-color: var(--brass);
 }

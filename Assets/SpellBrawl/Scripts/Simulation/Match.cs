@@ -10,13 +10,14 @@ namespace SpellBrawl
     public sealed partial class Match
     {
         public const double Tick = 1.0 / 30;
+        public const double InitialRadius = 24;
         public readonly string map, mode;
         readonly Func<double> random;
         readonly SpellTuning tuning;
         // Unlike presentation events, this includes a bot's basic attack.
         public event Action<Player, string> CastAccepted;
         public uint? seed;
-        public double time, radius = 24;
+        public double time, radius = InitialRadius;
         public int serial;
         public bool preview;
         public Winner winner;
@@ -83,10 +84,9 @@ namespace SpellBrawl
                 var row = players[i];
                 var p = this.players[i] = new Player
                 {
-                    id = row.id, name = row.name, skin = row.skin, bot = row.bot,
-                    outfit = row.outfit >= 0 && row.outfit < 64 ? row.outfit : 0,
-                    picks = row.picks
+                    id = row.id, name = row.name, bot = row.bot, picks = row.picks
                 };
+                (p.outfit, p.skin) = OutfitCode.Resolve(row.outfit);
                 p.hp = p.maxHp = p.Has("heart") ? 150 : 120;
                 if (map == "isles") (p.x,p.z) = IslandSpawn(i,players.Length);
                 else
@@ -172,7 +172,7 @@ namespace SpellBrawl
         {
             if (winner != null || !(dt > 0)) return;
             time += dt;
-            radius = Limit(24 - Max(0,time-90)*.2,0,24);
+            radius = Limit(InitialRadius - Max(0,time-90)*.2,0,InitialRadius);
             foreach (var p in players)
             {
                 if (!p.alive) continue;

@@ -61,7 +61,15 @@ namespace SpellBrawl.Server
                     room.players == null || room.players.Count is <1 or >10 ||
                     room.history == null || room.mail == null || room.players.Any(p=>p?.input?.actions==null ||
                         p.picks==null || p.choices==null || p.id==null) || room.Human(room.host)==null) return null;
-                if (room.phase is "countdown" or "play") Checkpoint.Decode(room.checkpoint);
+                foreach (var p in room.players) (p.outfit,p.skin)=OutfitCode.Resolve(p.outfit);
+                if (room.last?.players!=null)
+                    foreach (var p in room.last.players)
+                    {
+                        if (p==null) return null;
+                        (p.outfit,p.skin)=OutfitCode.Resolve(p.outfit);
+                    }
+                if (room.phase is "countdown" or "play")
+                    room.checkpoint=Checkpoint.Encode(Checkpoint.Decode(room.checkpoint));
                 return room;
             }
             catch (Exception ex) when (ex is JsonException || ex is IOException || ex is FormatException ||

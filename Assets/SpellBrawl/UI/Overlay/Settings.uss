@@ -111,7 +111,7 @@
     right: 0;
     border-top-width: 4px;
     border-top-color: var(--mint);
-    background-color: #608778;
+    background-color: #39936d;
 }
 .level-control #slider {
     position: absolute;

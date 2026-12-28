@@ -53,7 +53,7 @@ namespace SpellBrawl
                 popup = Popup.Join;
                 focusField = true;
             });
-            ActionButton(root,"customize",T("Изменить облик","Customize"),Icon.Sparkles,OpenCustomization);
+            ActionButton(root,"customize",T("Выбрать героя","Choose hero"),Icon.Sparkles,OpenCustomization);
         }
     }
 }

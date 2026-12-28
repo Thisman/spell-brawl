@@ -47,13 +47,20 @@ namespace SpellBrawl.Tests
         [Test]
         public void EveryMenuIconAndEquipmentStyleHasPixels()
         {
-            for (int i = 0; i < 112; i++)
+            Assert.AreEqual(37,(int)Icon.Jump);
+            Assert.AreEqual(38,(int)Icon.Grimhay);
+            Assert.AreEqual(39,(int)Icon.Pixelia);
+            Assert.AreEqual(112,(int)Icon.Morrow);
+            foreach (Icon key in System.Enum.GetValues(typeof(Icon))) Check(key);
+            for (int i = 0; i < OutfitIconCount; i++) Check((Icon)(FirstOutfitIcon+i));
+
+            static void Check(Icon key)
             {
-                if (i > (int)Icon.Star && i < 40) continue;
-                var icon = Icons.Menu((Icon)i);
+                var icon = Icons.Menu(key);
+                Assert.IsNotNull(icon,"Missing icon "+key);
                 Assert.AreEqual(16, icon.width);
                 Assert.AreEqual(16, icon.height);
-                Assert.Greater(System.Array.FindAll(icon.GetPixels32(), p => p.a != 0).Length, 8, "Empty icon "+i);
+                Assert.Greater(System.Array.FindAll(icon.GetPixels32(), p => p.a != 0).Length, 8, "Empty icon "+key);
             }
         }
     }

@@ -13,8 +13,8 @@ namespace SpellBrawl
     {
         const int Horizon = 0, Meteor = 1, Fire = 2, Star = 3, Flash = 4, Heal = 5, Shape = 6, Boulder = 7;
         const int Block = 0, Ball = 1, Bubble = 2, Ring = 3, Arc = 4, Shard = 5;
-        const double Tau = 2*PI, Fps = 15;
-        const string White = "#fffce1", Dark = "#251442", Gold = "#ffd158", Cyan = "#94faff";
+        const double Fps = 15;
+        const string White = "#fffce1", Dark = "#251442", Cyan = "#94faff";
         readonly Dictionary<string,Color> colors = new Dictionary<string,Color>();
         [SerializeField] internal Texture2D sheet;
         [SerializeField] internal Shader shader;
@@ -23,7 +23,6 @@ namespace SpellBrawl
         [SerializeField] internal MeshRenderer decals, ribbons, halos, sprites, statusSprites;
 
         readonly Dictionary<string,ProjectileView> templates = new();
-        Texture2D statusSheet;
         Color projectileTint = Color.white;
         Batch patch, ribbon, halo, pixel, conditions;
         Camera view;
@@ -32,6 +31,8 @@ namespace SpellBrawl
 
         internal void Bind(Camera camera)
         {
+            if (!sheet || sheet.width != Frames*Tile || sheet.height != Rows*Tile)
+                throw new InvalidOperationException("SpellView needs the Super Pixel Effects sheet (8 x 26 tiles).");
             view = camera;
             if (patch != null)
             {
@@ -45,12 +46,12 @@ namespace SpellBrawl
             ribbon = new Batch(ribbons, shader, 1024, 6, 1);
             halo = new Batch(halos, shader, 512, 9, 2);
             pixel = new Batch(sprites, shader, 4096, 10, 3);
-            pixel.material.SetTexture("_Sheet", sheet);
-            pixel.material.SetVector("_Cells",new Vector4(Frames,Rows,0,0));
             conditions = new Batch(statusSprites, shader, 1024, 11, 4);
-            statusSheet = StatusSprites.Create();
-            conditions.material.SetTexture("_Sheet",statusSheet);
-            conditions.material.SetVector("_Cells",new Vector4(StatusSprites.Columns,StatusSprites.Rows,0,0));
+            foreach (var pass in new[] {patch,ribbon,halo,pixel,conditions})
+            {
+                pass.material.SetTexture("_Sheet",sheet);
+                pass.material.SetVector("_Cells",new Vector4(Frames,Rows,0,0));
+            }
         }
 
 #if UNITY_EDITOR
@@ -82,7 +83,6 @@ namespace SpellBrawl
 
         void OnDestroy()
         {
-            if (statusSheet != null) Release(statusSheet);
             conditions?.Dispose();
             patch?.Dispose();
             ribbon?.Dispose();
@@ -204,19 +204,18 @@ namespace SpellBrawl
             pixel.Add(x,y,z,w*.5,h*.5,Tint(tint),alpha,frame%Frames,row);
         }
 
-        void Ground(double x,double y,double z,double radius,string tint,double alpha,double width=.06,double fill=0,double dashes=0,double phase=0)
+        // Project atlas tiles onto the floor. Reticles use -5 for distance fog.
+        void Ground(double x,double y,double z,double radius,string tint,double alpha,
+                    int frame=Ring,int row=Shape,int tag=0)
         {
-            patch.Add(x,y,z,radius,radius,Tint(tint),alpha,Min(.9,width),fill,dashes,phase);
+            if (radius>0) patch.Add(x,y,z,radius,radius,Tint(tint),alpha,frame,row,tag);
         }
 
         void Glow(double x,double y,double z,double radius,string tint,double alpha) =>
             halo.Add(x,y,z,radius,radius,Tint(tint),alpha);
 
-        void Line(double x,double y,double z,double ex,double ey,double ez,double width,string tint,double alpha=1,bool taper=false) =>
-            ribbon.Add(x,y,z,width,1,Tint(tint),alpha,ex,ey,-ez,taper ? .34 : 1);
-
-        void Mote(double x,double y,double z,double size,string tint,double alpha) =>
-            Sprite(Shape,Block,x,y,z,size,size,alpha,tint);
+        void Line(double x,double y,double z,double ex,double ey,double ez,double width,string tint,double opacity=1) =>
+            ribbon.Add(x,y,z,width,1,Tint(tint),opacity,ex,ey,-ez,1);
 
         sealed class Art
         {
@@ -235,9 +234,9 @@ namespace SpellBrawl
         {
             if (!aimVisible) return;
             patch.ReserveAimRings();
-            Ground(aim.x,.045,-aim.z,.73,"#211144",.91,.22/.73,0,-5);
-            Ground(aim.x,.054,-aim.z,.735,aimLocked ? "#ff4a42" : "#ffffdf",.91,.11/.735,0,-5);
-            patch.Add(aim.x,.063,-aim.z,.21,.21,Tint("#ffffda"),.91,.2/.21,0,-5);
+            Ground(aim.x,.045,-aim.z,.8,"#211144",.91,Ring,Shape,-5);
+            Ground(aim.x,.054,-aim.z,.73,aimLocked ? "#ff4a42" : "#ffffdf",.98,Ring,Shape,-5);
+            Ground(aim.x,.063,-aim.z,.21,"#ffffda",.96,Ball,Shape,-5);
         }
     }
 }

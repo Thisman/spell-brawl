@@ -66,7 +66,7 @@ namespace SpellBrawl.Tests
                 if (step != 10) continue;
                 var parsed = JsonUtility.FromJson<MatchState>(JsonUtility.ToJson(state));
                 Assert.AreEqual(4, parsed.players.Length);
-                Assert.AreEqual(63, parsed.players[0].outfit);
+                Assert.AreEqual(170, parsed.players[0].outfit);
                 Assert.AreEqual(3, parsed.players[0].skin);
                 Assert.AreEqual(state.players[0].z, parsed.players[0].z, .00001);
                 Assert.AreEqual(state.events.Length, parsed.events.Length);
@@ -127,8 +127,14 @@ namespace SpellBrawl.Tests
             Assert.AreEqual("ffa",solo.Battle.mode);
             Assert.AreEqual(3,room.left);
             Assert.AreEqual("frame",order.Last());
-            Assert.AreEqual(37,solo.State.players[0].outfit);
-            for (int i = 1; i < 10; i++) Assert.AreEqual(i * 23 % 64,solo.State.players[i].outfit);
+            Assert.AreEqual(170,solo.State.players[0].outfit);
+            Assert.AreEqual(3,solo.State.players[0].skin);
+            for (int i = 1; i < 10; i++)
+            {
+                int code = OutfitCode.ForCharacter(1 + i % OutfitCode.Count);
+                Assert.AreEqual(code,solo.State.players[i].outfit);
+                Assert.AreEqual(OutfitCode.Palette(code),solo.State.players[i].skin);
+            }
             solo.Input(new MatchInput { cast=0 });
             solo.Update(19.99);
             Assert.AreEqual(0,solo.Battle.time);
@@ -182,14 +188,67 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
-        public void CustomizationRoundTripsAllSixtyFourCodes()
+        public void CharacterPresetsKeepLegacyCodesReadable()
         {
-            for (int i = 0; i < 64; i++)
+            int[] outfits = {170,220,131,132,133,134,135,136,137,138,139,140,141,142,143,
+                145,146,147,148,149,150,151,152,153,154,155};
+            int[] palettes = {3,2,0,5,0,1,2,3,4,5,0,1,2,3,4,0,1,2,3,4,5,0,1,2,3,4};
+            Assert.AreEqual(outfits.Length,OutfitCode.Count);
+            for (int code = 0; code <= 255; code++)
             {
-                var code = 0;
-                for (int n = 0; n < 3; n++) code = ModelGallery.Change(code, n, i >> (2*n) & 3);
-                Assert.AreEqual(i, code);
+                int character = Array.IndexOf(outfits,code)+1;
+                if (character == 0) character = code < 192 ? 1 : 2;
+                Assert.AreEqual(outfits[character-1],OutfitCode.Normalize(code));
+                Assert.AreEqual(character,OutfitCode.Character(code));
+                Assert.AreEqual(outfits[character-1],OutfitCode.ForCharacter(character));
+                Assert.AreEqual(palettes[character-1],OutfitCode.Palette(code));
             }
+            Assert.AreEqual(170,OutfitCode.ForCharacter(-1));
+            Assert.AreEqual(170,OutfitCode.ForCharacter(0));
+            Assert.AreEqual(170,OutfitCode.ForCharacter(27));
+            Assert.AreEqual(155,OutfitCode.ForBot(25));
+            Assert.AreEqual(170,OutfitCode.ForBot(26));
+            Assert.AreEqual(1,OutfitCode.Character(256));
+            Assert.AreEqual(3,OutfitCode.Palette(-1));
+        }
+
+        [TestCase(-1,170,3)]
+        [TestCase(0,170,3)]
+        [TestCase(63,170,3)]
+        [TestCase(64,170,3)]
+        [TestCase(117,170,3)]
+        [TestCase(128,170,3)]
+        [TestCase(130,170,3)]
+        [TestCase(131,131,0)]
+        [TestCase(132,132,5)]
+        [TestCase(133,133,0)]
+        [TestCase(138,138,5)]
+        [TestCase(139,139,0)]
+        [TestCase(143,143,4)]
+        [TestCase(144,170,3)]
+        [TestCase(145,145,0)]
+        [TestCase(155,155,4)]
+        [TestCase(156,170,3)]
+        [TestCase(191,170,3)]
+        [TestCase(192,220,2)]
+        [TestCase(204,220,2)]
+        [TestCase(220,220,2)]
+        [TestCase(255,220,2)]
+        [TestCase(256,170,3)]
+        public void CharacterCodeSurvivesSoloDraftAndCheckpoint(int code, int expected, int palette)
+        {
+            var solo = new SoloSession("Mage",5,code,new System.Random(258));
+            var seat = solo.Room.players[0];
+            Assert.AreEqual((expected,palette),(seat.outfit,seat.skin));
+            solo.Start(0);
+            for (int i=0; i<7; ++i) solo.Pick(i,solo.Room.choices[0],0);
+            var player = solo.State.players[0];
+            Assert.AreEqual((expected,palette),(player.outfit,player.skin));
+            // Simulate an existing checkpoint whose colour was chosen separately.
+            solo.Battle.players[0].outfit = code;
+            solo.Battle.players[0].skin = 5;
+            var restored = Checkpoint.Decode(Checkpoint.Encode(solo.Battle)).players[0];
+            Assert.AreEqual((expected,palette),(restored.outfit,restored.skin));
         }
 
         [Test]

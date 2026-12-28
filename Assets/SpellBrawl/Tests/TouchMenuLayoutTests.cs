@@ -44,7 +44,8 @@ namespace SpellBrawl.Tests
         {
             using var preview = new LayoutPreview("Frontend/Outfit",980,720);
             yield return preview.Layout();
-            Fits(preview.Root,"outfit-preview","outfit-save","turn-left","turn-right");
+            Fits(preview.Root,"outfit-preview","outfit-close");
+            for (int i=1;i<=OutfitCode.Count;i++) Fits(preview.Root,"character-"+i);
             var drag = preview.Root.Q("outfit-preview").worldBound;
             foreach (var button in preview.Root.Query<Button>().ToList())
                 Assert.IsFalse(drag.Overlaps(button.worldBound),button.parent.parent.name);

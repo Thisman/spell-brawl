@@ -26,7 +26,7 @@ namespace SpellBrawl.PlayTests
             keys = InputSystem.AddDevice<Keyboard>();
             InputSystem.EnableDevice(keys);
             keys.MakeCurrent();
-            foreach (var key in new[]{"masterVolume","uiVolume","battleVolume","mute","sensitivity","scrollSpeed","invertY","outfit",
+            foreach (var key in new[]{"masterVolume","uiVolume","battleVolume","mute","sensitivity","scrollSpeed","invertY",
                 "binding.0","binding.1","binding.2","binding.3","binding.4","binding.5"})
             {
                 string path = "spellbrawl."+key;
@@ -258,6 +258,7 @@ namespace SpellBrawl.PlayTests
                 yield return LoadHome();
                 var name = Home.Q<TextField>("name");
                 Assert.AreEqual("Создать игру",Home.Q("create").Q<Label>("caption").text);
+                Assert.AreEqual("Выбрать героя",Home.Q("customize").Q<Label>("caption").text);
                 name.value = "   ";
                 yield return Tap(Home.Q("play").worldBound.center);
                 Assert.IsNull(Read<SoloSession>(controller,"session"));
@@ -288,6 +289,7 @@ namespace SpellBrawl.PlayTests
                 yield return Tap(toggle.worldBound.center);
                 Assert.AreEqual("EN",toggle.Q<Label>("caption").text);
                 Assert.AreEqual("Quick Play",Home.Q("play").Q<Label>("caption").text);
+                Assert.AreEqual("Choose hero",Home.Q("customize").Q<Label>("caption").text);
                 Assert.AreEqual(typed,name.value);
                 yield return Tap(Home.Q("dice").worldBound.center);
                 string picked = name.value;
@@ -324,7 +326,10 @@ namespace SpellBrawl.PlayTests
             var room = client.Room;
             room.code = "AB234";
             room.host = "host";
-            room.players = new[] { new Seat {id="host",name="Host"}, new Seat {id="guest",name="Guest"} };
+            room.players = new[] {
+                new Seat {id="host",name="Host",outfit=OutfitCode.ForCharacter(3)},
+                new Seat {id="guest",name="Guest",outfit=OutfitCode.ForCharacter(OutfitCode.Count)}
+            };
             room.phase = "lobby";
             typeof(LocalGame).GetField("online",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(controller,client);
             yield return TestScenes.WaitForScenes("Main","Lobby");
@@ -335,6 +340,8 @@ namespace SpellBrawl.PlayTests
             Assert.AreEqual(10,roster.childCount);
             Assert.AreEqual("Host",roster[0].Q<Label>("mage").text);
             Assert.AreEqual("Guest",roster[1].Q<Label>("mage").text);
+            Assert.AreEqual("Grimhay",roster[0].Q("avatar").style.backgroundImage.value.texture.name);
+            Assert.AreEqual("Mochi",roster[1].Q("avatar").style.backgroundImage.value.texture.name);
             Assert.IsTrue(roster[1].ClassListContains("mine"));
             for (int i=2;i<roster.childCount;i++) Assert.IsTrue(roster[i].ClassListContains("empty"));
             Assert.IsFalse(lobby.Q("fill").Q<Button>().enabledInHierarchy);
@@ -482,7 +489,7 @@ namespace SpellBrawl.PlayTests
             else yield return Tap(Home.Q("customize").worldBound.center);
             Assert.IsNotNull(Read<object>(controller,"customization"));
             yield return TestScenes.WaitForScenes("Main","Wardrobe");
-            if (!Headless) yield return WaitForLayout("Wardrobe","color0");
+            if (!Headless) yield return WaitForLayout("Wardrobe","character-1");
             Assert.IsFalse(ui.SettingsVisible);
         }
 
@@ -518,22 +525,32 @@ namespace SpellBrawl.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator EscapeCancelsCustomizationAndStaysOnHome()
+        public IEnumerator EscapeKeepsTheSelectedCharacterAndStaysOnHome()
         {
+            PlayerPrefs.SetInt(Outfit,117);
             yield return OpenMainCustomization();
             var display = Read<DressingRoom>(controller,"display");
-            int original = display.Hero.Skin;
-            if (!Headless) yield return Tap(Wardrobe.Q("color"+((original+1)%6)).worldBound.center);
+            Assert.AreEqual((170,3),(display.Hero.Outfit,display.Hero.Skin));
+            yield return Press(Key.UpArrow);
+            Assert.AreEqual(OutfitCode.ForCharacter(OutfitCode.Count),display.Hero.Outfit);
+            yield return Press(Key.DownArrow);
+            Assert.AreEqual(OutfitCode.ForCharacter(1),display.Hero.Outfit);
             yield return Press(Key.RightArrow);
-            Assert.AreEqual(1,display.Hero.Outfit);
+            Assert.AreEqual(OutfitCode.ForCharacter(2),display.Hero.Outfit);
+            yield return Press(Key.DownArrow);
+            Assert.AreEqual(OutfitCode.ForCharacter(3),display.Hero.Outfit);
+            yield return Press(Key.LeftArrow);
+            int chosen = OutfitCode.ForCharacter(2);
+            Assert.AreEqual(chosen,display.Hero.Outfit);
+            Assert.AreEqual(chosen,PlayerPrefs.GetInt(Outfit));
             InputSystem.QueueStateEvent(keys,new KeyboardState(Key.Escape));
             yield return null;
             Assert.IsNull(Read<object>(controller,"customization"));
             Assert.IsFalse(ui.SettingsVisible);
             Assert.IsFalse(Read<bool>(controller,"overlay"));
-            Assert.AreEqual(0,display.Hero.Outfit);
-            Assert.AreEqual(original,display.Hero.Skin);
-            Assert.IsFalse(PlayerPrefs.HasKey("spellbrawl.outfit"));
+            Assert.AreEqual(chosen,display.Hero.Outfit);
+            Assert.AreEqual(OutfitCode.Palette(chosen),display.Hero.Skin);
+            Assert.AreEqual(chosen,PlayerPrefs.GetInt(Outfit));
             yield return null;
             InputSystem.QueueStateEvent(keys,new KeyboardState());
             yield return null;
@@ -543,35 +560,31 @@ namespace SpellBrawl.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator SettingsGearKeepsThePendingOutfitUntilSave()
+        public IEnumerator CharacterPickerHidesNavigationAndClosesWithCross()
         {
             if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
             PlayerPrefs.SetInt(Skin,0);
             yield return OpenMainCustomization();
-            yield return Tap(Wardrobe.Q("color3").worldBound.center);
-            yield return Press(Key.RightArrow);
-            var pending = Wardrobe;
-            yield return Tap(Gear);
-            yield return WaitForSettings("Wardrobe");
-            Assert.IsFalse(pending.enabledInHierarchy);
-            yield return Press(Key.RightArrow);
-            yield return Press(Key.Escape);
-            yield return TestScenes.WaitForScenes("Main","Wardrobe");
-            Assert.AreSame(pending,Wardrobe);
-            Assert.IsTrue(pending.enabledInHierarchy);
+            var nav = Overlay.Q("nav");
+            Assert.AreEqual(DisplayStyle.None,nav.resolvedStyle.display);
+            Assert.IsFalse(nav.enabledSelf);
+            yield return Tap(Wardrobe.Q("character-2").worldBound.center);
+            int chosen = OutfitCode.ForCharacter(2);
+            Assert.AreEqual(chosen,PlayerPrefs.GetInt(Outfit));
+            Assert.IsTrue(Wardrobe.Q("character-2").ClassListContains("chosen"));
             Assert.IsFalse(ui.SettingsVisible);
             Assert.IsNotNull(Read<object>(controller,"customization"));
-            Assert.AreEqual(1,Read<DressingRoom>(controller,"display").Hero.Outfit);
-            Assert.IsFalse(PlayerPrefs.HasKey("spellbrawl.outfit"));
-            Assert.AreEqual(3,Read<DressingRoom>(controller,"display").Hero.Skin);
-            Assert.AreEqual(0,PlayerPrefs.GetInt(Skin));
-            yield return Tap(Wardrobe.Q("outfit-save").worldBound.center);
+            Assert.AreEqual(chosen,Read<DressingRoom>(controller,"display").Hero.Outfit);
+            Assert.AreEqual(OutfitCode.Palette(chosen),Read<DressingRoom>(controller,"display").Hero.Skin);
+            yield return Tap(Wardrobe.Q("outfit-close").worldBound.center);
             yield return TestScenes.WaitForScenes("Main");
-            Assert.AreEqual(3,PlayerPrefs.GetInt(Skin));
-            Assert.AreEqual(3,Read<int>(controller,"skin"));
+            Assert.AreEqual(DisplayStyle.Flex,nav.resolvedStyle.display);
+            Assert.IsTrue(nav.enabledSelf);
+            Assert.AreEqual(OutfitCode.Palette(chosen),PlayerPrefs.GetInt(Skin));
+            Assert.AreEqual(OutfitCode.Palette(chosen),Read<int>(controller,"skin"));
             Assert.IsNull(Read<object>(controller,"customization"));
-            Assert.AreEqual(1,Read<int>(controller,"outfit"));
-            Assert.AreEqual(1,PlayerPrefs.GetInt("spellbrawl.outfit"));
+            Assert.AreEqual(chosen,Read<int>(controller,"outfit"));
+            Assert.AreEqual(chosen,PlayerPrefs.GetInt(Outfit));
         }
 
         [UnityTest]
@@ -581,12 +594,12 @@ namespace SpellBrawl.PlayTests
             var mage = Read<DressingRoom>(controller,"display").Hero;
             void AssertIdle()
             {
-                // Running adds a forward tilt to the idle sideways sway.
-                Assert.That(mage.transform.Find("Body").localRotation.x,Is.EqualTo(0f).Within(.001f));
-                Assert.AreEqual(0f,Read<float>(mage,"attack"));
+                Assert.IsFalse(Read<bool>(mage,"running"));
+                Assert.IsFalse(Read<bool>(mage,"jumping"));
+                Assert.AreEqual(-1,Read<int>(mage,"attack"));
                 Assert.IsFalse(Read<bool>(mage,"dying"));
             }
-            foreach (var key in new[] {Key.W,Key.Space,Key.D})
+            foreach (var key in new[] {Key.W,Key.J,Key.Space,Key.D})
             {
                 yield return Press(key);
                 AssertIdle();
@@ -610,8 +623,12 @@ namespace SpellBrawl.PlayTests
             var animations = Document("Gallery").Q("animations");
             yield return Tap(animations.Q("run").worldBound.center);
             Assert.IsTrue(Read<bool>(controller,"walk"));
+            float floor = mage.transform.localPosition.y;
+            yield return Tap(animations.Q("jump").worldBound.center);
+            Assert.Greater(mage.transform.localPosition.y,floor);
+            Assert.IsTrue(Read<bool>(controller,"walk"));
             yield return Tap(animations.Q("attack").worldBound.center);
-            Assert.Greater(Read<float>(mage,"attack"),0f);
+            Assert.That(Read<int>(mage,"attack"),Is.InRange(0,5));
             yield return Tap(animations.Q("death").worldBound.center);
             Assert.AreEqual(((ModelGallery)controller).MageAnimation.DeathDuration>0,Read<bool>(mage,"dying"));
         }

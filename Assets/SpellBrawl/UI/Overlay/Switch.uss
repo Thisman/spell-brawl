@@ -7,7 +7,7 @@
 }
 .checked .toggle-control {
     --track-rim: var(--mint);
-    --track-face: var(--surface);
+    --track-face: var(--selected);
 }
 .toggle-control .action #caption {
     margin-left: var(--control-size);

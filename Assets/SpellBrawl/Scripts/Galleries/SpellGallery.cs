@@ -30,6 +30,8 @@ namespace SpellBrawl
         }
         void Select(int index)
         {
+            ui.Audio.StopPreview();
+            if (index < Cards.ItemStart) ui.Audio.PrepareSpell(Cards.All[index].id);
             world.Clear();
             balance = 0;
             paused = false;
@@ -63,6 +65,8 @@ namespace SpellBrawl
             var rotation = Quaternion.Euler(pitch * Mathf.Rad2Deg, yaw * Mathf.Rad2Deg, 0);
             var eye = pivot - rotation * Vector3.forward * (orbitDistance * zoom);
             frame = demo.match.Snapshot();
+            if (demo.index < Cards.ItemStart)
+                foreach (var e in frame.events) ui.Audio.PlayCombat(e,"p0",frame.players[0],Cards.All[demo.index].id);
             world.Render(frame, demo.Steps/30f, dt, "p0", "", eye, yaw, pitch, false, Vector3.zero, false);
         }
 

@@ -76,8 +76,10 @@ namespace SpellBrawl.PlayTests
             float otherDeadline = Time.realtimeSinceStartup + animation.DeathDuration + .5f;
             Assert.IsTrue(other.gameObject.activeSelf);
             Assert.IsTrue(other.transform.Find("Body").gameObject.activeSelf);
-            var otherHat = System.Array.Find(other.GetComponentsInChildren<Transform>(), p => p.name.StartsWith("arena/hat"));
-            Assert.AreSame(other.transform,otherHat.parent);
+            var otherActor = other.GetComponentInChildren<MageCharacter>();
+            Assert.IsNotNull(otherActor);
+            Assert.AreSame(other.body,otherActor.transform.parent);
+            Assert.IsTrue(otherActor.surface.enabled);
             Assert.AreEqual(0,Read<float>(game,"deathDuration"));
 
             players[0].y = 2;
@@ -89,7 +91,9 @@ namespace SpellBrawl.PlayTests
             yield return new WaitForSecondsRealtime(1.05f);
             Assert.AreEqual(0,Read<int>(game,"watch"));
             Assert.IsTrue(mage.gameObject.activeSelf);
-            Assert.IsFalse(mage.transform.Find("Body").gameObject.activeSelf);
+            Assert.IsTrue(mage.body.gameObject.activeSelf);
+            Assert.IsNotNull(mage.GetComponentInChildren<SkinnedMeshRenderer>());
+            Assert.AreEqual(0,mage.body.position.y,.1f);
             Assert.AreEqual(2,mage.transform.position.y,.001f);
             Assert.AreEqual(2,players[0].y);
             battle.Kill(players[2],null);

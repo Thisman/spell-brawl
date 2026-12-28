@@ -181,6 +181,22 @@ namespace SpellBrawl.Tests
         }
 
         [UnityTest]
+        public IEnumerator HitAndDangerFeedbackUseTheSpellAtlas()
+        {
+            using var preview = new LayoutPreview("Battle/Hud",1280,720);
+            var root = preview.Root;
+            root.Q("danger-edges").style.display = DisplayStyle.Flex;
+            root.Q("impact").style.display = DisplayStyle.Flex;
+            yield return preview.Layout();
+            var sheet = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/SpellBrawl/Art/Textures/Effects/SpellSheet.png");
+            Assert.IsNotNull(sheet);
+            var flashes = root.Query(className:"warning-flash").ToList();
+            Assert.AreEqual(4,flashes.Count);
+            flashes.Add(root.Q("impact"));
+            foreach (var flash in flashes) Assert.AreSame(sheet,flash.resolvedStyle.backgroundImage.texture);
+        }
+
+        [UnityTest]
         public IEnumerator MovingASlotMovesItsHitArea()
         {
             using var preview = new LayoutPreview("Battle/Hud",1280,720);

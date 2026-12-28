@@ -23,7 +23,7 @@ namespace SpellBrawl
                     if (root.TryGetComponent(out world))
                     {
                         if (frame == null) world.Hide();
-                        else world.Bind(view,frame.map);
+                        else world.Bind(view,frame.map,ground);
                         return;
                     }
                 Debug.LogError($"Missing WorldView in {scene.path}");
@@ -79,7 +79,11 @@ namespace SpellBrawl
             var area = ScreenArea;
             SwitchScreen(CurrentScreen());
             var screen = Mode == Viewport.Play ? current : null;
-            current.Layout(screen != null,area,ui.Scale,current != battle || scores != null);
+            // Settings have a translucent backdrop. Hide the previous page and
+            // its preview together, keeping the arena and the page's state.
+            bool visible = screen != null && !ui.SettingsVisible;
+            display.SetVisible(visible && (screen == main || screen == wardrobe));
+            current.Layout(visible,area,ui.Scale,current != battle || scores != null);
             if (screen?.Root is { } active)
             {
                 bool allow = !overlay && popup == Popup.None && !ui.SettingsVisible && !leaving;

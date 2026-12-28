@@ -6,36 +6,65 @@
     color: var(--cream);
     -unity-text-align: middle-center;
 }
-.game Label { margin: 0; padding: 0; }
+.game Label {
+    margin: 0;
+    padding: 0;
+    text-shadow: 1px 2px 0 var(--ink);
+}
 .body, .game TextField {
     white-space: normal;
     font-size: 17px;
     color: var(--parchment);
 }
 .screen { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
-.page-fill { background-color: var(--ground); }
-.shade { background-color: rgba(16, 25, 26, 0.76); }
+.page-fill { background-color: rgba(10, 22, 29, 0.64); }
+.shade { background-color: rgba(8, 14, 18, 0.80); }
 .curtain { background-color: var(--ground); }
 .row { flex-direction: row; align-items: center; }
 .center { align-items: center; justify-content: center; }
 .stretch { flex-grow: 1; min-width: 0; }
-.heading {
+.game .heading {
     font-size: 26px;
     -unity-text-align: middle-left;
     color: var(--honey);
+    text-shadow: 2px 3px 0 var(--ink);
 }
-.panel, .panel-frame {
+.panel, .spell-face {
     background-color: var(--surface);
     border-width: 2px;
     border-color: var(--brass);
+    border-top-color: var(--sunlight);
+    border-bottom-color: #715035;
 }
 .panel { padding: 28px; }
+.panel, .spell.panel-frame, #room-panel { overflow: visible; }
+.panel-shadow {
+    position: absolute;
+    left: 3px; top: 5px; right: -7px; bottom: -9px;
+    border-right-width: 5px;
+    border-bottom-width: 7px;
+    border-color: #080e13;
+}
+.panel-bevel {
+    position: absolute;
+    top: 0; left: 0; bottom: 0; right: 0;
+    border-top-width: 3px;
+    border-left-width: 3px;
+    border-bottom-width: 5px;
+    border-right-width: 4px;
+    border-top-color: #57766a;
+    border-left-color: #334e48;
+    border-right-color: #102021;
+    border-bottom-color: #0c151c;
+}
 .game:disabled { opacity: 1; }
 .inset, .field .unity-base-text-field__input {
     background-color: var(--ink);
     border-width: 2px;
     border-radius: 0;
-    border-color: var(--brass);
+    border-color: var(--rule);
+    border-top-color: var(--edge-dark);
+    border-bottom-color: var(--edge);
 }
 .field { margin: 0; padding: 0; }
 .field .unity-base-text-field__input {
@@ -45,7 +74,7 @@
     font-size: 19px;
     -unity-text-align: middle-left;
     --unity-cursor-color: var(--honey);
-    --unity-selection-color: #46615b;
+    --unity-selection-color: var(--selected);
 }
 .field:focus .unity-base-text-field__input { border-color: var(--mint); }
 .card-art {
@@ -57,7 +86,7 @@
 .card-art #art {
     flex-grow: 1;
     background-color: var(--ink);
-    -unity-background-image-tint-color: var(--cream);
+    -unity-background-image-tint-color: white;
     -unity-background-scale-mode: scale-to-fit;
 }
 .toast {

@@ -13,6 +13,8 @@ namespace SpellBrawl
 
         Camera view;
         ArenaView arena;
+        GroundMarks ground;
+        bool preview;
         readonly Dictionary<string, MageModel> models = new();
         readonly Dictionary<string, float> deaths = new();
         public MageAnimationSettings MageAnimation { get => mageAnimation; set => mageAnimation = value; }
@@ -24,8 +26,10 @@ namespace SpellBrawl
             Position(p)+Vector3.up*(p.disarmed ? 3.38f : p.stun || p.poisoned || p.silence ? 3.18f : 2.25f)
                 *MageModel.VisualScale(p.rage);
 
-        internal void Bind(Camera camera, string map)
+        internal void Bind(Camera camera, string map, GroundMarks confirmed = null)
         {
+            ground = confirmed ?? new GroundMarks();
+            preview = confirmed == null;
             view = camera;
             arena = map switch { "ruins" => ruins, "isles" => isles, _ => standard };
             standard.gameObject.SetActive(arena == standard);
@@ -79,7 +83,7 @@ namespace SpellBrawl
                 if (p.id == focus) actor = location;
                 if (!p.alive)
                 {
-                    mage.Tick(clock, dt, death: progress);
+                    mage.Tick(clock, dt, death: progress, deathDuration: MageAnimation.DeathDuration);
                     continue;
                 }
                 Vector3 look = aim - location;
@@ -94,6 +98,8 @@ namespace SpellBrawl
             foreach (var p in state.players)
                 if (p.alive) models[p.id].Tick(clock, dt, (float)Maps.Hypot(p.vx, p.vz), Mathf.Clamp01((float)p.y),
                     accelerated: p.haste || p.boost, veiled: p.veil, rage: p.rage);
+            if (preview) ground.Apply(state);
+            arena.Paint(ground);
             arena.Tick(clock, (float)state.radius, actor);
             spells.Reticle(aiming, aim, locked);
             spells.Push(state.events);
@@ -102,6 +108,8 @@ namespace SpellBrawl
 
         public void Clear()
         {
+            ground?.Clear();
+            if (arena) arena.Paint(ground);
             spells.Clear();
             deaths.Clear();
             foreach (var mage in models.Values) mage.ClearEffects();

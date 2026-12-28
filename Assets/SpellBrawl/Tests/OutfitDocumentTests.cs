@@ -9,102 +9,193 @@ namespace SpellBrawl.Tests
     public sealed class OutfitDocumentTests
     {
         [UnityTest]
-        public IEnumerator WardrobeDocumentHasFourChoicesPerSlotAndUsesSharedTemplates()
+        public IEnumerator WardrobeShowsOnlyPortraitsAndClose()
         {
             using var preview = new LayoutPreview("Frontend/Outfit",980,720);
             yield return preview.Layout();
             var view = preview.Root;
-            var actions = view.Query<Button>().ToList();
-            Assert.AreEqual(30,actions.Count);
+            Assert.AreEqual(OutfitCode.Count+1,view.Query<Button>().ToList().Count);
+            Assert.AreEqual(OutfitCode.Count,view.Query<Button>(className:"selection-cell").ToList().Count);
+            Assert.AreEqual(48,view.Q("outfit-close").worldBound.height,1);
             Assert.IsNotNull(view.Q("outfit-preview"));
-            Assert.AreEqual("Сохранить",view.Q("outfit-save").Q<Label>("caption").text);
-            var colors = view.Q("palette");
-            for (int i=0;i<6;i++) Assert.IsTrue(colors.Q("color"+i).Q<Button>().ClassListContains("selection-cell"));
-            Assert.AreEqual(18,view.Query<Button>(className:"selection-cell").ToList().Count);
-            var size = view.Q("outfit-close").worldBound.height;
-            Assert.Greater(size,0);
-            foreach (var button in actions)
+            var portraits = view.Q("characters");
+            Assert.AreEqual(1,portraits.Query(className:"chosen").ToList().Count);
+            for (int i = 1; i <= OutfitCode.Count; i++)
             {
+                var cell = portraits.Q("character-"+i);
+                var button = cell.Q<Button>();
                 var template = button.GetFirstAncestorOfType<TemplateContainer>().templateSource;
-                bool cell = button.ClassListContains("selection-cell");
-                string source = cell ? "SelectionCell" : "Action";
-                Assert.AreEqual("Assets/SpellBrawl/UI/Components/"+source+".uxml",AssetDatabase.GetAssetPath(template));
-                Assert.AreEqual(size,button.worldBound.height,1,source);
-                if (cell) Assert.AreEqual(size,button.worldBound.width,1,source);
-                Assert.IsNotNull(button.Q<Label>("caption"));
-                Assert.IsNotNull(button.Q("icon"));
+                Assert.AreEqual("Assets/SpellBrawl/UI/Components/SelectionCell.uxml",AssetDatabase.GetAssetPath(template));
+                Assert.AreEqual(PickingMode.Ignore,button.Q(className:"cell-frame").pickingMode);
+                Assert.AreEqual(DisplayStyle.None,button.Q("caption").resolvedStyle.display);
+                var icon = OutfitEditor.Portrait(i);
+                Assert.AreEqual(Icons.Menu(icon),button.Q("icon").style.backgroundImage.value.texture);
+                Assert.AreEqual(i == 1,cell.ClassListContains("chosen"));
             }
-            int slot = 0;
-            foreach (string key in new[] {"hat","cloak","staff"})
+            foreach (var removed in new[]{"palette","hat","cloak","staff","outfit-save","outfit-cancel","outfit-turns"})
+                Assert.IsNull(view.Q(removed),removed);
+        }
+
+        [UnityTest]
+        public IEnumerator WardrobeAndGalleryKeepPortraitsClearOfOtherControls()
+        {
+            foreach (string screen in new[] {"Wardrobe","Galleries/Customization"})
+            foreach (int width in new[] {980,1280,1600})
             {
-                var rack = view.Q(key);
-                Assert.IsNotNull(rack);
-                Assert.IsNotNull(rack.Q("previous").Q<Button>());
-                Assert.IsNotNull(rack.Q("next").Q<Button>());
-                for (int i = 0; i < 4; i++)
+                using var preview = new LayoutPreview(screen,width,720);
+                yield return preview.Layout();
+                var root = preview.Root;
+                var scroll = root.Q<ScrollView>("portrait-scroll").worldBound;
+                var drag = root.Q("outfit-preview").worldBound;
+                Assert.Less(scroll.xMax,drag.xMin,screen);
+                var cells = root.Query<Button>(className:"selection-cell").ToList();
+                Assert.AreEqual(OutfitCode.Count,cells.Count);
+                var first = cells[0].worldBound;
+                int columns = UnityEngine.Mathf.FloorToInt(root.Q("characters").worldBound.width/60);
+                Assert.That(columns,Is.InRange(5,cells.Count-1),screen);
+                Assert.AreEqual(root.worldBound.xMin+38,first.xMin,1,screen);
+                Assert.AreEqual(scroll.yMin,first.yMin,1,screen);
+                for (int i=0;i<cells.Count;i++)
                 {
-                    var tile = rack.Q("tile-"+i);
-                    var button = tile.Q("choice-"+i).Q<Button>();
-                    Assert.IsNotNull(button);
-                    var icon = slot==1 && i==MageModel.NoCloak ? LocalUi.Icon.X : (LocalUi.Icon)(40+slot*4+i);
-                    Assert.AreEqual(Icons.Menu(icon),button.Q("icon").style.backgroundImage.value.texture,key+" "+i);
-                    Assert.AreEqual(PickingMode.Ignore,tile.Q(className:"cell-frame").pickingMode);
-                    Assert.AreEqual(tile.worldBound.size,button.Q("icon").worldBound.size);
+                    var button = cells[i];
+                    var bounds = button.worldBound;
+                    Assert.AreSame(root.Q("character-"+(i+1)).Q<Button>(),button,screen);
+                    Assert.AreEqual(first.yMin+i/columns*60,bounds.yMin,1,screen);
+                    Assert.AreEqual(first.xMin+i%columns*60,bounds.xMin,1,screen);
+                    Assert.LessOrEqual(bounds.xMax,scroll.xMax,screen);
+                    Assert.LessOrEqual(bounds.yMax,scroll.yMax,screen);
+                    Assert.AreEqual(48,bounds.width,1,screen);
+                    Assert.AreEqual(48,bounds.height,1,screen);
+                    var icon = button.Q("icon");
+                    Assert.AreEqual(48,icon.worldBound.width,1,screen);
+                    Assert.AreEqual(48,icon.worldBound.height,1,screen);
+                    Assert.AreEqual(bounds.center.x,icon.worldBound.center.x,1,screen);
+                    Assert.AreEqual(bounds.center.y,icon.worldBound.center.y,1,screen);
+                    Assert.AreEqual(new Length(28),icon.resolvedStyle.backgroundSize.x,screen);
+                    Assert.AreEqual(new Length(28),icon.resolvedStyle.backgroundSize.y,screen);
                 }
-                slot++;
+                var close = root.Q("outfit-close");
+                if (screen == "Wardrobe")
+                {
+                    Assert.AreEqual(DisplayStyle.Flex,close.resolvedStyle.display);
+                    Assert.AreEqual(root.worldBound.yMin+28,close.worldBound.yMin,1,screen);
+                    Assert.AreEqual(close.worldBound.xMin,first.xMin,1,screen);
+                    Assert.AreEqual(close.worldBound.yMax+12,first.yMin,1,screen);
+                    Assert.IsNull(root.Q("animations"));
+                    continue;
+                }
+                Assert.AreEqual(DisplayStyle.None,close.resolvedStyle.display);
+                Assert.AreEqual(root.worldBound.yMin+28,first.yMin,1,screen);
+                var controls = root.Q("animations");
+                Assert.AreEqual(24,controls.worldBound.yMin-scroll.yMax,1,screen);
+                Assert.AreEqual(first.xMin,controls.worldBound.xMin,1,screen);
+                Assert.LessOrEqual(controls.worldBound.yMax,root.worldBound.yMax,screen);
+                foreach (string name in new[] {"run","jump","attack","death"})
+                {
+                    LayoutPreview.AssertCaptionFits(controls.Q(name));
+                    var action = controls.Q(name).Q<Button>();
+                    Assert.AreEqual(48,action.worldBound.height,1,name);
+                    Assert.IsFalse(drag.Overlaps(action.worldBound),name);
+                }
+                var death = controls.Q("death");
+                death.Q<Label>("caption").text = "Повторить";
+                yield return preview.Layout();
+                LayoutPreview.AssertCaptionFits(death);
             }
         }
 
         [UnityTest]
-        public IEnumerator WardrobeUsesTheStandardCellAndIconSizeForEveryChoice()
+        public IEnumerator LongerRosterWrapsAndScrollsWithoutMovingOtherControls()
         {
             foreach (string screen in new[] {"Wardrobe","Galleries/Customization"})
             {
                 using var preview = new LayoutPreview(screen,980,720);
-                yield return preview.Layout();
                 var root = preview.Root;
-                var expected = screen == "Wardrobe" ? DisplayStyle.Flex : DisplayStyle.None;
-                Assert.AreEqual(expected,root.Q("outfit-close").resolvedStyle.display,screen);
-                Assert.AreEqual(expected,root.Q("outfit-actions").resolvedStyle.display,screen);
-                var reference = root.Q("turn-left").Q("icon");
-                var art = reference.resolvedStyle.backgroundSize;
-                Assert.AreEqual(new Length(28),art.x);
-                Assert.AreEqual(new Length(28),art.y);
-                var cells = root.Query<Button>(className:"selection-cell").ToList();
-                Assert.AreEqual(18,cells.Count);
-                foreach (var button in cells)
+                var scroll = root.Q<ScrollView>("portrait-scroll");
+                var grid = root.Q("characters");
+                var fixedControl = root.Q(screen=="Wardrobe" ? "outfit-close" : "animations");
+                yield return preview.Layout();
+                var anchor = fixedControl.worldBound;
+                var cell = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
+                    "Assets/SpellBrawl/UI/Components/SelectionSlot.uxml");
+                while (grid.childCount<96)
                 {
-                    var bounds = button.worldBound;
-                    Assert.AreEqual(48,bounds.width,1,screen);
-                    Assert.AreEqual(48,bounds.height,1,screen);
-                    var icon = button.Q("icon");
-                    if (icon.resolvedStyle.display != DisplayStyle.None)
-                    {
-                        Assert.AreEqual(bounds,icon.worldBound,screen);
-                        Assert.AreEqual(art,icon.resolvedStyle.backgroundSize,screen);
-                    }
+                    var extra = cell.CloneTree();
+                    extra.AddToClassList("portrait");
+                    grid.Add(extra);
                 }
-                foreach (var swatch in root.Q("palette").Children())
+                yield return preview.Layout();
+                yield return preview.Layout();
+                var first = grid[0].worldBound;
+                int columns = 1;
+                while (columns<grid.childCount && grid[columns].worldBound.yMin==first.yMin) columns++;
+                Assert.That(columns,Is.InRange(5,grid.childCount-1),screen);
+                for (int i=0; i<grid.childCount; i++)
                 {
-                    var sample = swatch.Q(className:"cell-frame").worldBound;
-                    Assert.AreEqual(art.x.value,sample.width,1,swatch.name);
-                    Assert.AreEqual(art.y.value,sample.height,1,swatch.name);
-                    Assert.AreEqual(swatch.worldBound.center.x,sample.center.x,1,swatch.name);
-                    Assert.AreEqual(swatch.worldBound.center.y,sample.center.y,1,swatch.name);
+                    var rect = grid[i].worldBound;
+                    Assert.AreEqual(first.xMin+i%columns*60,rect.xMin,1,screen);
+                    Assert.AreEqual(first.yMin+i/columns*60,rect.yMin,1,screen);
+                    Assert.LessOrEqual(rect.xMax,scroll.contentViewport.worldBound.xMax,screen);
                 }
+                var last = grid[grid.childCount-1];
+                Assert.Greater(last.worldBound.yMin,scroll.worldBound.yMax,screen);
+                scroll.ScrollTo(last);
+                yield return preview.Layout();
+                Assert.LessOrEqual(last.worldBound.yMax,scroll.worldBound.yMax+1,screen);
+                Assert.GreaterOrEqual(last.worldBound.yMin,scroll.worldBound.yMin-1,screen);
+                Assert.AreEqual(anchor,fixedControl.worldBound,screen);
+                Assert.IsFalse(scroll.worldBound.Overlaps(anchor),screen);
             }
         }
 
         [Test]
-        public void OutfitNamesAndIconsExistForEverySkinAndEquipmentSlot()
+        public void CharacterNamesAndPortraitsExistForAllPresets()
         {
-            for (int slot = 0; slot < 3; slot++)
-            for (int style = 0; style < 4; style++)
+            (string key,string ru,string en)[] expected = {
+                ("Lotti", "Лотти", "Lotti"),
+                ("Cannoli", "Шеф Канноли", "Chef Cannoli"),
+                ("Grimhay", "Пугало", "Grimhay"),
+                ("Pixelia", "Пикселия", "Pixelia"),
+                ("Morrow", "Морроу", "Istra Morrow of Cistern"),
+                ("Pebble", "Пеббл", "Istra Pebble of Switchyard"),
+                ("Otto", "Отто", "Tea-Kettle Otto"),
+                ("Pippik", "Пиппик", "Pippik Azoth"),
+                ("Vulkrel", "Вулкрел", "Vulkrel Skull-Anvil"),
+                ("Kiki", "Кики", "Kiki Taniguchi"),
+                ("Crankbox", "Кранкбокс", "Crankbox Junior"),
+                ("Cedric", "Седрик", "Cedric Boxwood"),
+                ("Nora", "Нора", "Nora Emberhearth"),
+                ("Haruto", "Харуто", "Haruto Kawanishi"),
+                ("Kheper", "Хепер-Сет", "Kheper-Set Dunewarden"),
+                ("Orin", "Орин", "Orin Tschudi"),
+                ("Pietro", "Пьетро", "Pietro Salto"),
+                ("Grubba", "Грабба", "Grubba Helt"),
+                ("Tovan", "Тован", "Tovan Flint of Glasshouse"),
+                ("Hamish", "Хэмиш", "Hamish MacAllister"),
+                ("Mirell", "Мирелл", "Mirell Durnak"),
+                ("Buzzy", "Баззи", "Buzzy Cathode"),
+                ("Pippa", "Пиппа", "Pippa Turnstile"),
+                ("Gaspard", "Гаспар", "Gaspard Valais"),
+                ("Chamomile", "Ромашка", "Chamomile Teaspout"),
+                ("Mochi", "Моти", "Mochi Sakurazaka")
+            };
+            var art = new System.Collections.Generic.HashSet<string>();
+            Assert.AreEqual(expected.Length,OutfitEditor.CharacterCount);
+            Assert.AreEqual(OutfitCode.Count,OutfitEditor.CharacterCount);
+            for (int i = 0; i < expected.Length; i++)
             {
-                Assert.IsNotEmpty(OutfitEditor.StyleName(true,slot,style));
-                Assert.IsNotEmpty(OutfitEditor.StyleName(false,slot,style));
-                for (int skin = 0; skin < 6; skin++)
-                    Assert.IsNotNull(Icons.Menu((LocalUi.Icon)(40+12*skin+slot*4+style)));
+                var (key,ru,en) = expected[i];
+                Assert.AreEqual(ru,OutfitEditor.CharacterName(false,i+1));
+                Assert.AreEqual(en,OutfitEditor.CharacterName(true,i+1));
+                var icon = OutfitEditor.Portrait(i+1);
+                Assert.AreEqual(key,icon.ToString());
+                var portrait = Icons.Menu(icon);
+                Assert.IsNotNull(portrait,key);
+                Assert.AreEqual(key,portrait.name);
+                Assert.AreEqual(16,portrait.width);
+                Assert.AreEqual(16,portrait.height);
+                Assert.AreEqual(UnityEngine.FilterMode.Point,portrait.filterMode);
+                Assert.IsTrue(art.Add(System.Convert.ToBase64String(portrait.GetRawTextureData())),key);
             }
         }
     }

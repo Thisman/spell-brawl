@@ -18,6 +18,8 @@ namespace SpellBrawl
         LocalAudio audioFx;
         [SerializeField] DressingRoom display;
         WorldView world;
+        // Keep confirmed impacts even while the additive battle scene loads.
+        readonly GroundMarks ground = new();
         SoloSession session;
         MatchState frame;
         PlayerState[] scores;
@@ -59,8 +61,7 @@ namespace SpellBrawl
             audioFx = ui.Audio;
             ui.UpdateViewport();
             AttachScreens();
-            skin = Clamp(PlayerPrefs.GetInt(Pref+"skin"), 0, 5);
-            outfit = Clamp(PlayerPrefs.GetInt(Pref+"outfit"), 0, 63);
+            (outfit,skin) = OutfitCode.Resolve(PlayerPrefs.GetInt(Pref+"outfit"));
             english = PlayerPrefs.GetString(Pref+"language") == "en";
             playerName = PlayerPrefs.GetString(Pref+"name");
             defaultName = string.IsNullOrWhiteSpace(playerName);
@@ -109,7 +110,6 @@ namespace SpellBrawl
         }
 
         OutfitEditor customization;
-        int previewSkin, previewOutfit;
 
         void OpenCustomization()
         {
@@ -117,9 +117,7 @@ namespace SpellBrawl
             ++menuVersion;
             ui.Focus(null);
             editingName = false;
-            previewSkin = skin;
-            previewOutfit = outfit;
-            customization = new OutfitEditor(ui);
+            customization = new OutfitEditor(ui,SelectCharacter);
         }
 
         void CloseCustomization()
@@ -155,6 +153,7 @@ namespace SpellBrawl
             ClearControls();
             MouseMode();
             if (world) world.Hide();
+            ground.Clear();
             display.Open();
             turn = .65f;
             yaw = -.28f;
@@ -175,6 +174,7 @@ namespace SpellBrawl
             session = new SoloSession(playerName.Trim(), skin, outfit);
             audioFx.Play("join");
             session.RoomChanged += ReportRoom;
+            session.Frame += ground.Apply;
             session.Frame += Receive;
             session.Start(Now);
         }
@@ -218,7 +218,6 @@ namespace SpellBrawl
             ui.UpdateViewport();
             UpdateInputMode();
             online?.BeginFrame(Now);
-            display.SetVisible(Room == null || Room.phase == "connecting");
             ReportSample();
             CheckConnection();
             if (LocalUi.Mode != LocalUi.Viewport.Play)
@@ -256,8 +255,8 @@ namespace SpellBrawl
             if (customization != null)
             {
                 if (ui.SettingsVisible) { customization.StopDragging(); return; }
-                float angle = customization.Update(ref previewOutfit,dt);
-                display.Tick(t,dt,previewSkin,previewOutfit,angle + Sin(t*.86f)*.067f);
+                float angle = customization.Update(outfit,dt);
+                display.Tick(t,dt,skin,outfit,angle + Sin(t*.86f)*.067f);
                 return;
             }
             if (Room == null || Room.phase == "connecting" || Room.phase == "lobby")
@@ -315,12 +314,13 @@ namespace SpellBrawl
             if (online == null) ReportFrame(state);
             if (frame == null)
             {
-                display.gameObject.SetActive(false);
+                audioFx.PrepareBattle(state.players);
+                display.Close();
                 view.ResetProjectionMatrix();
                 view.usePhysicalProperties = false;
                 view.fieldOfView = 56;
                 view.nearClipPlane = .1f;
-                if (world) world.Bind(view,state.map);
+                if (world) world.Bind(view,state.map,ground);
                 pitch = .37f;
                 zoom = 1;
                 look = true;
@@ -372,23 +372,13 @@ namespace SpellBrawl
             foreach (var e in state.events)
             {
                 bool own = e.owner == Me.id;
-                if (e.kind == "death" && (own || e.target == Me.id)) audioFx.Play("death");
+                audioFx.PlayCombat(e,Me.id,Actor);
                 if (e.kind == "hit" && e.target == Me.id)
                 {
                     hurtAt = sampleTime;
-                    audioFx.Play("hurt");
                     shake = Min(.115f, (float)e.damage*.005f);
                 }
                 if (own && e.kind == "hit") { hitAt = sampleTime; contact = AimCursor; }
-                if (own && (e.kind == "jump" || e.kind == "hit" || e.kind == "shoot")) audioFx.Play(e.kind);
-                if (own && e.kind == "cast") audioFx.Play(e.spell == Me.picks[3] ? "ult" : e.spell switch
-                {
-                    "fireball" or "geyser" or "trail" or "bomb" => "fire",
-                    "ice" or "frost" => "ice",
-                    "blink" or "swap" or "portal" or "rewind" => "warp",
-                    "chain" or "ray" => "shock",
-                    _ => "cast"
-                });
                 if ((e.kind == "hit" || e.kind == "heal") && e.owner == Me.id) numbers.Add((e, sampleTime));
                 if (e.kind == "death") feed.Add((e, sampleTime));
             }
@@ -437,8 +427,8 @@ namespace SpellBrawl
             float angle = Lerp(pitch,.37f,close);
             float dist = Lerp(11.17f*zoom,5.25f,close), arm = dist*Cos(angle+.145f);
             var position = WorldView.Position(Actor);
-            // Follow the falling hat with the camera while the pose stays put.
-            if (death>=0) position.y *= 1-Pow(MageModel.HatFall(death),2);
+            // Follow the falling body while the snapshot keeps the impact height.
+            if (death>=0) position.y *= 1-Pow(MageModel.DeathFall(death),2);
             Vector3 eye = new Vector3(position.x-arm*Sin(yaw), position.y*.57f+dist*Sin(angle+.145f)+.26f,
                 position.z-arm*Cos(yaw));
             eye.x += shake * (UnityEngine.Random.value-.5f);

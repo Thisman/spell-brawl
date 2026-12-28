@@ -552,9 +552,13 @@ PrefabInstance:
       propertyPath: m_Name
       value: Mage 03
       objectReference: {fileID: 0}
+    - target: {fileID: 3941674818485071764, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
-      propertyPath: previewSkin
-      value: 2
+      propertyPath: previewCharacter
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
       propertyPath: m_LocalPosition.x
@@ -596,6 +600,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8273596461416823476, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -629,9 +637,17 @@ PrefabInstance:
       propertyPath: m_Name
       value: Mage 02
       objectReference: {fileID: 0}
-    - target: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
-      propertyPath: previewSkin
+    - target: {fileID: 3941674818485071764, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4258287864629239200, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_IsActive
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: previewCharacter
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1056,9 +1072,17 @@ PrefabInstance:
       propertyPath: m_Name
       value: Mage 04
       objectReference: {fileID: 0}
+    - target: {fileID: 3941674818485071764, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4300466173617917121, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
-      propertyPath: previewSkin
-      value: 3
+      propertyPath: previewCharacter
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 5373779753595463299, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8232652413352550477, guid: b0fd252832d4543f2b575b1da9275f6a, type: 3}
       propertyPath: m_LocalPosition.x

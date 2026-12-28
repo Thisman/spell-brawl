@@ -12,31 +12,36 @@
 .draft #step { height: 40px; color: var(--parchment); }
 .draft #cards { margin: 18px 0; }
 .choice { width: 281px; height: 392px; margin: 0 9px; }
-.spell.panel-frame {
-    flex-direction: column;
-    align-items: stretch;
-    background-image: none;
-    background-color: var(--surface);
-    border-width: 2px;
-    border-color: var(--brass);
+.spell.panel-frame { padding: 0; }
+.spell-face {
+    position: absolute;
+    top: 0; bottom: 0; left: 0; right: 0;
     padding: 8px;
 }
-.spell.panel-frame:hover, .spell.panel-frame:focus {
-    translate: 0 -6px;
-    border-color: var(--cream);
+.spell:hover .spell-face, .spell:focus .spell-face {
+    background-color: var(--face);
+    border-color: var(--honey);
 }
-.spell.panel-frame:active { translate: 0 3px; }
-.spell #type { font-size: 16px; color: var(--honey); }
+.spell:active .spell-face { top: 3px; padding-bottom: 5px; }
+.spell:active .panel-bevel { border-bottom-width: 2px; }
+.spell:active .panel-shadow { bottom: -7px; }
+.spell #type {
+    font-size: 16px;
+    color: var(--honey);
+    background-color: var(--ink);
+}
 .spell #title {
     font-size: 17px;
     color: var(--cream);
+    text-shadow: 0 2px 0 var(--ink);
     white-space: normal;
 }
 .spell #preview {
     margin: 10px 0; width: 128px; height: 128px; align-self: center;
     flex-shrink: 0;
 }
-.spell #rim { background-color: var(--brass); }
+.spell #rim { background-color: var(--rule); }
+.spell:hover #rim, .spell:focus #rim { background-color: var(--honey); }
 .spell #description { flex-grow: 1; font-size: 16px; }
 .spell #kind { -unity-background-image-tint-color: var(--mint); }
 .spell #cooldown { -unity-text-align: middle-left; font-size: 15px; color: var(--mint); }

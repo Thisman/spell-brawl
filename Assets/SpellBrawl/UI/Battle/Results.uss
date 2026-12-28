@@ -5,9 +5,14 @@
 }
 #score-panel .score-title { justify-content: center; }
 #score-panel #trophy { background-image: url("../../Art/UI/Resources/Icons/Menu/Trophy.png"); -unity-background-image-tint-color: var(--honey); }
-#score-panel #winner { -unity-text-align: middle-center; font-size: 34px; color: var(--honey); }
+#score-panel #winner {
+    -unity-text-align: middle-center;
+    font-size: 34px;
+    color: var(--honey);
+    text-shadow: 1px 3px 0 var(--ink);
+}
 #score-panel #summary { min-height: 38px; padding: 4px 0; -unity-text-align: middle-center; }
-#score-panel .table-head { color: var(--honey); height: 30px; padding-left: 4px; font-size: 16px; }
+#score-panel .table-head { color: var(--honey); background-color: var(--ink); height: 30px; padding-left: 4px; font-size: 16px; }
 #score-panel .stat { width: 22%; -unity-text-align: middle-center; flex-shrink: 0; }
 #score-panel .score { height: var(--slot-size); padding-left: 4px; font-size: 16px; }
 #score-panel #player, #score-panel #mage { -unity-text-align: middle-left; }
@@ -22,7 +27,7 @@
     -unity-background-image-tint-color: var(--honey);
 }
 #score-panel .mine {
-    background-color: var(--ink);
+    background-color: var(--selected);
     color: var(--cream);
     border-left-width: 3px;
     border-left-color: var(--honey);

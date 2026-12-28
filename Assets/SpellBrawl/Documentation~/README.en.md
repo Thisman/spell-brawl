@@ -19,7 +19,7 @@
 2. Draft **three spells, one ultimate and three passive items**. Each pick gives you three cards to choose from. Every mage starts with Spark as a basic attack.
 3. Stay inside the circle. It starts shrinking after 90 seconds, and the lava outside drains your health. The last mage standing wins.
 
-To change your mage’s color, select **Customize** at the bottom of the menu. Pick a color above the hats and select **Save**.
+Select **Choose hero** at the bottom of the menu. Click or tap one of the 26 portraits on the left, or use the arrow keys to cycle through the heroes. Drag the model on the right to rotate it. Your choice is saved immediately. If your saved hero is no longer available, the game selects Lotti. Select **×** or press Esc to return to the menu.
 
 **Try this combo.** Pull your rivals together with Black Hole, then cast Chain Lightning while they’re close. A single bolt can hit up to four mages.
 
@@ -46,4 +46,4 @@ Turn your phone or tablet sideways to play. The attack icons sit below the healt
 
 ---
 
-Pixeloid Sans by GGBotNet · [Super Pixel Effects Gigapack](https://untiedgames.itch.io/super-pixel-effects-gigapack) by Will Tice / unTied Games · [Asset licenses](../Licenses)
+[Characters and animations from OpenGame](https://github.com/opengamehq/game-character-database) · Pixeloid Sans by GGBotNet · [Super Pixel Effects Gigapack](https://untiedgames.itch.io/super-pixel-effects-gigapack) by Will Tice / unTied Games · [Asset licenses](../Licenses)

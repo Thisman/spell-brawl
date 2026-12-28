@@ -26,7 +26,9 @@ namespace SpellBrawl.Editor
 
             using var shared = Open("shared");
             using var file = Open(map);
-            var grass = Texture(file, "Grass");
+            // Skip the old heraldic floor in the binary map.
+            file.BaseStream.Seek(file.ReadInt32(),SeekOrigin.Current);
+            var grass = ImportImage(folder+"Grass",TerrainPainting.Generate(map));
             var fire = Texture(file, "Lava");
             var panorama = Texture(file, "Panorama");
 
@@ -43,15 +45,13 @@ namespace SpellBrawl.Editor
             if (map == "isles") Place("Mist", plane, Ground(3)).localPosition = Vector3.down * 6;
 
             var mountains = Surface("Skyline");
-            mountains.SetVector("_Mist", Hex(map == "arena" ? 0xca83aa : map == "isles" ? 0xaabadd : 0xb1b5c5).linear);
+            mountains.SetVector("_Mist", Hex(map == "arena" ? 0x5495a6 : map == "isles" ? 0x8cabc5 : 0x829caa).linear);
             arena.skyline = Place("Distant islands", Geometry(shared), mountains);
+            AlpineLandscape.Attach(arena.skyline);
             var background = Surface("Panorama");
             background.SetTexture("_Sky", panorama);
             arena.sky = Place("Sky", Geometry(shared), background);
             arena.sky.localScale = Vector3.one * 10;
-            // Keep the horizon editable on each map while the screen uses a solid backdrop.
-            arena.sky.gameObject.SetActive(false);
-            arena.skyline.gameObject.SetActive(false);
 
             var garden = Surface("Foliage");
             Place("Meadow", Geometry(file), garden);
@@ -61,6 +61,7 @@ namespace SpellBrawl.Editor
             if (map != "isles")
             {
                 var sparks = Surface("Foliage");
+                sparks.SetTexture("_Sheet", EffectSheet());
                 sparks.SetFloat("_Type", 2);
                 sparks.SetFloat("_Depth", 0);
                 sparks.SetFloat("_Dest", (float)BlendMode.One);

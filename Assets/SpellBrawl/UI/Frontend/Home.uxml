@@ -6,19 +6,27 @@
         <ui:VisualElement name="home-preview" class="screen" picking-mode="Ignore" />
         <ui:VisualElement name="home-stack">
             <ui:VisualElement name="logo" class="center" picking-mode="Ignore">
-                <ui:Label name="spell" text="SPELL" />
-                <ui:Label name="brawl" text="BRAWL" />
+                <ui:VisualElement class="title-line">
+                    <ui:Label class="title-shadow" text="SPELL" />
+                    <ui:Label name="spell" text="SPELL" />
+                </ui:VisualElement>
+                <ui:VisualElement class="title-line">
+                    <ui:Label class="title-shadow" text="BRAWL" />
+                    <ui:Label name="brawl" text="BRAWL" />
+                </ui:VisualElement>
                 <ui:VisualElement class="row crest center">
                     <ui:VisualElement class="rule" />
                     <ui:VisualElement class="diamond" />
                     <ui:VisualElement class="star center">
                         <ui:VisualElement class="star-point" />
+                        <ui:VisualElement class="star-core" />
                     </ui:VisualElement>
                     <ui:VisualElement class="diamond" />
                     <ui:VisualElement class="rule" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="player">
+                <ui:VisualElement class="pixel-shadow" picking-mode="Ignore" />
                 <ui:TextField name="name" class="field" max-length="16" value="Магистр Бум" />
                 <ui:VisualElement name="user" class="glyph" picking-mode="Ignore" />
                 <ui:Instance name="dice" class="square flat" template="Button">
@@ -38,7 +46,7 @@
                 <ui:AttributeOverrides element-name="button-slot" caption="Вернуться в комнату" icon="RotateCw" />
             </ui:Instance>
             <ui:Instance name="customize" class="home-action" template="Button">
-                <ui:AttributeOverrides element-name="button-slot" caption="Изменить облик" icon="Sparkles" />
+                <ui:AttributeOverrides element-name="button-slot" caption="Выбрать героя" icon="Sparkles" />
             </ui:Instance>
         </ui:VisualElement>
         <ui:VisualElement name="footer" class="row" picking-mode="Ignore">

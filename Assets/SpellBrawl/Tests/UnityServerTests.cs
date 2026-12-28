@@ -207,17 +207,59 @@ namespace SpellBrawl.Tests
             Assert.AreEqual("error.roomMissing",g.Call(1,"join").Str("messageKey"));
         }
 
+        [TestCase(117,170,3)]
+        [TestCase(144,170,3)]
+        [TestCase(204,220,2)]
+        [TestCase(131,131,0)]
+        [TestCase(132,132,5)]
+        [TestCase(133,133,0)]
+        [TestCase(155,155,4)]
+        [TestCase(156,170,3)]
+        public void RestoreLegacyAppearanceInSeatFrameAndCheckpoint(int code,int expected,int palette)
+        {
+            using var g=new Game();
+            g.Call(0,"create",new {fill=false});
+            g.Call(1,"join");
+            g.Draft(2);
+            g.Call(0,"sync");
+            g.api.Flush();
+            var path=g.PathFor(g.code);
+            var saved=JObject.Parse(File.ReadAllText(path));
+            var battle=Checkpoint.Decode(saved.Str("checkpoint"));
+            foreach (var roster in new[]{saved,saved["last"]})
+            {
+                roster["players"][0]["outfit"]=code;
+                roster["players"][0]["skin"]=4;
+            }
+            battle.players[0].outfit=code;
+            battle.players[0].skin=4;
+            saved["checkpoint"]=Checkpoint.Encode(battle);
+            File.WriteAllText(path,saved.ToString(Formatting.None));
+            g.Restart();
+
+            var restored=g.Call(0,"resume");
+            foreach (var roster in new[]{restored["room"],restored["frame"]})
+            {
+                var host=roster["players"][0];
+                Assert.AreEqual((expected,palette),(host.Integer("outfit"),host.Integer("skin")));
+            }
+            var player=Checkpoint.Decode(g.Call(0,"sync",new {protocol=2}).Str("sim")).players[0];
+            Assert.AreEqual((expected,palette),(player.outfit,player.skin));
+        }
+
         [Test]
         public void Outfits()
         {
             using var g=new Game();
-            var host=g.Call(0,"create",new {fill=false,skin=3,outfit=14});
-            var guest=g.Call(1,"join",new {skin=3,outfit=63});
+            var host=g.Call(0,"create",new {fill=false,skin=5,outfit=14});
+            var guest=g.Call(1,"join",new {skin=3,outfit=255});
             void Verify(JToken state)
             {
                 var players=state.Field("players");
-                Check(players[0].Str("id")==host.Str("id") && players[0].Integer("outfit")==14,"host outfit");
-                Check(players[1].Str("id")==guest.Str("id") && players[1].Integer("outfit")==63,"guest outfit");
+                Check(players[0].Str("id")==host.Str("id") && players[0].Integer("outfit")==170 &&
+                    players[0].Integer("skin")==3,"legacy host outfit");
+                Check(players[1].Str("id")==guest.Str("id") && players[1].Integer("outfit")==220 &&
+                    players[1].Integer("skin")==2,"guest outfit");
             }
             Verify(guest.Field("room"));
             Verify(g.Call(0,"start").Field("room"));
@@ -230,7 +272,7 @@ namespace SpellBrawl.Tests
             g.now+=2.2;
             var live=g.Call(0,"sync",new {protocol=2});
             var sim=Checkpoint.Decode(live.Str("sim"));
-            Check(sim.players[0].outfit==14 && sim.players[1].outfit==63,"prediction checkpoint preserves outfit");
+            Check(sim.players[0].outfit==170 && sim.players[1].outfit==220,"prediction checkpoint preserves outfit");
             g.now+=1;
             var away=g.Call(0,"sync").Field("frame");
             Verify(away);
@@ -244,14 +286,16 @@ namespace SpellBrawl.Tests
 
             using var bad=new Game();
             bad.Call(0,"create");
-            foreach (var (value,index) in new object[]{64,-1,1.5,"1",new {}}.Select((v,i)=>(v,i)))
-                Check(bad.Call(index+1,"join",new {outfit=value}).Field("room").Items("players").All(p=>p.Integer("outfit")==0),
+            foreach (var (value,index) in new object[]{256,-1,1.5,"1",new {}}.Select((v,i)=>(v,i)))
+                Check(bad.Call(index+1,"join",new {outfit=value}).Field("room").Items("players")
+                    .All(p=>p.Integer("outfit")==170 && p.Integer("skin")==3),
                     "bad outfit rejected");
             using var bots=new Game();
-            bots.Call(0,"create",new {outfit=37});
-            var expected=new SoloSession("Mage",1,37).Room.players.Select(p=>p.outfit);
-            var actual=bots.Call(0,"start").Field("room").Items("players").Select(p=>p.Integer("outfit"));
-            Check(expected.SequenceEqual(actual),"same bot outfits as solo");
+            bots.Call(0,"create",new {skin=1,outfit=37});
+            var expected=new SoloSession("Mage",1,37).Room.players.Select(p=>(p.outfit,p.skin));
+            var actual=bots.Call(0,"start").Field("room").Items("players").Select(p=>(p.Integer("outfit"),p.Integer("skin")));
+            Check(expected.SequenceEqual(actual),"same bot outfits and palettes as solo");
+            CollectionAssert.AreEqual(new[]{170,220,131,132,133,134,135,136,137,138},actual.Select(p=>p.Item1));
         }
 
         [Test]

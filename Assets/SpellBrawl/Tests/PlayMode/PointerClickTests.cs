@@ -16,16 +16,16 @@ namespace SpellBrawl.PlayTests
 {
     public abstract class SceneInputTest
     {
-        protected const string Skin = "spellbrawl.skin", Endpoint = "spellbrawl.api";
+        protected const string Skin = "spellbrawl.skin", Outfit = "spellbrawl.outfit", Endpoint = "spellbrawl.api";
         Scene scene, previous;
         GameObject oldCamera;
         protected Mouse mouse;
         Mouse oldMouse;
         InputSettings.EditorInputBehaviorInPlayMode routing;
         InputSettings.BackgroundBehavior previousFocus;
-        bool background, visible, hadSkin, hadEndpoint;
+        bool background, visible, hadSkin, hadOutfit, hadEndpoint;
         CursorLockMode cursor;
-        int skin;
+        int skin, outfit;
         string endpoint;
 
         [SetUp]
@@ -38,6 +38,9 @@ namespace SpellBrawl.PlayTests
             visible = Cursor.visible;
             hadSkin = PlayerPrefs.HasKey(Skin);
             skin = PlayerPrefs.GetInt(Skin);
+            hadOutfit = PlayerPrefs.HasKey(Outfit);
+            outfit = PlayerPrefs.GetInt(Outfit);
+            PlayerPrefs.DeleteKey(Outfit);
             hadEndpoint = PlayerPrefs.HasKey(Endpoint);
             endpoint = PlayerPrefs.GetString(Endpoint);
             routing = InputSystem.settings.editorInputBehaviorInPlayMode;
@@ -66,6 +69,7 @@ namespace SpellBrawl.PlayTests
             InputSystem.settings.editorInputBehaviorInPlayMode = routing;
             InputSystem.settings.backgroundBehavior = previousFocus;
             if (hadSkin) PlayerPrefs.SetInt(Skin,skin); else PlayerPrefs.DeleteKey(Skin);
+            if (hadOutfit) PlayerPrefs.SetInt(Outfit,outfit); else PlayerPrefs.DeleteKey(Outfit);
             if (hadEndpoint) PlayerPrefs.SetString(Endpoint,endpoint); else PlayerPrefs.DeleteKey(Endpoint);
             PlayerPrefs.Save();
             Application.runInBackground = background;
@@ -176,26 +180,91 @@ namespace SpellBrawl.PlayTests
     public sealed class PointerClickTests : SceneInputTest
     {
         [UnityTest]
-        public IEnumerator WardrobePreviewsEachColorWithoutSaving()
+        public IEnumerator WardrobeSavesEachCharacterImmediately()
         {
             // Isolate this scene from a real player's pending reconnect token.
             RoomClient.Endpoint = "http://127.0.0.1:1/"+System.Guid.NewGuid().ToString("N");
-            PlayerPrefs.SetInt(Skin,0);
+            PlayerPrefs.SetInt(Outfit,144);
+            PlayerPrefs.SetInt(Skin,5);
             yield return Open("Main");
             var game = Camera.main.GetComponent<LocalGame>();
             Assert.IsTrue(game);
             if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
             game.SendMessage("OpenCustomization");
             yield return TestScenes.WaitForScenes("Main","Wardrobe");
-            yield return WaitForLayout("Wardrobe","color0");
+            yield return WaitForLayout("Wardrobe","character-1");
             var outfit = ScreenRoot("Wardrobe").Q("outfit");
-            for (int i=1;i<=6;i++)
+            Assert.IsTrue(outfit.Q("character-1").ClassListContains("chosen"));
+            var fallback = Read<DressingRoom>(game,"display").Hero;
+            Assert.AreEqual((170,3),(fallback.Outfit,fallback.Skin));
+            for (int step=1;step<=OutfitCode.Count;step++)
             {
-                var cell = outfit.Q("color"+(i%6));
-                yield return Click(game,cell.worldBound,"previewSkin",i%6,i%2==1);
-                Assert.IsTrue(cell.ClassListContains("picked"));
-                Assert.AreEqual(i%6,Read<DressingRoom>(game,"display").Hero.Skin);
-                Assert.AreEqual(0,PlayerPrefs.GetInt(Skin));
+                int i = 1+step%OutfitCode.Count;
+                var cell = outfit.Q("character-"+i);
+                int code = OutfitCode.ForCharacter(i);
+                yield return Click(game,cell.worldBound,"outfit",code,i%2==1);
+                Assert.IsTrue(cell.ClassListContains("chosen"));
+                Assert.AreEqual(1,outfit.Query(className:"chosen").ToList().Count);
+                Assert.AreEqual(code,Read<DressingRoom>(game,"display").Hero.Outfit);
+                Assert.AreEqual(OutfitCode.Palette(code),Read<DressingRoom>(game,"display").Hero.Skin);
+                Assert.AreEqual(code,PlayerPrefs.GetInt(Outfit,-1));
+                Assert.AreEqual(OutfitCode.Palette(code),PlayerPrefs.GetInt(Skin,-1));
+                Assert.IsTrue(string.IsNullOrEmpty(cell.Q<Button>().tooltip));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TouchSelectsAPortraitAndSpinsOnlyThePreview()
+        {
+            if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
+            RoomClient.Endpoint = "http://127.0.0.1:1/"+System.Guid.NewGuid().ToString("N");
+            yield return Open("Main");
+            var game = Camera.main.GetComponent<LocalGame>();
+            game.SendMessage("OpenCustomization");
+            yield return TestScenes.WaitForScenes("Main","Wardrobe");
+            string last = "character-"+OutfitCode.Count;
+            yield return WaitForLayout("Wardrobe",last);
+            var root = ScreenRoot("Wardrobe");
+            var ui = Read<LocalUi>(game,"ui");
+            var previous = Touchscreen.current;
+            var screen = InputSystem.AddDevice<Touchscreen>();
+            try
+            {
+                InputSystem.EnableDevice(screen);
+                screen.MakeCurrent();
+                void Finger(int id, Vector2 point, UnityEngine.InputSystem.TouchPhase phase)
+                {
+                    point *= ui.Scale;
+                    point.y = Screen.height - point.y;
+                    InputSystem.QueueStateEvent(screen,new TouchState {touchId=id,position=point,phase=phase});
+                }
+                var cell = root.Q(last);
+                Finger(1,cell.worldBound.center,UnityEngine.InputSystem.TouchPhase.Began);
+                yield return null;
+                Finger(1,cell.worldBound.center,UnityEngine.InputSystem.TouchPhase.Ended);
+                yield return null;
+                yield return null;
+                int chosen = OutfitCode.ForCharacter(OutfitCode.Count);
+                var hero = Read<DressingRoom>(game,"display").Hero;
+                Assert.AreEqual(chosen,hero.Outfit);
+                yield return null; // LateUpdate binds the selection frame after the model changes.
+                Assert.IsTrue(cell.ClassListContains("chosen"));
+                var rotation = hero.transform.rotation;
+                var start = root.Q("outfit-preview").worldBound.center;
+                var end = start+Vector2.right*120;
+                Finger(2,start,UnityEngine.InputSystem.TouchPhase.Began);
+                yield return null;
+                Finger(2,end,UnityEngine.InputSystem.TouchPhase.Moved);
+                yield return null;
+                Finger(2,end,UnityEngine.InputSystem.TouchPhase.Ended);
+                yield return new WaitForSeconds(.2f);
+                Assert.Greater(Quaternion.Angle(rotation,hero.transform.rotation),10);
+                Assert.AreEqual(chosen,PlayerPrefs.GetInt(Outfit,-1));
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(screen);
+                if (previous != null && previous.added) previous.MakeCurrent();
             }
         }
 
@@ -210,16 +279,21 @@ namespace SpellBrawl.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator CustomizationAppliesBothHatSelections()
+        public IEnumerator GalleryCharacterSelectionDoesNotSave()
         {
+            int initial = OutfitCode.ForCharacter(1);
+            PlayerPrefs.SetInt(Outfit,initial);
+            PlayerPrefs.SetInt(Skin,OutfitCode.Palette(initial));
             yield return Open("ModelGallery");
             var gallery = Camera.main.GetComponent<ModelGallery>();
             Assert.IsTrue(gallery);
-            int initial = Read<int>(gallery,"outfit");
-            Rect Hat(int i) => GalleryButton("hat","tile-"+i);
-            int next = (initial+1)&3;
-            yield return Click(gallery,Hat(next),"outfit",ModelGallery.Change(initial,0,next),true);
-            yield return Click(gallery,Hat(initial&3),"outfit",initial,false);
+            Assert.AreEqual(initial,Read<int>(gallery,"outfit"));
+            Rect Portrait(int i) => GalleryButton("characters","character-"+i);
+            yield return Click(gallery,Portrait(OutfitCode.Count),"outfit",OutfitCode.ForCharacter(OutfitCode.Count),true);
+            yield return Click(gallery,Portrait(6),"outfit",OutfitCode.ForCharacter(6),false);
+            Assert.AreEqual(initial,PlayerPrefs.GetInt(Outfit));
+            Assert.AreEqual(OutfitCode.Palette(initial),PlayerPrefs.GetInt(Skin));
+            yield return Click(gallery,Portrait(1),"outfit",initial,false);
         }
     }
 }

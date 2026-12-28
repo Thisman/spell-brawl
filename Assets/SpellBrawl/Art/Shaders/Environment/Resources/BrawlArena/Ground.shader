@@ -3,6 +3,7 @@ Shader "SpellBrawl/Arena/Ground"
     Properties
     {
         _Grass ("Terrain", 2D) = "white" {}
+        _Scorch ("Burned ground", 2D) = "black" {}
         _Fire ("Lava or mist", 2D) = "white" {}
         _Clock ("Time", Float) = 0
         _Radius ("Safe radius", Float) = 24
@@ -25,11 +26,13 @@ Shader "SpellBrawl/Arena/Ground"
 
             TEXTURE2D(_Grass);
             SAMPLER(sampler_Grass);
+            TEXTURE2D(_Scorch);
+            SAMPLER(sampler_Scorch);
             TEXTURE2D(_Fire);
             SAMPLER(sampler_Fire);
 
             CBUFFER_START(UnityPerMaterial)
-                float _Clock, _Radius, _Map;
+                float _Clock, _Radius, _Map, _MenuShade;
                 float4 _Grass_TexelSize, _Fire_TexelSize, _Horizon;
             CBUFFER_END
 
@@ -43,7 +46,7 @@ Shader "SpellBrawl/Arena/Ground"
                 return o;
             }
 
-            // Same signed distance as the simulation and the meteor scorch decal.
+            // Same signed distance as the simulation.
             float islands(float2 ground)
             {
                 float2 p = abs(ground);
@@ -72,12 +75,12 @@ Shader "SpellBrawl/Arena/Ground"
                 float d = _Radius>0 ? length(p)-_Radius : 100;
                 float2 dx = ddx(p), dy = ddy(p);
                 float farDist = length(p-camera);
-                float3 horizon = BrawlFromDisplay(_Horizon.rgb);
+                float3 horizon = lerp(BrawlFromDisplay(_Horizon.rgb),float3(.124,.377,.435),.93);
                 float3 col;
                 if (_Map == 3)
                 {
                     col = painting(TEXTURE2D_ARGS(_Fire,sampler_Fire),p/43+float2(_Clock*.006,0),dx/43,dy/43,_Fire_TexelSize.z);
-                    col = lerp(col,horizon,smoothstep(20,70,farDist));
+                    col = lerp(col,float3(.346,.482,.65),smoothstep(18,42,farDist));
                     return float4(BrawlToDisplay(col),1);
                 }
                 if (_Map == 2)
@@ -88,8 +91,28 @@ Shader "SpellBrawl/Arena/Ground"
                 if (d<=0)
                 {
                     col = painting(TEXTURE2D_ARGS(_Grass,sampler_Grass),.5+p/48,dx/48,dy/48,_Grass_TexelSize.z);
-                    float sun = .5+.5*sin(dot(p,float2(.29,.176))+_Clock*.11);
-                    col *= lerp(float3(.91,.93,1.08),float3(1.11,1.03,.96),sun);
+                    // Broad sun patches sit under the point-sampled grass.
+                    float2 field = floor(p*3.)/3.;
+                    float sun = smoothstep(-.55,.59,sin(dot(field,float2(.32,.23)))+.45*cos(field.y*.73));
+                    if (_Map == 0 || _Map == 2)
+                    {
+                        col *= _Map == 0 ? lerp(float3(.65,.65,.53),float3(1.18,.92,.44),sun)
+                                         : lerp(float3(.55,.65,.72),float3(.88,.96,.8),sun);
+                    }
+                    else
+                    {
+                        col *= lerp(float3(.59,.62,.75),float3(.9,.89,.83),sun);
+                    }
+                    // Change the surface itself. Scorch never covers the lava,
+                    // holes in the islands, safe edge, characters or spell cues.
+                    float burned = SAMPLE_TEXTURE2D_LOD(_Scorch,sampler_Scorch,.5+p/48,0).r;
+                    float3 cell = frac(floor(p.xyx*8.)*float3(.1031,.11369,.13787));
+                    cell += dot(cell,cell.yzx+19.19);
+                    float ash = floor(frac((cell.x+cell.y)*cell.z)*5.)*.25;
+                    float value = dot(col,float3(.27,.62,.11));
+                    float3 charred = float3(.014,.010,.015)+float3(.20,.15,.13)*value*(.48+.92*ash);
+                    float3 baked = lerp(float3(.185,.068,.025),charred,smoothstep(.35,.91,burned));
+                    col = lerp(col,baked,burned);
                 }
                 else if (_Map == 1)
                 {
@@ -100,11 +123,11 @@ Shader "SpellBrawl/Arena/Ground"
                 else
                 {
                     col = painting(TEXTURE2D_ARGS(_Fire,sampler_Fire),.5+p/20,dx/20,dy/20,_Fire_TexelSize.z);
-                    float glow = .5+.5*sin(dot(p,float2(.73,.41))-_Clock*1.6);
-                    col *= lerp(float3(.94,.88,.94),float3(1.11,1.05,1),glow);
-                    float depth = min(length(p),farDist+max(0.,29-length(camera)));
-                    col = lerp(col,horizon,smoothstep(24,58,depth));
+                    col *= float3(.82,.58,.54);
+                    col = lerp(col,float3(.07,.043,.088),smoothstep(.25,5.5,d)*.83);
+                    col = lerp(col,horizon,smoothstep(1.5,23,d));
                 }
+                if (d<=0) col = lerp(col,horizon,.39*smoothstep(14,48,farDist));
                 if (abs(d)<2.5)
                 {
                     if (_Map == 1)
@@ -114,13 +137,12 @@ Shader "SpellBrawl/Arena/Ground"
                     }
                     else
                     {
-                        float wave = sin(p.x*2+_Clock*2)*cos(p.y*2.7-_Clock*1.5);
-                        col += float3(1,.22,.02)*exp(-abs(d)*(3.1+wave));
+                        col += float3(.85,.16,.01)*exp(-abs(d)*3.35);
                         col = lerp(col,float3(1,.92,.48),1-smoothstep(.065,.14,abs(d)));
                         col = lerp(col,float3(1,.69,.2),.75*(1-smoothstep(.017,.048,abs(d+.29))));
                     }
                 }
-                return float4(BrawlToDisplay(col),1);
+                return float4(ArenaDisplay(col,i.pos,_MenuShade),1);
             }
             ENDHLSL
         }

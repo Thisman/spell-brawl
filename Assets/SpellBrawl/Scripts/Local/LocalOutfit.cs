@@ -7,85 +7,48 @@ namespace SpellBrawl
 {
     public abstract partial class DocumentView
     {
-        static readonly string[] skinRu = { "Аметист","Ледоход","Искра","Клевер","Сакура","Сумрак" };
-        static readonly string[] skinEn = { "Amethyst","Ice Floe","Spark","Clover","Cherry Blossom","Twilight" };
+        protected static Icon CharacterPortrait(int character) => OutfitEditor.Portrait(character);
 
-        (VisualElement root, OutfitEditor editor, int skin, int code, bool english) outfitState;
+        (VisualElement root, OutfitEditor editor, int code, bool english) outfitState;
 
         protected void ReleaseOutfit() => outfitState = default;
 
-        internal void BindOutfit(VisualElement root, OutfitEditor editor, int skin, int code,
-            Action<int> chooseSkin, Action<int,int> choose, Action cancel=null, Action save=null)
+        internal void BindOutfit(VisualElement root, OutfitEditor editor, int code, Action close = null)
         {
-            var state = (root, editor, skin, code, english);
+            var state = (root, editor, code, english);
             if (state == outfitState) return;
             outfitState = state;
             editor.Preview = root.Q("outfit-preview");
-            var form = root.Q("outfit-form");
-            Text(form,"outfit-title",T("Облик мага","Mage outfit"));
-
-            var colors = form.Q("palette");
-            for (int i=0;i<skinRu.Length;i++)
+            var portraits = root.Q("characters");
+            int current = OutfitCode.Character(code);
+            for (int i = 1; i <= OutfitEditor.CharacterCount; i++)
             {
-                int index = i;
-                string name = "color"+i;
-                colors.Q(name).EnableInClassList("picked",skin==i);
-                var swatch = ActionButton(colors,name,"",skin==i ? Icon.Check : null,()=>chooseSkin(index));
-                swatch.tooltip = (english ? skinEn : skinRu)[i];
+                int character = i;
+                string name = "character-"+i;
+                var cell = portraits.Q(name);
+                cell.EnableInClassList("chosen",i == current);
+                if (i == current)
+                    cell.schedule.Execute(() => root.Q<ScrollView>("portrait-scroll").ScrollTo(cell));
+                var button = ActionButton(portraits,name,"",CharacterPortrait(i),() => editor.Choose(character));
+                button.tooltip = close == null ? OutfitEditor.CharacterName(english,i) : "";
             }
-
-            for (int i = 0; i < 3; i++)
-            {
-                int slot = i;
-                int current = (code >> (slot*2)) & 3;
-                var rack = form.Q(slot == 0 ? "hat" : slot == 1 ? "cloak" : "staff");
-                Text(rack,"slot",slot == 0 ? T("Шапка","Hat") : slot == 1 ? T("Плащ","Cloak") : T("Посох","Staff"));
-                Text(rack,"selected",OutfitEditor.StyleName(english,slot,current));
-                void Choose(int value) => choose(slot,value);
-                ActionButton(rack,"previous","",Icon.ChevronLeft,() => Choose(current-1));
-                ActionButton(rack,"next","",Icon.ChevronRight,() => Choose(current+1));
-                for (int j = 0; j < 4; j++)
-                {
-                    int style = j;
-                    var tile = rack.Q("tile-"+style);
-                    bool empty = slot == 1 && style == MageModel.NoCloak;
-                    tile.EnableInClassList("chosen",style == current);
-                    var icon = empty ? Icon.X : (Icon)(40 + 12*skin + slot*4 + style);
-                    var button = ActionButton(tile,"choice-"+style,"",icon,() => Choose(style));
-                    button.tooltip = OutfitEditor.StyleName(english,slot,style);
-                }
-            }
-
-            if (cancel != null && save != null)
-            {
-                ActionButton(form,"outfit-close","",Icon.X,cancel);
-                var actions = root.Q("outfit-actions");
-                ActionButton(actions,"outfit-cancel",T("Отменить","Cancel"),null,cancel);
-                ActionButton(actions,"outfit-save",T("Сохранить","Save"),Icon.Check,save);
-            }
-
-            var turns = root.Q("outfit-turns");
-            ActionButton(turns,"turn-left","",Icon.ChevronLeft,() => editor.Turn(-Mathf.PI/2));
-            ActionButton(turns,"turn-around",T("Повернуть","Turn around"),Icon.RotateCw,() => editor.Turn(Mathf.PI));
-            ActionButton(turns,"turn-right","",Icon.ChevronRight,() => editor.Turn(Mathf.PI/2));
+            if (close != null)
+                ActionButton(root,"outfit-close","",Icon.X,close).tooltip = T("Назад · Esc","Back · Esc");
         }
     }
 
     public sealed partial class LocalGame
     {
-        void SyncOutfit(VisualElement root) =>
-            BindOutfit(root,customization,previewSkin,previewOutfit,value=>previewSkin=value,
-                ChooseOutfit,CloseCustomization,SaveOutfit);
+        void SyncOutfit(VisualElement root) => BindOutfit(root,customization,outfit,CloseCustomization);
 
-        void ChooseOutfit(int slot,int value) => customization?.Choose(ref previewOutfit,slot,value);
-
-        void SaveOutfit()
+        void SelectCharacter(int code)
         {
             if (customization == null) return;
-            skin = previewSkin;
-            outfit = previewOutfit;
-            OutfitEditor.Save(skin,outfit);
-            CloseCustomization();
+            outfit = code;
+            skin = OutfitCode.Palette(outfit);
+            PlayerPrefs.SetInt(Pref+"outfit",outfit);
+            PlayerPrefs.SetInt(Pref+"skin",skin);
+            PlayerPrefs.Save();
         }
     }
 }

@@ -111,24 +111,71 @@ namespace SpellBrawl.PlayTests
             Assert.IsNotNull(Camera.main);
         }
 
+        static ArenaView OnlyArena<T>() where T : Component
+        {
+            var arenas = Object.FindObjectsByType<ArenaView>();
+            Assert.AreEqual(1,arenas.Length);
+            Assert.IsTrue(arenas[0].isActiveAndEnabled);
+            Assert.IsTrue(arenas[0].GetComponentInParent<T>(),typeof(T).Name);
+            return arenas[0];
+        }
+
         [UnityTest]
         public IEnumerator MovingBetweenScenesReleasesThePreviousWorld()
         {
             yield return Open("SpellGallery");
             Assert.IsTrue(Camera.main.GetComponent<SpellGallery>());
-            Assert.IsTrue(Object.FindAnyObjectByType<ArenaView>());
+            var galleryArena = OnlyArena<WorldView>();
             Assert.IsTrue(Object.FindAnyObjectByType<SpellView>());
             Assert.AreEqual(4, Object.FindObjectsByType<MageModel>().Length);
             yield return Open("ModelGallery");
             Assert.IsTrue(Camera.main.GetComponent<ModelGallery>());
-            Assert.IsNull(Object.FindAnyObjectByType<ArenaView>());
+            Assert.IsFalse(galleryArena);
+            var menuArena = OnlyArena<DressingRoom>();
             Assert.IsNull(Object.FindAnyObjectByType<SpellView>());
             var models = Object.FindObjectsByType<MageModel>();
             Assert.AreEqual(1, models.Length);
             Assert.IsTrue(models[0].Detail);
             yield return Open("SpellGallery");
+            Assert.IsFalse(menuArena);
+            OnlyArena<WorldView>();
             Assert.AreEqual(4, Object.FindObjectsByType<MageModel>().Length);
             LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator SettingsKeepOnlyTheArenaBehindTheForm()
+        {
+            void Submit(VisualElement slot)
+            {
+                var button = slot.Q<Button>();
+                Assert.IsTrue(button.enabledInHierarchy);
+                using var submit = NavigationSubmitEvent.GetPooled();
+                submit.target = button;
+                button.SendEvent(submit);
+            }
+
+            yield return Open("Main");
+            var arena = OnlyArena<DressingRoom>();
+            var room = arena.GetComponentInParent<DressingRoom>();
+            Assert.IsNull(room.transform.Find("Sundial"));
+            var hero = room.Hero;
+            var shadow = hero.transform.Find("Shadow").gameObject;
+            var page = TestScenes.Document("Main","Main").rootVisualElement.Q("main-screen");
+            Submit(TestScenes.Document("Main","Overlay").rootVisualElement.Q("gear"));
+            yield return TestScenes.WaitForScenes("Main","Settings");
+            Assert.AreSame(arena,OnlyArena<DressingRoom>());
+            Assert.AreEqual(DisplayStyle.None,page.style.display.value);
+            Assert.IsFalse(shadow.activeInHierarchy);
+            Assert.IsFalse(hero.gameObject.activeInHierarchy);
+
+            Submit(TestScenes.Document("Settings","Settings").rootVisualElement.Q("close"));
+            yield return TestScenes.WaitForScenes("Main");
+            Assert.AreSame(arena,OnlyArena<DressingRoom>());
+            Assert.AreEqual(DisplayStyle.Flex,page.style.display.value);
+            Assert.IsTrue(shadow.activeInHierarchy);
+            Assert.IsTrue(hero.gameObject.activeInHierarchy);
+            Assert.AreSame(hero,room.Hero);
         }
 
         [UnityTest]
@@ -146,6 +193,7 @@ namespace SpellBrawl.PlayTests
             Assert.AreEqual(DisplayStyle.None,curtain.style.display.value);
             game.SendMessage("OpenCustomization");
             yield return TestScenes.WaitForScenes("Main","Wardrobe");
+            OnlyArena<DressingRoom>();
             var first = TestScenes.Document("Wardrobe","Wardrobe").rootVisualElement.Q("outfit");
             Assert.IsNotNull(first);
             game.SendMessage("Home");
@@ -173,16 +221,20 @@ namespace SpellBrawl.PlayTests
             Assert.IsTrue(game);
             var hero = Object.FindAnyObjectByType<MageModel>();
             Assert.IsTrue(hero.Detail);
+            var menuArena = OnlyArena<DressingRoom>();
             var menuPosition = Camera.main.transform.position;
             game.SendMessage("StartRound");
             yield return TestScenes.WaitForScenes("Main","Preparation");
+            Assert.AreSame(menuArena,OnlyArena<DressingRoom>());
+            Assert.IsFalse(hero.gameObject.activeInHierarchy);
             for (int i = 0; i < DraftRules.PickCount; ++i)
             {
                 game.SendMessage("Pick", i % 3);
                 yield return null;
             }
             yield return TestScenes.WaitForScenes("Main","Battle");
-            Assert.IsTrue(Object.FindAnyObjectByType<ArenaView>());
+            var battleArena = OnlyArena<WorldView>();
+            Assert.IsFalse(menuArena.gameObject.activeInHierarchy);
             Assert.AreEqual(10, Object.FindObjectsByType<MageModel>().Length);
             yield return new WaitForSecondsRealtime(3.2f);
             var spells = Object.FindAnyObjectByType<SpellView>();
@@ -191,7 +243,8 @@ namespace SpellBrawl.PlayTests
             Assert.AreEqual(1,Object.FindObjectsByType<Camera>().Length);
             game.SendMessage("Home");
             yield return TestScenes.WaitForScenes("Main");
-            Assert.IsNull(Object.FindAnyObjectByType<ArenaView>());
+            Assert.IsFalse(battleArena);
+            Assert.AreSame(menuArena,OnlyArena<DressingRoom>());
             Assert.AreSame(hero,Object.FindAnyObjectByType<MageModel>());
             Assert.AreEqual(menuPosition,Camera.main.transform.position);
             Assert.IsFalse(spells,"The last battle must release its spell renderer");
@@ -204,6 +257,7 @@ namespace SpellBrawl.PlayTests
                 yield return null;
             }
             yield return TestScenes.WaitForScenes("Main","Battle");
+            OnlyArena<WorldView>();
             Assert.IsTrue(Object.FindAnyObjectByType<SpellView>());
             Assert.AreEqual(10,Object.FindObjectsByType<MageModel>().Length);
             LogAssert.NoUnexpectedReceived();

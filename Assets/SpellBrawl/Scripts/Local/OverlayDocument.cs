@@ -60,8 +60,9 @@ namespace SpellBrawl
             var pause = PageRoot(root,"pause",paused);
             var modal = PageRoot(root,"dialog",play && hasDialog && !ui.SettingsVisible);
             settingsScreen.Layout(play && ui.SettingsVisible,ScreenArea,ui.Scale);
-            var bar = PageRoot(root,"nav",play && !ui.SettingsVisible && (!menu || !hasDialog));
-            bool active = !menu && !ui.SettingsVisible;
+            bool navigation = play && current != wardrobe && !ui.SettingsVisible;
+            var bar = PageRoot(root,"nav",navigation && (!menu || !hasDialog));
+            bool active = navigation && !menu;
             if (bar.enabledSelf != active) bar.SetEnabled(active);
             SyncOrientation(play);
             Show(Text(root,"notice",message ?? ""),play && message!=null);

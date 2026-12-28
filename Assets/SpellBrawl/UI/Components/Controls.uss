@@ -1,16 +1,22 @@
 /* The same dimensions apply to a standalone prefab, a screen and a scaled panel. */
 :root, .page-fill, .game, .action, .selection-cell, .gameplay-slot, .spell {
     --ground: #182f32;
-    --surface: #223f40;
-    --ink: #16191c;
-    --plum: #241e20;
-    --cream: #f0dfb8;
-    --parchment: #d4c29f;
-    --honey: #d4a65e;
-    --brass: #967c58;
-    --mint: #97b6a1;
-    --clay: #d88266;
-    --rule: #587168;
+    --surface: #142324;
+    --face: #31574e;
+    --selected: #205444;
+    --ink: #0c1116;
+    --plum: #2b1520;
+    --cream: #fff3d6;
+    --parchment: #d9d4bf;
+    --honey: #ffba43;
+    --sunlight: #ffe99b;
+    --brass: #b69055;
+    --mint: #90e9b5;
+    --clay: #ff795f;
+    --rule: #526e69;
+    --edge: #96b5a2;
+    --edge-dark: #354844;
+    --hover: rgba(255,243,214,0.10);
     --control-size: 48px;
     --slot-size: var(--control-size);
     --control-padding: 10px;
@@ -30,6 +36,7 @@
     margin: 0;
     border-radius: 0;
     border-width: 0;
+    background-image: none;
     background-color: transparent;
     color: var(--cream);
     align-items: center;
@@ -51,7 +58,12 @@
     -unity-text-align: middle-center;
     white-space: normal;
 }
-.action #caption { flex-grow: 1; flex-basis: 0; min-width: 0; }
+.action #caption {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    text-shadow: 2px 2px 0 var(--ink);
+}
 .action.icon-only { justify-content: center; }
 .command-icon, .glyph, .slot-icon {
     width: var(--slot-size);
@@ -63,42 +75,130 @@
     -unity-background-image-tint-color: var(--cream);
 }
 .command-icon { -unity-background-image-tint-color: var(--honey); }
-.slot-icon { -unity-background-image-tint-color: var(--cream); }
+.slot-icon { -unity-background-image-tint-color: white; }
 /* The icon's own inset occupies the button's padding, without doubling it. */
 .command-icon { margin-left: -10px; }
 .icon-only .command-icon { margin-right: -10px; }
-/* Keep the keyline inside the hit area, independent of the icon inset. */
+/* The decorative layers never resize or move the control's hit area. */
+.selection-cell { overflow: visible; }
+.pixel-shadow {
+    position: absolute;
+    top: 4px; right: -3px; bottom: -4px; left: 3px;
+    background-color: #080e13;
+    border-left-width: 3px;
+    border-left-color: #10191b;
+}
+.pixel-bevel {
+    position: absolute;
+    top: 2px; left: 2px; right: 2px; bottom: 2px;
+    border-top-width: 2px;
+    border-left-width: 2px;
+    border-right-width: 3px;
+    border-bottom-width: 4px;
+    border-top-color: rgba(215,255,205,0.26);
+    border-left-color: rgba(215,255,205,0.13);
+    border-right-color: rgba(5,16,24,0.32);
+    border-bottom-color: rgba(5,16,24,0.54);
+}
+.pixel-glint {
+    position: absolute;
+    top: -2px; left: 0;
+    width: 7px; height: 2px;
+    background-color: var(--edge);
+}
+.primary .action .pixel-bevel {
+    border-top-color: #ffda7c;
+    border-left-color: #ffcf69;
+    border-right-color: #da7825;
+    border-bottom-color: #c5641e;
+}
+.primary .action .pixel-glint { width: 12px; background-color: var(--cream); }
+.selection-cell .pixel-bevel, .gameplay-slot .pixel-bevel {
+    border-top-color: #37504f;
+    border-left-color: #223536;
+    border-bottom-color: #060c12;
+    border-right-color: #060c12;
+}
+.chosen .selection-cell .pixel-bevel, .selected .action .pixel-bevel {
+    border-left-color: #43956b;
+    border-top-color: #5cb889;
+    border-bottom-color: #11332e;
+    border-right-color: #164235;
+}
+.chosen .selection-cell .pixel-glint, .selected .action .pixel-glint { background-color: var(--cream); }
+.flat .pixel-bevel, .flat .pixel-shadow, .arrow .pixel-bevel, .arrow .pixel-shadow { display: none; }
 .button-frame, .button-light {
     position: absolute;
     top: 0; left: 0; right: 0; bottom: 0;
 }
-.action .button-frame, .gameplay-slot .button-frame {
-    background-color: var(--surface);
+/* Two hard stops per layer give five flat bands within Toolkit's
+   four-stop limit. The centre shows the original palette colour. */
+.button-frame, .cell-frame, .spell-face {
+    background-image: linear-gradient(180deg,
+        rgba(255,243,214,0.075) 35%, rgba(255,243,214,0) 35%,
+        rgba(8,14,19,0) 65%, rgba(8,14,19,0.085) 65%);
+}
+.pixel-bevel, .spell-face .panel-bevel {
+    background-image: linear-gradient(180deg,
+        rgba(255,243,214,0.085) 15%, rgba(255,243,214,0) 15%,
+        rgba(8,14,19,0) 85%, rgba(8,14,19,0.095) 85%);
+}
+.action .button-frame, .gameplay-slot .button-frame, .selection-cell .cell-frame {
+    background-color: var(--ink);
     border-width: 2px;
     border-color: var(--rule);
+    border-top-color: var(--edge);
+    border-bottom-color: var(--edge-dark);
+}
+.action .button-frame {
+    background-color: var(--face);
+    border-left-color: #749885;
+    border-right-color: #172a2a;
+    border-bottom-color: var(--ink);
 }
 .action .button-light { border-width: 2px; border-color: transparent; }
 .primary .action .button-frame {
     background-color: var(--honey);
-    border-color: var(--honey);
+    border-color: #dc8429;
+    border-top-color: var(--sunlight);
+    border-bottom-color: #934621;
 }
 .primary .action { color: var(--ink); }
+.primary .action #caption { text-shadow: 1px 2px 0 var(--sunlight); }
 .primary .command-icon { -unity-background-image-tint-color: var(--ink); }
 .selected .action .button-frame {
-    background-color: #395751;
+    background-color: var(--selected);
     border-color: var(--mint);
+    border-bottom-color: #37795c;
 }
 .selected .action { color: var(--cream); }
 .selected .command-icon { -unity-background-image-tint-color: var(--mint); }
 .action:hover .button-light, .action:focus .button-light {
-    background-color: rgba(240,223,184,0.07);
+    background-color: var(--hover);
     border-color: var(--cream);
+    border-bottom-color: var(--brass);
 }
-.action:active .button-light { background-color: rgba(22,25,28,0.18); }
+/* The face travels 3px down the front edge. Its lower rim stays put.
+   Keep the same highlight and direction of light while held. */
+.action:active .button-frame, .action:active .button-light, .selection-cell:active .cell-frame,
+.engaged .button-frame, .engaged .button-light {
+    top: 3px;
+}
+.action:active .pixel-bevel, .selection-cell:active .pixel-bevel, .engaged .pixel-bevel {
+    top: 5px;
+    border-bottom-width: 1px;
+}
+.action:active #caption, .action:active #icon, .selection-cell:active #caption, .selection-cell:active #icon,
+.engaged #icon, .engaged #caption, .engaged #cooldown {
+    translate: 0 3px;
+}
+.action:active .pixel-shadow, .selection-cell:active .pixel-shadow, .engaged .pixel-shadow {
+    bottom: -2px;
+}
 .flat .button-frame, .flat .button-light,
 .arrow .button-frame, .arrow .button-light { display: none; }
 .flat .action:hover, .flat .action:focus, .arrow .action:hover {
-    background-color: rgba(240,223,184,0.09);
+    background-color: var(--hover);
 }
 
 .square, .close, .selection-slot, .selection-cell, .gameplay-slot {
@@ -109,17 +209,14 @@
 .selection-cell .cell-frame {
     position: absolute;
     left: 0; right: 0; top: 0; bottom: 0;
-    background-color: var(--ink);
-    border-width: 2px;
-    border-color: var(--rule);
 }
 .selection-cell:hover .cell-frame, .selection-cell:focus .cell-frame {
     background-color: var(--surface);
     border-color: var(--cream);
 }
-.chosen .cell-frame, .current .cell-frame, .primary .cell-frame {
-    background-color: #395751;
+.chosen .selection-cell .cell-frame, .primary .selection-cell .cell-frame {
+    background-color: var(--selected);
     border-color: var(--mint);
 }
-.current .cell-frame { border-color: var(--honey); background-color: #4a3830; }
+.current .selection-cell .cell-frame { border-color: var(--honey); background-color: #50341f; }
 .selection-cell #caption { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }

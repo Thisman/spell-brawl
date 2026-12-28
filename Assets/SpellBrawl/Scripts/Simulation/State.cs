@@ -26,6 +26,77 @@ namespace SpellBrawl
         public int cast = -1, seq;
     }
 
+    // One ordered roster for saved appearances, the UI and the imported prefabs.
+    // Hero numbers are one-based. The first entry is also the fallback for old saves.
+    // As with Cards, these lookup tables are constant across matches. The simulation
+    // assembly also runs outside Unity, without its lifecycle attributes.
+#pragma warning disable UAL0010, UAL0013
+    public static class OutfitCode
+    {
+        public const int Count = 26;
+        static readonly (int outfit, int palette, string key, string ru, string en)[] heroes =
+            new (int, int, string, string, string)[Count]
+        {
+            (170, 3, "Lotti", "Лотти", "Lotti"),
+            (220, 2, "Cannoli", "Шеф Канноли", "Chef Cannoli"),
+            (131, 0, "Grimhay", "Пугало", "Grimhay"),
+            (132, 5, "Pixelia", "Пикселия", "Pixelia"),
+            (133, 0, "Morrow", "Морроу", "Istra Morrow of Cistern"),
+            (134, 1, "Pebble", "Пеббл", "Istra Pebble of Switchyard"),
+            (135, 2, "Otto", "Отто", "Tea-Kettle Otto"),
+            (136, 3, "Pippik", "Пиппик", "Pippik Azoth"),
+            (137, 4, "Vulkrel", "Вулкрел", "Vulkrel Skull-Anvil"),
+            (138, 5, "Kiki", "Кики", "Kiki Taniguchi"),
+            (139, 0, "Crankbox", "Кранкбокс", "Crankbox Junior"),
+            (140, 1, "Cedric", "Седрик", "Cedric Boxwood"),
+            (141, 2, "Nora", "Нора", "Nora Emberhearth"),
+            (142, 3, "Haruto", "Харуто", "Haruto Kawanishi"),
+            (143, 4, "Kheper", "Хепер-Сет", "Kheper-Set Dunewarden"),
+            (145, 0, "Orin", "Орин", "Orin Tschudi"),
+            (146, 1, "Pietro", "Пьетро", "Pietro Salto"),
+            (147, 2, "Grubba", "Грабба", "Grubba Helt"),
+            (148, 3, "Tovan", "Тован", "Tovan Flint of Glasshouse"),
+            (149, 4, "Hamish", "Хэмиш", "Hamish MacAllister"),
+            (150, 5, "Mirell", "Мирелл", "Mirell Durnak"),
+            (151, 0, "Buzzy", "Баззи", "Buzzy Cathode"),
+            (152, 1, "Pippa", "Пиппа", "Pippa Turnstile"),
+            (153, 2, "Gaspard", "Гаспар", "Gaspard Valais"),
+            (154, 3, "Chamomile", "Ромашка", "Chamomile Teaspout"),
+            (155, 4, "Mochi", "Моти", "Mochi Sakurazaka")
+        };
+
+        // Resolve exact presets first. Only the top quarter of legacy outfit
+        // bytes maps to Cannoli. Removed codes and invalid values open Lotti.
+        static readonly int[] byCode = IndexPresets();
+        static int[] IndexPresets()
+        {
+            var index = new int[byte.MaxValue+1];
+            for (int i=0; i<Count; i++) index[heroes[i].outfit] = i+1;
+            return index;
+        }
+
+        public static int Character(int outfit)
+        {
+            if (outfit < 0 || outfit > byte.MaxValue) return 1;
+            if (byCode[outfit] != 0) return byCode[outfit];
+            return outfit >= 192 ? 2 : 1;
+        }
+
+        public static (int outfit, int palette, string key, string ru, string en) Hero(int character) =>
+            heroes[character >= 1 && character <= Count ? character-1 : 0];
+
+        public static int ForCharacter(int character) => Hero(character).outfit;
+        public static (int outfit, int palette) Resolve(int outfit)
+        {
+            var hero = Hero(Character(outfit));
+            return (hero.outfit,hero.palette);
+        }
+        public static int Normalize(int outfit) => Resolve(outfit).outfit;
+        public static int Palette(int outfit) => Resolve(outfit).palette;
+        public static int ForBot(int seat) => ForCharacter(1 + seat % Count);
+    }
+#pragma warning restore UAL0010, UAL0013
+
     [Serializable]
     public class Fighter : Point
     {

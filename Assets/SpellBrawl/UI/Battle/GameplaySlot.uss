@@ -6,7 +6,7 @@
     left: 2px; right: 2px; top: 2px; bottom: 2px;
     font-size: 19px;
     color: var(--cream);
-    background-color: rgba(22,25,28,0.83);
+    background-color: rgba(12,17,22,0.84);
     -unity-text-align: middle-center;
 }
 .gameplay-slot #key {
@@ -16,7 +16,9 @@
     height: 21px;
     min-width: 23px;
     border-width: 2px;
-    border-color: var(--brass);
+    border-color: var(--rule);
+    border-bottom-color: var(--edge);
+    color: var(--sunlight);
     background-color: var(--ink);
     font-size: 12px;
     -unity-text-align: middle-center;

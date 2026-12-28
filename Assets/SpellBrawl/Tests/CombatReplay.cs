@@ -113,7 +113,7 @@ namespace SpellBrawl.Tests
                         jump=Flag(),cast=Int(),seq=Int() });
                 }
                 match.Step(dt);
-                Verify(match.Snapshot());
+                Verify(match.Snapshot(),roster);
                 foreach(var p in match.players)
                 {
                     Position(p); Check(p.hp,"health"); Check(p.vx,"vx"); Check(p.vy,"vy"); Check(p.vz,"vz");
@@ -125,7 +125,7 @@ namespace SpellBrawl.Tests
             return steps;
         }
 
-        void Verify(MatchState state)
+        void Verify(MatchState state, Player[] roster)
         {
             Check(state.map,"map"); Check(state.time,"time"); Check(state.radius,"radius");
             Check(state.winner!=null,"result");
@@ -135,13 +135,19 @@ namespace SpellBrawl.Tests
                 Size(0,"reserved result field");
             }
             Size(state.players.Length,"players");
-            foreach(var p in state.players)
+            for (int i=0;i<state.players.Length;i++)
             {
+                var p=state.players[i];
                 Position(p); Check(p.id,"player"); Check(p.name,"name");
                 int count=Count();
                 if(count!=p.picks.Length) Fail("loadout length",count,p.picks.Length);
                 foreach(string id in p.picks) Check(id,"pick");
-                Check(p.skin,"skin"); Check(p.outfit,"outfit"); Check(0,"reserved player field"); Check(p.kills,"kills");
+                // Every SBR1 roster predates hero selection. Verify the recorded
+                // cosmetics against that roster and the migrated pair independently.
+                Check(roster[i].skin,"legacy skin"); Check(roster[i].outfit,"legacy outfit");
+                if (p.skin!=3) Fail("skin",3,p.skin);
+                if (p.outfit!=170) Fail("outfit",170,p.outfit);
+                Check(0,"reserved player field"); Check(p.kills,"kills");
                 Check(p.vx,"vx"); Check(p.vz,"vz"); Check(p.ax,"aim X"); Check(p.az,"aim Z");
                 Check(p.hp,"hp"); Check(p.maxHp,"max hp"); Check(p.healed,"healing"); Check(p.shield,"shield"); Cooldowns(p);
                 Check(p.alive,"alive"); Check(p.bot,"bot"); Check(p.outside,"outside"); Check(p.haste,"haste");

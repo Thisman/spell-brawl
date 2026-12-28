@@ -2,6 +2,7 @@ Shader "SpellBrawl/MageGlow"
 {
     Properties
     {
+        _Sheet ("Spell sprites", 2D) = "black" {}
         _Tint ("Tint", Vector) = (1,1,1,1)
         _DstBlend ("Destination", Float) = 1
         _Shadow ("Shadow", Float) = 0
@@ -27,6 +28,8 @@ Shader "SpellBrawl/MageGlow"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "MageColor.hlsl"
+            TEXTURE2D(_Sheet);
+            SAMPLER(sampler_Sheet);
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _Tint;
@@ -46,7 +49,7 @@ Shader "SpellBrawl/MageGlow"
                     float4x4 objectToWorld = GetObjectToWorldMatrix();
                     float2 size = float2(length(objectToWorld._m00_m10_m20),
                         length(objectToWorld._m01_m11_m21));
-                    center.xy += vertex.xy * size;
+                    center.xy += vertex.xy * size * .72;
                     o.pos = TransformWViewToHClip(center);
                 }
                 o.depth = o.pos.w;
@@ -54,18 +57,32 @@ Shader "SpellBrawl/MageGlow"
                 return o;
             }
 
-            float4 frag(Varyings i) : SV_Target
+            float ContactShadow(float r)
             {
-                float r = length(i.radial);
-                float fade = 1 - .14*saturate(r/.14)
+                return 1 - .14*saturate(r/.14)
                     - .34*saturate((r-.14)/.18)
                     - .34*saturate((r-.32)/.23)
                     - .135*saturate((r-.55)/.25)
                     - .045*saturate((r-.8)/.2);
-                float alpha = _Tint.a * max(0,fade) * _Opacity;
+            }
+
+            float4 frag(Varyings i) : SV_Target
+            {
+                float3 color = _Tint.rgb * _Brightness;
+                float alpha = _Tint.a * _Opacity;
+                if (_Shadow > .5)
+                    alpha *= max(0,ContactShadow(length(i.radial)));
+                else
+                {
+                    // Gigapack flash, cell (6,6) counted from the lower left.
+                    float2 uv = (float2(6.5,6.5) + i.radial * .4921875) / float2(8,26);
+                    float4 flash = SAMPLE_TEXTURE2D(_Sheet,sampler_Sheet,uv);
+                    color *= lerp(1.,BrawlFromDisplay(flash.rgb),.52);
+                    alpha *= flash.a*(_Stage>1.5 ? .96 : .63);
+                }
                 // SRC_ALPHA, ONE on a transparent surface adds alpha squared.
                 if (_SkyCoverage > .5) return float4(0,0,0,alpha*alpha);
-                return float4(MageColor(_Tint.rgb*_Brightness,_Stage,i.depth), alpha);
+                return float4(MageColor(color,_Stage,i.depth),alpha);
             }
             ENDHLSL
         }

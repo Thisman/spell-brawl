@@ -411,11 +411,17 @@ namespace SpellBrawl.Editor
                 Debug.Log(file);
                 if (check && png.Length<20_000) throw new Exception("Unexpected blank frame at "+name);
             }
-            public async Task Click(int x,int y,int pause=185)
+            public async Task Click(int x,int y,int pause=185,int dragX=0)
             {
                 await Call("Input.dispatchMouseEvent",new {type="mouseMoved",x,y});
                 await Call("Input.dispatchMouseEvent",new {type="mousePressed",x,y,button="left",buttons=1,clickCount=1});
                 await Task.Delay(95);
+                if (dragX!=0)
+                {
+                    x+=dragX;
+                    await Call("Input.dispatchMouseEvent",new {type="mouseMoved",x,y,button="left",buttons=1});
+                    await Task.Delay(140);
+                }
                 await Call("Input.dispatchMouseEvent",new {type="mouseReleased",x,y,button="left",buttons=0,clickCount=1});
                 await Call("Input.dispatchMouseEvent",new {type="mouseMoved",x=612,y=180});
                 await Task.Delay(pause);
@@ -573,17 +579,14 @@ namespace SpellBrawl.Editor
             await host.Click(584,190,360);
             await host.Screenshot("typed");
             await host.Click(307,607,750);
-            await host.Tap(354,204);
-            await host.Click(612,180,400);
-            await host.Click(286,306);
-            await host.Click(354,408);
-            await host.Click(423,510,450);
+            await host.Click(302,112); // Morrow
+            await host.Tap(362,112); // Pebble
             await host.Screenshot("model");
             var front=await host.Region(740,100,390,430);
-            await host.Click(934,651,450);
+            await host.Click(808,360,450,dragX:262);
             await host.Screenshot("model-rotated");
             Check(front!=await host.Region(740,100,390,430),"Model did not rotate");
-            await host.Click(422,580,700);
+            await host.Click(62,52,700);
             await host.Screenshot("saved");
             await CheckSettings(host);
             await host.Click(307,544,400);
@@ -617,8 +620,9 @@ namespace SpellBrawl.Editor
             {
                 var saved=host.Room["players"][0];
                 Check(((string)saved["name"]).EndsWith("x",StringComparison.OrdinalIgnoreCase),"The name field did not receive keyboard input");
-                Check((int)saved["skin"]==3,"The touch-selected color did not reach the lobby. Skin was "+saved["skin"]);
-                Check((int)saved["outfit"]==57,"The saved outfit did not reach the lobby. Outfit was "+saved["outfit"]);
+                int selected=OutfitCode.ForCharacter(6);
+                Check((int)saved["skin"]==OutfitCode.Palette(selected),"The character palette did not reach the lobby. Skin was "+saved["skin"]);
+                Check((int)saved["outfit"]==selected,"The touch-selected character did not reach the lobby. Outfit was "+saved["outfit"]);
             }
             string code=(string)host.Room["code"];
             // The first lobby snapshot precedes the additive scene's layout.

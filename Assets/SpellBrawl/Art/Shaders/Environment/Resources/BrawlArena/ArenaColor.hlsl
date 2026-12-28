@@ -24,4 +24,19 @@ float3 BrawlFromDisplay(float3 color)
     #endif
 }
 
+// Preserve a pool of light behind the preview. Keep the menu column and
+// lower corners quiet without tinting the character, UI or match camera.
+float3 ArenaDisplay(float3 color, float4 position, float menuShade)
+{
+    if (menuShade > 0)
+    {
+        float2 uv = GetNormalizedScreenSpaceUV(position);
+        float2 delta = (uv-float2(.67,.38))*float2(1.42,1.1);
+        float vignette = smoothstep(.10,.99,length(delta));
+        float strength = .24+.54*vignette+.14*(1-smoothstep(.22,.55,uv.x));
+        color = lerp(color,float3(.006,.021,.028),strength);
+    }
+    return BrawlToDisplay(color);
+}
+
 #endif

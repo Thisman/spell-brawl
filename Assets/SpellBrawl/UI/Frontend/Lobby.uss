@@ -1,5 +1,6 @@
 .lobby { padding-top: 68px; padding-bottom: 8px; }
 .lobby #room-panel {
+    background-color: var(--surface);
     width: 86%;
     min-width: 848px;
     max-width: 1280px;
@@ -43,14 +44,14 @@
     -unity-background-image-tint-color: var(--clay);
 }
 .seat-inner #avatar {
-    background-image: url("../../Art/UI/Resources/Icons/Outfits/0-0-0.png");
-    -unity-background-image-tint-color: var(--cream);
+    background-image: url("../../Art/UI/Resources/Icons/Menu/Lotti.png");
+    -unity-background-image-tint-color: white;
 }
-.seat.mine .seat-inner { background-color: #395751; border-left-color: var(--mint); }
+.seat.mine .seat-inner { background-color: var(--selected); border-left-color: var(--mint); }
 .seat.empty .seat-inner {
-    background-color: var(--surface);
+    background-color: var(--ground);
     border-left-color: var(--rule);
-    color: var(--mint);
+    color: var(--parchment);
 }
 .seat.empty .seat-inner #host, .seat.empty .seat-inner #you { display: none; }
 .seat.empty .seat-inner #avatar {

@@ -18,9 +18,14 @@
 /Assets/SpellBrawl/Tests/Browser~/bin/
 /Assets/SpellBrawl/Tests/Browser~/obj/
 *.log
+__pycache__/
 .env
 .env.*
 
 # Intermediate files from the WebGL Burst compiler
 /Data/Plugins/lib_burst_generated.cpp
 /Data/Plugins/lib_burst_generated.wasm
+
+# OpenGame originals and adapted models are embedded only in the game.
+/Assets/SpellBrawl/Art/OpenGame/
+/Assets/SpellBrawl/Art/OpenGame.meta

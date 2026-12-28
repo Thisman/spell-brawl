@@ -86,6 +86,7 @@ namespace SpellBrawl
             {
                 Field(ref p.id); Field(ref p.name);
                 Field(ref p.skin); Field(ref p.outfit); ReservedSeatField(); Field(ref p.kills);
+                if (Reading) (p.outfit,p.skin)=OutfitCode.Resolve(p.outfit);
                 Field(ref p.alive); Field(ref p.bot); Field(ref p.outside);
                 int picks=Count(p.picks.Length,7);
                 if (Reading) p.picks=new string[picks];

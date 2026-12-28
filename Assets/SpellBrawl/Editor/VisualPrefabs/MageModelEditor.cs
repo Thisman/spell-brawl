@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -7,18 +8,27 @@ namespace SpellBrawl.Editor
     internal sealed class MageModelEditor : UnityEditor.Editor
     {
         PreviewRenderUtility preview;
+        SerializedObject sharedSettings;
         MageModel model;
-        int skin, hat, robe, wand;
+        static readonly string[] Names = Enumerable.Range(1,OutfitCode.Count)
+            .Select(id => OutfitEditor.CharacterName(true,id)).ToArray();
         float turn = 165, speed;
-        bool daylight, playing, rebuild;
+        bool playing;
         double previous;
 
-        void OnEnable() => previous = EditorApplication.timeSinceStartup;
+        void OnEnable()
+        {
+            previous = EditorApplication.timeSinceStartup;
+            var asset = MageAnimationSettings.Load();
+            if (asset) sharedSettings = new SerializedObject(asset);
+        }
 
         void OnDisable()
         {
             preview?.Cleanup();
             preview = null;
+            sharedSettings?.Dispose();
+            sharedSettings = null;
         }
 
         public override bool RequiresConstantRepaint() => playing;
@@ -44,12 +54,12 @@ namespace SpellBrawl.Editor
                 preview.AddSingleGO(model.gameObject);
                 model.transform.position = Vector3.zero;
                 model.gameObject.SetActive(true);
-                rebuild = true;
             }
-            if (rebuild)
+            int outfit = OutfitCode.ForCharacter(source.previewCharacter);
+            if (model.Outfit != outfit || model.previewDaylight != source.previewDaylight)
             {
-                model.Configure(skin,hat | robe<<2 | wand<<4,daylight);
-                rebuild = false;
+                model.previewDaylight = source.previewDaylight;
+                model.Configure(OutfitCode.Palette(outfit),outfit,!source.Detail && source.previewDaylight);
             }
             double now = EditorApplication.timeSinceStartup;
             float dt = Mathf.Clamp((float)(now-previous),0,.1f);
@@ -64,30 +74,40 @@ namespace SpellBrawl.Editor
         public override void OnInspectorGUI()
         {
             var source = (MageModel)target;
-            if (Application.isPlaying || !source.body || source.styles.Length != 4 || !MageParts.Shared)
+            if (sharedSettings?.targetObject)
+            {
+                sharedSettings.Update();
+                EditorGUILayout.PropertyField(sharedSettings.FindProperty("characterPixelation"),
+                    new GUIContent("Pixelation (all heroes)", "Saved in MageAnimationSettings. 0 = off, 1 = maximum."));
+                if (sharedSettings.ApplyModifiedProperties()) Repaint();
+            }
+            if (Application.isPlaying || !source.body || !MageParts.Shared ||
+                source.characters == null || source.characters.Length != Names.Length ||
+                source.characters.Any(hero => !hero || !hero.surface || !hero.motion))
             {
                 DrawDefaultInspector();
                 return;
             }
-            EditorGUILayout.LabelField("Outfit preview",EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Character preview",EditorStyles.boldLabel);
             var rect = GUILayoutUtility.GetRect(120,210,GUILayout.ExpandWidth(true));
             if (Event.current.type == EventType.Repaint) Render(source,rect);
             turn = EditorGUILayout.Slider("Rotation",turn,0,360);
+            serializedObject.Update();
+            var character = serializedObject.FindProperty(nameof(MageModel.previewCharacter));
+            var daylight = serializedObject.FindProperty(nameof(MageModel.previewDaylight));
             EditorGUI.BeginChangeCheck();
-            skin = EditorGUILayout.IntSlider("Palette",skin,0,5);
-            hat = EditorGUILayout.IntSlider("Hat",hat,0,3);
-            robe = EditorGUILayout.IntSlider("Robe",robe,0,3);
-            wand = EditorGUILayout.IntSlider("Staff",wand,0,3);
-            if (!source.Detail) daylight = EditorGUILayout.Toggle("Daylight",daylight);
-            if (EditorGUI.EndChangeCheck()) rebuild = true;
+            int selected = EditorGUILayout.Popup("Character",Mathf.Clamp(character.intValue,1,Names.Length)-1,Names);
+            if (EditorGUI.EndChangeCheck()) character.intValue = selected+1;
+            if (!source.Detail) EditorGUILayout.PropertyField(daylight,new GUIContent("Daylight"));
             using (new EditorGUILayout.HorizontalScope())
             {
                 playing = GUILayout.Toggle(playing,"Animate");
                 speed = GUILayout.Toggle(speed > 0,"Run") ? 5 : 0;
                 if (GUILayout.Button("Cast") && model) { playing = true; model.Cast(); }
             }
-            EditorGUILayout.HelpBox("Preview controls are temporary. Edit the equipment prefabs below to change all outfits.",MessageType.Info);
-            if (DrawDefaultInspector() && model) DestroyImmediate(model.gameObject);
+            EditorGUILayout.HelpBox("Preview only. The player's character is unchanged.",MessageType.Info);
+            DrawPropertiesExcluding(serializedObject,"m_Script",character.name,daylight.name);
+            if (serializedObject.ApplyModifiedProperties() && model) DestroyImmediate(model.gameObject);
         }
     }
 }

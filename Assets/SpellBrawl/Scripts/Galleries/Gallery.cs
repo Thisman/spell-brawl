@@ -21,8 +21,7 @@ namespace SpellBrawl
             if (!view)
             {
                 view = GetComponent<Camera>();
-                skin = Mathf.Clamp(PlayerPrefs.GetInt("spellbrawl.skin"), 0, 5);
-                outfit = Mathf.Clamp(PlayerPrefs.GetInt("spellbrawl.outfit"), 0, 63);
+                (outfit,skin) = OutfitCode.Resolve(PlayerPrefs.GetInt("spellbrawl.outfit"));
                 english = PlayerPrefs.GetString("spellbrawl.language") == "en";
             }
             UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += Release;

@@ -4,7 +4,7 @@
     right: 38px;
     height: var(--control-size);
 }
-#nav .button-frame { background-color: var(--ground); }
+#nav .button-frame { background-color: var(--surface); }
 #nav #gear { margin-right: 12px; margin-left: 12px; }
 #nav #language { width: var(--control-size); }
 #language .action { color: var(--honey); }

@@ -2,6 +2,7 @@
   "name": "SpellBrawl",
   "references": [
     "SpellBrawl.Simulation",
+    "Unity.RenderPipelines.Universal.Runtime",
     "Unity.Networking.Transport",
     "Unity.Collections",
     "Unity.InputSystem",

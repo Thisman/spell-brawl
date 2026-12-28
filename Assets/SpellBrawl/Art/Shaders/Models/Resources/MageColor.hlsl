@@ -13,7 +13,7 @@ float3 MageColor(float3 linearColor, float stage, float depth)
 {
     float3 c = BrawlToDisplay(linearColor);
     if (stage > 1.5 || depth <= 35) return c;
-    float3 fog = (stage < .5 ? float3(204,134,170) : float3(178,185,205)) / 255.0;
+    float3 fog = (stage < .5 ? float3(85,157,169) : float3(178,185,205)) / 255.0;
     #if !defined(UNITY_COLORSPACE_GAMMA)
         fog = SRGBToLinear(fog);
     #endif

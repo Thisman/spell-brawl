@@ -33,7 +33,7 @@ namespace SpellBrawl.Editor
             new Dictionary<(int, Stage, int, int), Material>();
         readonly Texture2D atlas, palette;
         readonly Color[] dyes = new Color[PaletteWidth * SkinCount];
-        readonly Mesh quad, previewQuad, motes;
+        readonly Mesh quad, previewQuad;
         readonly Material[] previewGlow;
         readonly Shader modelShader;
         readonly Material glow, shadow, echo;
@@ -44,7 +44,6 @@ namespace SpellBrawl.Editor
         public MageBuilder()
         {
             modelShader = Resources.Load<Shader>("MageSurface");
-            Shader halo = Resources.Load<Shader>("MageGlow");
             using var input = new BinaryReader(File.OpenRead(Sources+"MageParts.bytes"));
             if (new string(input.ReadChars(4)) != "SBM1") throw new InvalidDataException("Unknown mage format");
             var fabric = new Texture2D(AtlasSize, AtlasSize, TextureFormat.RGBA32, false, true);
@@ -57,17 +56,7 @@ namespace SpellBrawl.Editor
             for (int i = 0; i < count; ++i)
                 for (int s = 0; s < SkinCount; ++s)
                     dyes[PaletteWidth * s + i] = new Color(input.ReadSingle(), input.ReadSingle(), input.ReadSingle());
-            palette = new Texture2D(PaletteWidth, SkinCount, TextureFormat.RGBAFloat, false, true)
-            {
-                name = "Mage dyes", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp
-            };
-            palette.SetPixels(dyes);
-            palette.Apply(false);
-            palette = Save(palette,Textures+"Models/Dyes.asset");
-            echo = new Material(Resources.Load<Shader>("MageEcho")) { name = "Mage afterimage" };
-            echo.SetTexture("_Fabric", atlas);
-            echo.SetTexture("_Dyes", palette);
-            motes = MakeMotes(input.ReadByte(), input.ReadByte());
+            input.ReadUInt16(); // Reserved palette indices in the model archive.
             var meshes = new Mesh[input.ReadByte()];
             for (int i = 0; i < meshes.Length; ++i) meshes[i] = ReadMesh(input);
             int partCount = input.ReadByte();
@@ -95,8 +84,21 @@ namespace SpellBrawl.Editor
             }
             if (input.BaseStream.Position != input.BaseStream.Length)
                 throw new InvalidDataException("Trailing mage data");
+            string dyePath = Textures+"Models/Dyes.asset";
+            palette = new Texture2D(PaletteWidth, SkinCount, TextureFormat.RGBAFloat, false, true)
+                {
+                    name = "Mage dyes", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp
+                };
+            palette.SetPixels(dyes);
+            palette.Apply(false);
+            palette = Save(palette,dyePath);
             foreach (var mesh in meshes)
             {
+                if (mesh.name != "platform" && mesh.name != "inlay")
+                {
+                    Object.DestroyImmediate(mesh);
+                    continue;
+                }
                 Mesh saved = SaveMesh(mesh, "Models/" + mesh.name);
                 if (saved == mesh) continue;
                 foreach (string key in new List<string>(parts.Keys))
@@ -108,6 +110,10 @@ namespace SpellBrawl.Editor
                 }
             }
 
+            Shader halo = Resources.Load<Shader>("MageGlow");
+            echo = new Material(Resources.Load<Shader>("MageEcho")) { name = "Mage afterimage" };
+            var sheet = EffectSheet();
+            echo.SetTexture("_Sheet", sheet);
             quad = new Mesh
             {
                 name = "Halo",
@@ -116,6 +122,7 @@ namespace SpellBrawl.Editor
                 triangles = new[] {0, 1, 2, 0, 2, 3}
             };
             glow = new Material(halo) {name = "Glow"};
+            glow.SetTexture("_Sheet",sheet);
             shadow = new Material(halo) {name = "Shadow"};
             shadow.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
             shadow.SetFloat("_Shadow", 1f);
@@ -127,13 +134,13 @@ namespace SpellBrawl.Editor
             previewQuad.subMeshCount = 2;
             previewQuad.SetTriangles(quad.triangles, 1);
             var coverage = new Material(halo) {name = "Glow over sky", renderQueue = 2999};
+            coverage.SetTexture("_Sheet",sheet);
             coverage.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
             coverage.SetInt("_DepthTest", (int)CompareFunction.Equal);
             coverage.SetFloat("_SkyCoverage", 1f);
             previewGlow = new[] {coverage, glow};
             quad = SaveMesh(quad, "Models/Halo");
             previewQuad = SaveMesh(previewQuad, "Models/Preview Halo");
-            motes = SaveMesh(motes, "Models/Motes");
             echo = SaveMaterial(echo, "Models/Echo");
         }
 
@@ -161,45 +168,6 @@ namespace SpellBrawl.Editor
             var mesh = new Mesh {vertices = vertices, uv = uv, uv2 = pigment, triangles = indices};
             mesh.RecalculateNormals();
             return mesh;
-        }
-
-        // All 46 floating octahedra in one batch. UVs carry orbit parameters
-        // for the vertex shader. These never consume gameplay randomness.
-        static Mesh MakeMotes(int gold, int white)
-        {
-            const int count = 46;
-            var random = new System.Random(3347);
-            var vertices = new Vector3[count * 6];
-            var uv = new Vector2[vertices.Length];
-            var pigment = new Vector2[vertices.Length];
-            var indices = new int[count * 24];
-            Vector3[] corners = {Vector3.right,Vector3.forward,Vector3.left,Vector3.back,Vector3.up,Vector3.down};
-            for (int i = 0; i < count; ++i)
-            {
-                int start = i * 6;
-                var orbit = new Vector2(1 + (float)random.NextDouble() * 1.34f, (float)random.NextDouble() * 6.28f);
-                var color = new Vector2(((i%4 == 0 ? white : gold) + .5f) / PaletteWidth,
-                    i + Mathf.Min(.999996f, (float)random.NextDouble()));
-                for (int j = 0; j < 6; ++j)
-                {
-                    vertices[start+j] = corners[j];
-                    uv[start+j] = orbit;
-                    pigment[start+j] = color;
-                }
-                for (int j = 0; j < 4; ++j)
-                {
-                    int k = i*24 + j*6;
-                    indices[k] = indices[k+3] = start+j;
-                    indices[k+1] = indices[k+4] = start+(j+1)%4;
-                    indices[k+2] = start+4;
-                    indices[k+5] = start+5;
-                }
-            }
-            return new Mesh
-            {
-                name = "Golden motes", vertices = vertices, uv = uv, uv2 = pigment, triangles = indices,
-                bounds = new Bounds(Vector3.up, new Vector3(5, 5, 5))
-            };
         }
 
         Material Surface(int skin, Stage stage, int mode, int emissive)
@@ -240,7 +208,9 @@ namespace SpellBrawl.Editor
             mat = new Material(source);
             mat.SetVector("_Tint", color);
             mat.SetFloat("_Stage", (float)stage);
-            return glows[key] = SaveMaterial(mat, $"Models/{stage} {source.name} {glows.Count}");
+            // Keep the two legacy eye material slots reserved in the wardrobe.
+            int index = glows.Count + (stage == Stage.Wardrobe ? 2 : 0);
+            return glows[key] = SaveMaterial(mat, $"Models/{stage} {source.name} {index}");
         }
 
         Transform Halo(Transform parent, Vector3 position, Color tint, float diameter, float opacity, bool dark, Stage stage)
@@ -257,10 +227,10 @@ namespace SpellBrawl.Editor
             return tr;
         }
 
-        Transform Attach(Transform parent, string key, Stage stage)
+        Transform Attach(Transform parent, string key, Stage stage, Material surface = null)
         {
             var part = parts[key];
-            var surface = Surface(0, stage, part.mode, part.emissive);
+            if (!surface) surface = Surface(0, stage, part.mode, part.emissive);
             var tr = Draw(parent, key, part.mesh, surface).transform;
             tr.localPosition = part.position;
             foreach (var g in part.glows)
@@ -274,63 +244,42 @@ namespace SpellBrawl.Editor
             root.transform.rotation = Quaternion.Euler(0, 180, 0);
             Attach(root.transform, "platform", Stage.Wardrobe);
             Attach(root.transform, "inlay", Stage.Wardrobe);
-            Draw(root.transform, "Sparks", motes, Surface(0, Stage.Wardrobe, 3, 0));
             SavePrefab(root,Prefabs+"Models/Sundial");
+        }
+
+        internal static bool MissingCharacters()
+        {
+            foreach (var name in new[] { "Mage", "Mage Preview" })
+            {
+                var root = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs+"Models/"+name+".prefab");
+                if (!root) return true;
+                var actors = root.GetComponent<MageModel>().characters;
+                if (actors.Length != OutfitCode.Count || System.Array.Exists(actors,c=> !c || !c.motion)) return true;
+            }
+            return false;
         }
 
         void BakeModel(bool preview)
         {
             string name = preview ? "Mage Preview" : "Mage";
-            string lod = preview ? "preview/" : "arena/";
             var stage = preview ? Stage.Wardrobe : Stage.Arena;
+            string path = Prefabs+"Models/"+name+".prefab";
+            if (File.Exists(path))
+            {
+                using var scope = new PrefabUtility.EditPrefabContentsScope(path);
+                OpenGameBuilder.Populate(scope.prefabContentsRoot.GetComponent<MageModel>());
+                return;
+            }
             var mage = RootObject(name).AddComponent<MageModel>();
             mage.detail = preview;
             mage.transform.localScale = Vector3.one * (preview ? 1f : .77f);
             mage.body = RootObject("Body").transform;
             mage.body.SetParent(mage.transform,false);
-            mage.body.localPosition = Vector3.up*.4f;
-            mage.feet[0] = Attach(mage.transform,lod+"foot0",stage);
-            mage.feet[1] = Attach(mage.transform,lod+"foot1",stage);
-            mage.face = Attach(mage.body,lod+"face",stage);
-            mage.arm = Attach(mage.body,lod+"arm",stage);
-            if (!preview)
-            {
-                mage.shadow = Halo(mage.transform, Vector3.up*(.032f/.77f),
-                    ((Color)new Color32(11,9,37,255)).linear,2.55f/.77f,.76f,true,stage);
-            }
+            float scale = mage.transform.localScale.y;
+            mage.shadow = Halo(mage.transform, Vector3.up*(.032f/scale),
+                ((Color)new Color32(11,9,37,255)).linear,2.55f/scale,.76f,true,Stage.Arena);
 
-            // Nested prefabs retain their own mesh, offset, materials and
-            // socket hierarchy. All outfits share these 4 sets of equipment.
-            Transform Equipment(string id, int variant, string label)
-            {
-                var node = Attach(null,lod+id,stage);
-                if (label == "Staff")
-                {
-                    var jewel = Attach(node,lod+"jewel"+variant,stage);
-                    var p = jewel.localPosition;
-                    jewel.localPosition = new Vector3(p.x,.985f,p.z);
-                    node.localRotation = Quaternion.Euler(22,0,5);
-                }
-                if (id == "cloak00") node.localRotation = Quaternion.Euler(0,32,-87);
-                if (id == "cloak01") node.localRotation = Quaternion.Euler(0,55,-108);
-                node.gameObject.name = label+" "+(variant+1);
-                var prefab = SavePrefab(node.gameObject,Prefabs+"Models/"+name+"/"+node.gameObject.name);
-                var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, mage.body);
-                instance.name = lod+id;
-                instance.SetActive(variant==0);
-                PrefabUtility.RecordPrefabInstancePropertyModifications(instance);
-                return instance.transform;
-            }
-            for (int i = 0; i < mage.styles.Length; i++)
-            {
-                var current = mage.styles[i] = new MageModel.Style();
-                current.hat = Equipment("hat"+i,i,"Hat");
-                current.suit = Equipment("suit"+i,i,"Suit");
-                if (i != MageModel.NoCloak) current.cape = Equipment("cloak"+i+"0",i,"Cloak");
-                if (i == 0) current.scarf = Equipment("cloak01",0,"Scarf");
-                current.staff = Equipment("staff"+i,i,"Staff");
-                current.jewel = current.staff.GetChild(0);
-            }
+            OpenGameBuilder.Populate(mage);
             if (!preview) AddAfterimages(mage,echo);
             SavePrefab(mage.gameObject,Prefabs+"Models/"+name);
         }
@@ -357,16 +306,9 @@ namespace SpellBrawl.Editor
         public void Bake()
         {
             var library = ScriptableObject.CreateInstance<MageParts>();
-            library.jewelEmission = new Color[SkinCount];
-            library.jewelGlow = new Color[SkinCount];
-            for (int i = 0; i < SkinCount; i++)
-            {
-                library.jewelEmission[i] = dyes[i*PaletteWidth+15];
-                library.jewelGlow[i] = dyes[i*PaletteWidth+14];
-            }
             BakeModel(false);
             BakeModel(true);
-            BakePlatform();
+            if (!File.Exists(Prefabs+"Models/Sundial.prefab")) BakePlatform();
             Save(library,Catalog+"MageParts.asset");
             Object.DestroyImmediate(glow);
             Object.DestroyImmediate(shadow);

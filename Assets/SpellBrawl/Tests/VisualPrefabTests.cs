@@ -30,33 +30,72 @@ namespace SpellBrawl.Tests
 
         [TestCase(true)]
         [TestCase(false)]
-        public void WardrobeAndBattleUseEditableMeshesForAllEquipment(bool preview)
+        public void WardrobeAndBattleShareRiggedHeroPrefabs(bool preview)
         {
             var prefab = MageModelTests.Prefab(preview);
             var platform = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/SpellBrawl/Prefabs/Models/Sundial.prefab");
             Assert.IsTrue(PrefabUtility.IsPartOfPrefabAsset(prefab));
             Assert.IsTrue(PrefabUtility.IsPartOfPrefabAsset(platform));
-            Assert.AreEqual(4,prefab.styles.Length);
-            for (int i = 0; i < 4; i++)
+            Assert.IsNull(platform.transform.Find("Sparks"));
+            var heroes = MageModelTests.Heroes;
+            Assert.AreEqual(heroes.Length,prefab.characters.Length);
+            Assert.IsEmpty(prefab.GetComponentsInChildren<MageCharacter>(true));
+            Assert.AreEqual(0,prefab.body.childCount);
+            Assert.AreEqual(heroes.Length,prefab.characters.Distinct().Count());
+            for (int i=0; i<heroes.Length; ++i)
             {
-                var slot = prefab.styles[i];
-                var mage = Object.Instantiate(prefab);
-                try
-                {
-                    mage.Configure(4,i*21,true);
-                    Assert.AreEqual(i == MageModel.NoCloak,slot.cape == null);
-                    var meshes = mage.GetComponentsInChildren<MeshFilter>();
-                    foreach (var piece in new[] {slot.suit,slot.hat,slot.staff,slot.jewel})
-                    {
-                        var mesh = piece.GetComponent<MeshFilter>().sharedMesh;
-                        Assert.IsTrue(AssetDatabase.Contains(mesh));
-                        Assert.IsTrue(meshes.Any(active => active.sharedMesh == mesh),piece.name);
-                    }
-                    var jewel = mage.styles[i].jewel.GetComponent<MeshRenderer>().sharedMaterial;
-                    Assert.AreEqual(preview ? 2 : 1, jewel.GetFloat("_Stage"));
-                    Assert.AreEqual((4.5f/6),jewel.GetFloat("_Row"),1e-5);
-                }
-                finally { Object.DestroyImmediate(mage.gameObject); }
+                var actor = prefab.characters[i];
+                string path = "Assets/SpellBrawl/Art/OpenGame/"+heroes[i].name;
+                Assert.AreEqual(heroes[i].name,actor.name);
+                Assert.IsTrue(PrefabUtility.IsPartOfPrefabAsset(actor));
+                Assert.IsTrue(actor.gameObject.activeSelf);
+                Assert.AreEqual(path+".prefab",AssetDatabase.GetAssetPath(actor));
+                Assert.AreSame(actor.surface,actor.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single());
+                Assert.AreEqual(path+".asset",AssetDatabase.GetAssetPath(actor.surface.sharedMesh));
+                Assert.AreEqual(path+".poses.asset",AssetDatabase.GetAssetPath(actor.motion));
+                var material = actor.surface.sharedMaterial;
+                Assert.AreEqual(path+".mat",AssetDatabase.GetAssetPath(material));
+                Assert.AreEqual(path+".png",AssetDatabase.GetAssetPath(material.mainTexture));
+            }
+        }
+
+        [Test]
+        public void GroundMarksAffectOnlyOneArenaAndClearOnRebind()
+        {
+            var camera = new GameObject("Test eye").AddComponent<Camera>();
+            var one = ArenaInstance("arena",camera);
+            var other = ArenaInstance("arena",camera);
+            try
+            {
+                Texture Mask(ArenaView view,string layer) =>
+                    view.transform.Find(layer).GetComponent<MeshRenderer>().sharedMaterial.GetTexture("_Scorch");
+                var marks = new GroundMarks();
+                marks.Apply(new MatchState {
+                    events = new[] {new BattleEvent {kind="burst",spell="bomb",r=5,x=-6,z=8}}
+                });
+                one.Paint(marks);
+                var mask = (Texture2D)Mask(one,"Ground");
+                Assert.AreEqual(TextureFormat.R8,mask.format);
+                Assert.AreEqual(FilterMode.Point,mask.filterMode);
+                Assert.AreEqual(1,mask.GetPixelBilinear(.5f-6f/48,.5f+8f/48).r,.001);
+                Assert.AreEqual(0,mask.GetPixelBilinear(.5f-6f/48,.5f-8f/48).r,.001);
+                Assert.AreSame(mask,Mask(one,"Meadow"));
+                Assert.AreSame(mask,Mask(one,"Wildflowers"));
+                Assert.AreNotSame(mask,Mask(other,"Ground"));
+                Assert.AreNotSame(mask,Mask(ArenaPrefab("arena"),"Ground"));
+                one.Bind(camera);
+                Assert.AreNotSame(mask,Mask(one,"Ground"));
+                one.Paint(marks);
+                Assert.AreSame(mask,Mask(one,"Ground"));
+                marks.Clear();
+                one.Paint(marks);
+                Assert.AreNotSame(mask,Mask(one,"Ground"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(one.gameObject);
+                Object.DestroyImmediate(other.gameObject);
+                Object.DestroyImmediate(camera.gameObject);
             }
         }
 

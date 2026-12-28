@@ -141,6 +141,30 @@ namespace SpellBrawl.Tests
             End(.60);
         }
 
+        [TestCase(131,0,132,5)]
+        [TestCase(133,0,155,4)]
+        public void HeroCodesKeepTheirPalettesWhenTheClientReordersPlayers(
+            int hostCode,int hostSkin,int guestCode,int guestSkin)
+        {
+            client.Join("ABC23","Guest",guestSkin,guestCode);
+            client.Update(0);
+            string players = $@"[{{""id"":""other"",""outfit"":{hostCode},""skin"":3}},
+                                 {{""id"":""guest"",""outfit"":{guestCode},""skin"":3}}]";
+            response.Body = $@"{{""id"":""guest"",""rev"":1,
+                ""room"":{{""code"":""ABC23"",""phase"":""play"",""host"":""other"",""players"":{players}}},
+                ""frame"":{{""players"":{players}}}}}";
+            MatchState frame = null;
+            client.Frame += state => frame = state;
+            client.Update(.01);
+            var seats = client.Room.players;
+            Assert.AreEqual((hostCode,hostSkin),(seats[0].outfit,seats[0].skin));
+            Assert.AreEqual((guestCode,guestSkin),(seats[1].outfit,seats[1].skin));
+            Assert.NotNull(frame);
+            Assert.AreEqual((guestCode,guestSkin),(frame.players[0].outfit,frame.players[0].skin));
+            Assert.AreEqual((hostCode,hostSkin),(frame.players[1].outfit,frame.players[1].skin));
+            End(.02);
+        }
+
         [Test]
         public void ServerFramesFollowLocalPlayerAndOnlyReplayUnconfirmedInputs()
         {
@@ -149,6 +173,7 @@ namespace SpellBrawl.Tests
             {
                 ++frames;
                 Assert.AreEqual("guest",frame.players[0].id);
+                Assert.AreEqual((170,3),(frame.players[0].outfit,frame.players[0].skin));
                 Assert.AreEqual("shoot",frame.events[0].kind);
                 Assert.IsNull(frame.winner);
             };
@@ -158,6 +183,7 @@ namespace SpellBrawl.Tests
             response.Body=Reply("play",1);
             client.Update(.01);
             Assert.AreEqual("other",client.Room.players[0].id);
+            Assert.AreEqual((170,3),(client.Room.players[0].outfit,client.Room.players[0].skin));
             var input=new MatchInput { ax=1, cast=1 };
             client.Input(input);
             input.ax=-1;

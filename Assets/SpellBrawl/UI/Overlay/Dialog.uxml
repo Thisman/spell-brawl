@@ -4,6 +4,8 @@
     <Style src="Overlay.uss" />
     <ui:VisualElement class="game screen center shade">
         <ui:VisualElement name="dialog-panel" class="panel">
+            <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+            <ui:VisualElement class="panel-bevel" picking-mode="Ignore" />
             <ui:VisualElement class="row">
                 <ui:Label name="heading" class="heading stretch" enable-rich-text="false" text="Покинуть комнату?" />
                 <ui:Instance name="close" class="close" template="Button">

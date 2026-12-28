@@ -2,29 +2,23 @@ using UnityEngine;
 
 namespace SpellBrawl
 {
-    // One point-sampled palette sheet. Each piece moves independently in the
-    // character's local screen plane, including the two halves of the sword.
-    internal static class StatusSprites
+    public sealed partial class SpellView
     {
-        internal enum Piece { Briar, Bind, Leaf, Snow, Flake, Glint,
-            Silence, Hilt, Blade, Pull, Ember }
-        internal const int Columns = 4, Rows = 3, Width = 48, Height = 48;
+        // Clips are numbered from the top of SpellSheet. The shader addresses
+        // rows from the bottom, including the shared row of single-frame motifs.
+        const int WarningSign = 139, FailureSign = 140;
+        static int StatusShape(int column) => (Rows-1-Shape)*Frames+column;
 
-        // A single batch in the shader. Each source remains an independently editable PNG.
-        internal static Texture2D Create()
+        void Mark(PlayerState p, int cell, double x, double y, double width, double height,
+            string tint=null, double alpha=1, double angle=0, double lift=0)
         {
-            var sheet = new Texture2D(Width*Columns,Height*Rows,TextureFormat.RGBA32,false)
-            {
-                name="Mage effects", filterMode=FilterMode.Point, wrapMode=TextureWrapMode.Clamp
-            };
-            sheet.SetPixels32(new Color32[sheet.width*sheet.height]);
-            foreach (Piece piece in System.Enum.GetValues(typeof(Piece)))
-            {
-                var image = piece==Piece.Silence ? Icons.Card("mute") : Icons.Get("Status/" + piece);
-                sheet.SetPixels32((int)piece%Columns*Width,(int)piece/Columns*Height,Width,Height,image.GetPixels32());
-            }
-            sheet.Apply(false,true);
-            return sheet;
+            // Lift is world vertical. Sideways drift and pull direction live in
+            // the camera plane so they stay readable when the camera orbits.
+            double scale = MageModel.VisualScale(p.rage);
+            Vector3 at = WorldView.Position(p) + Vector3.up*(float)(lift*scale)
+                + right*(float)(x*scale) + up*(float)(y*scale);
+            conditions.Add(at.x,at.y,-at.z,width*scale*.5,height*scale*.5,Tint(tint),alpha,
+                cell%Frames,Rows-1-cell/Frames,.6,angle);
         }
     }
 }

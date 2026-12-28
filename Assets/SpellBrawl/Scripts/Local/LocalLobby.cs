@@ -1,4 +1,3 @@
-using UnityEngine;
 using UnityEngine.UIElements;
 using Icon = SpellBrawl.LocalUi.Icon;
 
@@ -74,7 +73,7 @@ namespace SpellBrawl
             Show(root.Q("offline"),player!=null && !player.online);
             Show(Text(root,"you",T("Вы","You")),mine);
             var icon=player==null ? (Room.fill ? Icon.Bot : Icon.Plus)
-                : (Icon)(40+12*Mathf.Clamp(player.skin,0,5)+(player.outfit&3));
+                : CharacterPortrait(OutfitCode.Character(player.outfit));
             Picture(root.Q("avatar"),Icons.Menu(icon));
             Text(root,"mage",player?.name ?? (Room.fill ? T("Бот","Bot") : T("Свободно","Open")));
         }

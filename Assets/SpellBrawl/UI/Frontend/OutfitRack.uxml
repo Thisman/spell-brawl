@@ -1,36 +1,81 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:sb="SpellBrawl">
-    <ui:Template name="SelectionCell" src="../Components/SelectionCell.uxml" />
-    <ui:Template name="Button" src="../Components/Button.uxml" />
-    <ui:VisualElement class="row outfit-names" picking-mode="Ignore">
-        <ui:Label name="slot" text="Шапка" picking-mode="Ignore" />
-        <ui:Label name="selected" class="body" text="Звездочёт" picking-mode="Ignore" />
-    </ui:VisualElement>
-    <ui:VisualElement class="row outfit-options" picking-mode="Ignore">
-        <ui:Instance template="Button" name="previous" class="square">
-            <ui:AttributeOverrides element-name="button-slot" icon="ChevronLeft" />
-        </ui:Instance>
-        <ui:VisualElement name="tile-0" class="outfit-tile chosen" picking-mode="Ignore">
-            <sb:PrefabSlot name="choice-0" class="selection-slot" icon="40">
-                <ui:Instance template="SelectionCell" />
-            </sb:PrefabSlot>
-        </ui:VisualElement>
-        <ui:VisualElement name="tile-1" class="outfit-tile" picking-mode="Ignore">
-            <sb:PrefabSlot name="choice-1" class="selection-slot" icon="41">
-                <ui:Instance template="SelectionCell" />
-            </sb:PrefabSlot>
-        </ui:VisualElement>
-        <ui:VisualElement name="tile-2" class="outfit-tile" picking-mode="Ignore">
-            <sb:PrefabSlot name="choice-2" class="selection-slot" icon="42">
-                <ui:Instance template="SelectionCell" />
-            </sb:PrefabSlot>
-        </ui:VisualElement>
-        <ui:VisualElement name="tile-3" class="outfit-tile" picking-mode="Ignore">
-            <sb:PrefabSlot name="choice-3" class="selection-slot" icon="43">
-                <ui:Instance template="SelectionCell" />
-            </sb:PrefabSlot>
-        </ui:VisualElement>
-        <ui:Instance template="Button" name="next" class="square">
-            <ui:AttributeOverrides element-name="button-slot" icon="ChevronRight" />
-        </ui:Instance>
-    </ui:VisualElement>
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="SelectionSlot" src="../Components/SelectionSlot.uxml" />
+    <ui:Instance name="character-1" class="portrait chosen" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Lotti" />
+    </ui:Instance>
+    <ui:Instance name="character-2" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Cannoli" />
+    </ui:Instance>
+    <ui:Instance name="character-3" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Grimhay" />
+    </ui:Instance>
+    <ui:Instance name="character-4" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Pixelia" />
+    </ui:Instance>
+    <ui:Instance name="character-5" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Morrow" />
+    </ui:Instance>
+    <ui:Instance name="character-6" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Pebble" />
+    </ui:Instance>
+    <ui:Instance name="character-7" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Otto" />
+    </ui:Instance>
+    <ui:Instance name="character-8" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Pippik" />
+    </ui:Instance>
+    <ui:Instance name="character-9" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Vulkrel" />
+    </ui:Instance>
+    <ui:Instance name="character-10" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Kiki" />
+    </ui:Instance>
+    <ui:Instance name="character-11" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Crankbox" />
+    </ui:Instance>
+    <ui:Instance name="character-12" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Cedric" />
+    </ui:Instance>
+    <ui:Instance name="character-13" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Nora" />
+    </ui:Instance>
+    <ui:Instance name="character-14" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Haruto" />
+    </ui:Instance>
+    <ui:Instance name="character-15" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Kheper" />
+    </ui:Instance>
+    <ui:Instance name="character-16" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Orin" />
+    </ui:Instance>
+    <ui:Instance name="character-17" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Pietro" />
+    </ui:Instance>
+    <ui:Instance name="character-18" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Grubba" />
+    </ui:Instance>
+    <ui:Instance name="character-19" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Tovan" />
+    </ui:Instance>
+    <ui:Instance name="character-20" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Hamish" />
+    </ui:Instance>
+    <ui:Instance name="character-21" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Mirell" />
+    </ui:Instance>
+    <ui:Instance name="character-22" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Buzzy" />
+    </ui:Instance>
+    <ui:Instance name="character-23" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Pippa" />
+    </ui:Instance>
+    <ui:Instance name="character-24" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Gaspard" />
+    </ui:Instance>
+    <ui:Instance name="character-25" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Chamomile" />
+    </ui:Instance>
+    <ui:Instance name="character-26" class="portrait" template="SelectionSlot">
+        <ui:AttributeOverrides element-name="selection-slot" icon="Mochi" />
+    </ui:Instance>
 </ui:UXML>

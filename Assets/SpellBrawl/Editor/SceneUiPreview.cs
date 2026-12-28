@@ -198,7 +198,7 @@ namespace SpellBrawl.Editor
             }
             if (root.Q("settings-form") is VisualElement form)
             {
-                foreach (var tab in new[] { "sound", "graphics", "controls" })
+                foreach (var tab in new[] { "sound", "controls" })
                 {
                     bool selected = (page ?? "sound") == tab;
                     form.Q(tab).EnableInClassList("selected",selected);
@@ -208,7 +208,7 @@ namespace SpellBrawl.Editor
             if (root.Q<Label>("version") is Label version) version.text = "v"+ReleaseVersion.Current;
             var overlay = root.Q("overlay");
             if (overlay == null) return;
-            ShowPage(overlay,"nav",!gallery && scene != "Settings" && modal != "settings");
+            ShowPage(overlay,"nav",!gallery && scene != "Settings" && scene != "Wardrobe" && modal != "settings");
             overlay.Q("nav").EnableInClassList("in-room",scene is "Battle" or "Lobby" or "Preparation");
             ShowPage(overlay,"pause",modal == "pause");
             ShowPage(overlay.Q("pause"),"leave",!gallery);
@@ -292,7 +292,6 @@ namespace SpellBrawl.Editor
                 if (scene == "Settings")
                 {
                     Add("Sound",()=>Select("sound"));
-                    Add("Graphics",()=>Select("graphics"));
                     Add("Controls",()=>Select("controls"));
                 }
                 if (scene == "Battle")

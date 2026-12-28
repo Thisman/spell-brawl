@@ -141,12 +141,13 @@ namespace SpellBrawl.Server
             if (!ok) throw new Rule(key);
         }
 
-        Member Add(string id,string name,int skin,int outfit,bool bot,double now)
+        Member Add(string id,string name,int outfit,bool bot,double now)
         {
             var seat=new Member
             {
-                id=id,name=name,skin=skin,outfit=outfit,bot=bot,seen=now
+                id=id,name=name,bot=bot,seen=now
             };
+            (seat.outfit,seat.skin)=OutfitCode.Resolve(outfit);
             players.Add(seat);
             return seat;
         }
@@ -184,8 +185,7 @@ namespace SpellBrawl.Server
                 host=id;
                 fill=m.Flag("fill",true);
             }
-            int outfit=m.Integer("outfit");
-            var p=Add(id,name,Math.Clamp(m.Integer("skin"),0,5),outfit is >=0 and <64 ? outfit : 0,false,now);
+            var p=Add(id,name,m.Integer("outfit"),false,now);
             p.direct=m.Flag("direct");
             p.Accept(m,now);
             return p;
@@ -201,7 +201,7 @@ namespace SpellBrawl.Server
                 {
                     string id="bot-"+(++i);
                     int index=players.Count;
-                    Add(id,names.Count>0 ? names.Dequeue() : "Бот "+(index+1),index%6,index*23%64,true,now);
+                    Add(id,names.Count>0 ? names.Dequeue() : "Бот "+(index+1),OutfitCode.ForBot(index),true,now);
                 }
             }
             var random=new Random(Guid.NewGuid().GetHashCode());

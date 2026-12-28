@@ -42,10 +42,9 @@ namespace SpellBrawl
                 var p = players[i] = new Player {
                     name = i == 0 ? name : Cards.BotNames[i-1],
                     id = i == 0 ? "local" : "bot-" + i, bot = i > 0,
-                    skin = i == 0 ? skin : i % 6,
-                    outfit = i == 0 ? (outfit >= 0 && outfit < 64 ? outfit : 0) : i * 23 % 64,
                     picks = i == 0 ? Array.Empty<string>() : DraftRules.BotLoadout(random)
                 };
+                (p.outfit, p.skin) = OutfitCode.Resolve(i == 0 ? outfit : OutfitCode.ForBot(i));
                 Room.players[i] = new Seat { id = p.id, name = p.name, bot = p.bot,
                     skin = p.skin, outfit = p.outfit, ready = p.picks.Length };
             }

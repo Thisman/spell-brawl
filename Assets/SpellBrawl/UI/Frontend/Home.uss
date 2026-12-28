@@ -16,14 +16,26 @@
     margin-bottom: 12px;
     padding-bottom: 12px;
 }
+.home .title-line { align-items: center; }
 .home #logo Label {
     font-size: 64px;
     height: 66px;
     letter-spacing: 3px;
     color: var(--cream);
-    text-shadow: 0 4px 0 var(--ink);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--ink);
+    text-shadow: 0 4px 0 #a19375;
 }
-.home #logo #brawl { color: var(--honey); }
+.home #logo .title-shadow {
+    position: absolute;
+    top: 5px;
+    color: var(--ink);
+    text-shadow: 3px 4px 0 #080e13;
+}
+.home #logo #brawl {
+    color: var(--honey);
+    text-shadow: 0 4px 0 #be5927;
+}
 .home .crest { height: 24px; margin-top: 20px; }
 .home .crest .rule { width: 92px; height: 2px; background-color: var(--brass); }
 .home .crest .diamond {
@@ -32,12 +44,27 @@
     margin: 0 15px;
     background-color: var(--clay);
 }
-.home .crest .star, .home .crest .star-point {
-    width: 16px; height: 16px;
+.home .crest .star {
+    width: 14px;
+    height: 14px;
     background-color: var(--honey);
 }
 .home .crest .star-point {
-    rotate: 45deg;
+    position: absolute;
+    width: 6px; height: 26px;
+    background-color: var(--honey);
+    border-top-width: 4px;
+    border-top-color: var(--sunlight);
+    border-bottom-width: 4px;
+    border-bottom-color: #ce6929;
+}
+.home .crest .star-core {
+    position: absolute;
+    width: 26px; height: 6px;
+    background-color: var(--sunlight);
+    border-left-width: 9px;
+    border-right-width: 9px;
+    border-color: var(--honey);
 }
 .home #player, .home-action {
     width: 364px;
@@ -49,7 +76,7 @@
 .home #name .unity-base-text-field__input {
     padding-left: var(--control-size);
     padding-right: var(--control-size);
-    --unity-selection-color: rgba(110, 178, 163, 0.32);
+    --unity-selection-color: rgba(144, 233, 181, 0.30);
 }
 .home #user {
     position: absolute;

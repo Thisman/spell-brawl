@@ -1,75 +1,17 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Template name="Button" src="../Components/Button.uxml" />
-    <ui:Template name="SelectionSlot" src="../Components/SelectionSlot.uxml" />
     <ui:Template name="OutfitRack" src="OutfitRack.uxml" />
     <Style src="../Game.uss" />
     <Style src="Outfit.uss" />
     <ui:VisualElement name="outfit-screen" class="game screen outfit-screen" picking-mode="Ignore">
         <ui:VisualElement name="outfit-preview" class="screen" picking-mode="Ignore" />
-        <ui:VisualElement name="outfit-form" class="outfit-form" picking-mode="Ignore">
-            <ui:VisualElement name="outfit-header" class="row outfit-header" picking-mode="Ignore">
-                <ui:VisualElement class="glyph outfit-sparkle" picking-mode="Ignore" />
-                <ui:Label name="outfit-title" text="Облик мага" class="heading" picking-mode="Ignore" />
-                <ui:Instance name="outfit-close" template="Button" class="close">
-                    <ui:AttributeOverrides element-name="button-slot" icon="X" />
-                </ui:Instance>
-            </ui:VisualElement>
-            <ui:VisualElement name="palette" class="row outfit-palette" picking-mode="Ignore">
-                <ui:Instance name="color0" class="swatch picked" template="SelectionSlot">
-                    <ui:AttributeOverrides element-name="selection-slot" icon="Check" />
-                </ui:Instance>
-                <ui:Instance name="color1" class="swatch" template="SelectionSlot">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" />
-                </ui:Instance>
-                <ui:Instance name="color2" class="swatch" template="SelectionSlot">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" />
-                </ui:Instance>
-                <ui:Instance name="color3" class="swatch" template="SelectionSlot">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" />
-                </ui:Instance>
-                <ui:Instance name="color4" class="swatch" template="SelectionSlot">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" />
-                </ui:Instance>
-                <ui:Instance name="color5" class="swatch" template="SelectionSlot">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" />
-                </ui:Instance>
-            </ui:VisualElement>
-            <ui:Instance name="hat" class="outfit-rack" template="OutfitRack" picking-mode="Ignore" />
-            <ui:Instance name="cloak" class="outfit-rack" template="OutfitRack" picking-mode="Ignore">
-                <ui:AttributeOverrides element-name="slot" text="Плащ" />
-                <ui:AttributeOverrides element-name="selected" text="Шарф" />
-                <ui:AttributeOverrides element-name="choice-0" icon="44" />
-                <ui:AttributeOverrides element-name="choice-1" icon="45" />
-                <ui:AttributeOverrides element-name="choice-2" icon="X" />
-                <ui:AttributeOverrides element-name="choice-3" icon="47" />
+        <ui:VisualElement name="portrait-panel" picking-mode="Ignore">
+            <ui:Instance name="outfit-close" template="Button" class="close">
+                <ui:AttributeOverrides element-name="button-slot" icon="X" />
             </ui:Instance>
-            <ui:Instance name="staff" class="outfit-rack" template="OutfitRack" picking-mode="Ignore">
-                <ui:AttributeOverrides element-name="slot" text="Посох" />
-                <ui:AttributeOverrides element-name="selected" text="Кристалл" />
-                <ui:AttributeOverrides element-name="choice-0" icon="48" />
-                <ui:AttributeOverrides element-name="choice-1" icon="49" />
-                <ui:AttributeOverrides element-name="choice-2" icon="50" />
-                <ui:AttributeOverrides element-name="choice-3" icon="51" />
-            </ui:Instance>
-            <ui:VisualElement name="outfit-actions" class="row outfit-actions" picking-mode="Ignore">
-                <ui:Instance template="Button" name="outfit-cancel">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Отменить" />
-                </ui:Instance>
-                <ui:Instance template="Button" name="outfit-save" class="primary">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Сохранить" icon="Check" />
-                </ui:Instance>
-            </ui:VisualElement>
-        </ui:VisualElement>
-        <ui:VisualElement name="outfit-turns" class="row outfit-turns" picking-mode="Ignore">
-            <ui:Instance template="Button" name="turn-left" class="square">
-                <ui:AttributeOverrides element-name="button-slot" icon="ChevronLeft" />
-            </ui:Instance>
-            <ui:Instance template="Button" name="turn-around">
-                <ui:AttributeOverrides element-name="button-slot" caption="Повернуть" icon="RotateCw" />
-            </ui:Instance>
-            <ui:Instance template="Button" name="turn-right" class="square">
-                <ui:AttributeOverrides element-name="button-slot" icon="ChevronRight" />
-            </ui:Instance>
+            <ui:ScrollView name="portrait-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
+                <ui:Instance name="characters" class="row" template="OutfitRack" picking-mode="Ignore" />
+            </ui:ScrollView>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

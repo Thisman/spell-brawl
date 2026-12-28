@@ -23,6 +23,8 @@ namespace SpellBrawl
         readonly List<Object> owned = new();
         readonly List<Material> animated = new();
         Camera view;
+        Texture2D scorch;
+        int paintedRevision = -1;
         bool initialized;
         float lastTime = float.NaN;
 
@@ -49,10 +51,40 @@ namespace SpellBrawl
             }
             foreach (var mat in animated)
                 if (mat.HasProperty("_Horizon")) mat.SetColor("_Horizon",background);
+            paintedRevision = -1;
+            if (scorch) SetScorch(null);
             // Restore the full island and resolve wall opacity immediately, even
             // when the previous round ended at a much later simulation time.
             lastTime = float.NaN;
             Tick(0,24);
+        }
+
+        void SetScorch(Texture texture)
+        {
+            foreach (var mat in animated)
+                if (mat.HasProperty("_Scorch")) mat.SetTexture("_Scorch",texture);
+        }
+
+        internal void Paint(GroundMarks marks)
+        {
+            if (paintedRevision == marks.Revision) return;
+            if (marks.Pixels == null)
+            {
+                if (scorch) SetScorch(null);
+                paintedRevision = marks.Revision;
+                return;
+            }
+            if (!scorch)
+            {
+                scorch = new Texture2D(GroundMarks.Size,GroundMarks.Size,TextureFormat.R8,false,true) {
+                    name = "Scorched terrain", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp
+                };
+                owned.Add(scorch);
+            }
+            scorch.LoadRawTextureData(marks.Pixels);
+            scorch.Apply(false,false);
+            SetScorch(scorch);
+            paintedRevision = marks.Revision;
         }
 
         public void Tick(float time, float radius, Vector3? actor = null)

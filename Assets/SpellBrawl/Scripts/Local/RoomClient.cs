@@ -519,6 +519,8 @@ namespace SpellBrawl
                     BrowserSession.SaveSeat(seat.code,seat.key);
                 }
             }
+            // Older hosts may still send the original equipment and colour fields.
+            foreach (var p in reply.room.players) (p.outfit,p.skin)=OutfitCode.Resolve(p.outfit);
             bool changed=initial || !SameRoom(Room,reply.room);
             Room=reply.room;
             round=reply.round;
@@ -545,6 +547,8 @@ namespace SpellBrawl
             if (advanced && Room.phase is "play" or "results" or "countdown")
             {
                 MatchState frame=reply.frame;
+                if (frame?.players!=null)
+                    foreach (var p in frame.players) (p.outfit,p.skin)=OutfitCode.Resolve(p.outfit);
                 if (Room.phase=="play" && !string.IsNullOrEmpty(reply.sim))
                 {
                     prediction ??=new Prediction(Id,now);

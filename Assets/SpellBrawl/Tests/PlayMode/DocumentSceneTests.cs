@@ -91,7 +91,8 @@ namespace SpellBrawl.PlayTests
                 foreach (var button in page.Query<Button>().ToList())
                 {
                     if (button.worldBound.width <= 0 || !button.visible) continue;
-                    string path = scene+"/"+button.GetFirstAncestorOfType<PrefabSlot>().parent.name;
+                    var slot = button.GetFirstAncestorOfType<PrefabSlot>().parent;
+                    string path = scene+"/"+slot.name;
                     Assert.AreEqual(48,button.worldBound.height,1,path);
                     CheckPadding(button,path);
                     var icon = button.Q("icon");
@@ -107,6 +108,11 @@ namespace SpellBrawl.PlayTests
                     if (button.ClassListContains("selection-cell"))
                     {
                         Assert.AreEqual(48,button.worldBound.width,1,path);
+                        if (slot.ClassListContains("portrait"))
+                        {
+                            Assert.AreEqual(DisplayStyle.Flex,icon.resolvedStyle.display,path);
+                            Assert.AreEqual(DisplayStyle.None,caption.resolvedStyle.display,path);
+                        }
                         continue;
                     }
                     if (caption.text.Length > 1)
@@ -164,14 +170,17 @@ namespace SpellBrawl.PlayTests
                 Assert.AreEqual(DisplayStyle.None,frontend.resolvedStyle.display);
                 var outfit = Visible(Document("Wardrobe","Wardrobe"),"outfit");
                 Assert.AreSame(overlay.panel,outfit.panel);
-                Assert.Less(Visible(outfit,"palette").worldBound.yMax,Visible(outfit,"hat").worldBound.y);
-                int saved = PlayerPrefs.GetInt("spellbrawl.skin");
-                yield return Submit(outfit,"color"+((saved+1)%6));
-                yield return Submit(Visible(outfit,"hat"),"next");
-                yield return Submit(outfit,"outfit-cancel");
+                Assert.Less(Visible(outfit,"characters").worldBound.xMax,Visible(outfit,"outfit-preview").worldBound.xMin);
+                for (int i=1; i<=OutfitCode.Count; ++i)
+                {
+                    var portrait = Visible(outfit,"character-"+i);
+                    CheckIcon(Visible(portrait,"icon"),portrait.name);
+                }
+                int saved = PlayerPrefs.GetInt("spellbrawl.outfit",-1);
+                yield return Submit(outfit,"outfit-close");
                 yield return TestScenes.WaitForScenes("Main");
                 Assert.IsNull(outfit.panel);
-                Assert.AreEqual(saved,PlayerPrefs.GetInt("spellbrawl.skin"));
+                Assert.AreEqual(saved,PlayerPrefs.GetInt("spellbrawl.outfit",-1));
                 yield return Submit(Visible(frontend,"home"),"play");
                 yield return TestScenes.WaitForScenes("Main","Preparation");
                 Assert.AreEqual(DisplayStyle.None,frontend.resolvedStyle.display);

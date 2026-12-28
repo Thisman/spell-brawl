@@ -33,7 +33,8 @@ namespace SpellBrawl.Editor
             try
             {
                 if (!File.Exists(Catalog+"MageParts.asset") || !File.Exists(Prefabs+"Models/Mage.prefab")
-                    || !File.Exists(Prefabs+"Models/Mage Preview.prefab") || !File.Exists(Prefabs+"Models/Sundial.prefab"))
+                    || !File.Exists(Prefabs+"Models/Mage Preview.prefab") || !File.Exists(Prefabs+"Models/Sundial.prefab")
+                    || MageBuilder.MissingCharacters())
                     new MageBuilder().Bake();
                 foreach (string map in new[] {"arena","ruins","isles"})
                     if (!File.Exists(ArenaPrefabPath(map))) new ArenaBuilder().Bake(map);
@@ -115,11 +116,15 @@ namespace SpellBrawl.Editor
             return renderer;
         }
 
+        internal static Texture2D EffectSheet() =>
+            AssetDatabase.LoadAssetAtPath<Texture2D>(Textures+"Effects/SpellSheet.png") ??
+            ImportImage("Effects/SpellSheet",File.ReadAllBytes(Sources+"Sheet.bytes"));
+
         static void BuildProjectiles()
         {
             if (File.Exists(SpellPrefabPath)) return;
             var fx = RootObject("SpellView").AddComponent<SpellView>();
-            fx.sheet = ImportImage("Effects/SpellSheet",File.ReadAllBytes(Sources+"Sheet.bytes"));
+            fx.sheet = EffectSheet();
             fx.shader = Resources.Load<Shader>("BrawlFX/SpellEffects");
             var kinds = Enum.GetValues(typeof(ProjectileView.Shape));
             fx.projectiles = new ProjectileView[kinds.Length];
@@ -145,9 +150,12 @@ namespace SpellBrawl.Editor
     sealed class SpellArtImport : AssetPostprocessor
     {
         bool Terrain => assetPath.EndsWith("/Grass.png") || assetPath.EndsWith("/Lava.png");
-        bool Applies => assetPath.StartsWith(VisualPrefabBuilder.Textures+"Environment/",StringComparison.Ordinal)
+        bool Portrait => assetPath.StartsWith(VisualPrefabBuilder.Root+"Art/UI/Resources/Icons/Menu/",StringComparison.Ordinal);
+        bool Applies => Portrait || assetPath.StartsWith(OpenGameBuilder.Folder,StringComparison.Ordinal)
+            || assetPath.StartsWith(VisualPrefabBuilder.Textures+"Environment/",StringComparison.Ordinal)
             || assetPath == VisualPrefabBuilder.Textures+"Effects/SpellSheet.png"
-            || assetPath == VisualPrefabBuilder.Textures+"Models/Fabric.png";
+            || assetPath == VisualPrefabBuilder.Textures+"Models/Fabric.png"
+            || assetPath == VisualPrefabBuilder.Textures+"Models/Heroes.png";
 
         void OnPreprocessTexture()
         {
@@ -157,8 +165,10 @@ namespace SpellBrawl.Editor
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.filterMode = FilterMode.Point;
+            if (Portrait) importer.isReadable = true;
             importer.mipmapEnabled = Terrain;
-            importer.sRGBTexture = !(assetPath.EndsWith("/Tiles.png") || assetPath.EndsWith("/Fabric.png"));
+            importer.sRGBTexture = !(assetPath.EndsWith("/Tiles.png") || assetPath.EndsWith("/Fabric.png")
+                || assetPath.EndsWith("/Heroes.png"));
             importer.wrapMode = assetPath.EndsWith("/Lava.png") || assetPath.EndsWith("/Fabric.png")
                 ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             if (assetPath.EndsWith("/Panorama.png")) importer.wrapModeU = TextureWrapMode.Repeat;

@@ -18,7 +18,7 @@ namespace SpellBrawl.Tests
         [TestCase("Preparation")]
         [TestCase("Settings")]
         [TestCase("Battle")]
-        public void ScreensUsePlainBackgrounds(string scene)
+        public void ScreensAvoidLegacyBackgroundImages(string scene)
         {
             var assets = AssetDatabase.GetDependencies(Base+"Scenes/Game/"+scene+".unity");
             foreach (var art in new[] {"Dusk","Market","Elements","Resources/Title"})
@@ -82,7 +82,7 @@ namespace SpellBrawl.Tests
                         content.Q("hud").style.display = DisplayStyle.Flex;
                     }
                     Assert.AreEqual(DisplayStyle.Flex,fill.resolvedStyle.display,name);
-                    Assert.AreEqual((Color32)LocalUi.Hex("#182f32"),(Color32)fill.resolvedStyle.backgroundColor,name);
+                    Assert.AreEqual(new Color32(10,22,29,163),(Color32)fill.resolvedStyle.backgroundColor,name);
                     AssertBounds(tree.worldBound,fill);
                 }
                 DocumentView.ShowLayer(content,fill,false,true);
@@ -310,6 +310,89 @@ namespace SpellBrawl.Tests
                 var files = AssetDatabase.GetDependencies(Base+"UI/"+path+".uxml");
                 CollectionAssert.Contains(files,Base+"UI/Frontend/Outfit.uxml");
                 CollectionAssert.Contains(files,Base+"UI/Frontend/OutfitRack.uxml");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PixelReliefKeepsButtonBoundsAndInput()
+        {
+            foreach (string screen in new[] {"Main","Wardrobe","Preparation","Battle","Overlay","Settings","Lobby"})
+            {
+                using var preview = new LayoutPreview(screen,1280,720);
+                yield return preview.Layout();
+                var root = preview.Root;
+                foreach (var button in root.Query<Button>().ToList())
+                {
+                    bool card = button.ClassListContains("spell");
+                    var shadow = button.Q(className:card ? "panel-shadow" : "pixel-shadow");
+                    var bevel = button.Q(className:card ? "panel-bevel" : "pixel-bevel");
+                    var face = button.Q(className:card ? "spell-face" :
+                        button.ClassListContains("selection-cell") ? "cell-frame" : "button-frame");
+                    foreach (var detail in new[]{ shadow,bevel,face })
+                    {
+                        Assert.IsNotNull(detail,screen);
+                        Assert.AreEqual(PickingMode.Ignore,detail.pickingMode);
+                        Assert.AreEqual(Position.Absolute,detail.resolvedStyle.position);
+                    }
+                    foreach (var layer in new[]{face,bevel})
+                    {
+                        var gradient = layer.resolvedStyle.backgroundImage.gradient;
+                        Assert.IsFalse(gradient.IsEmpty(),screen);
+                        Assert.AreEqual(-1f,Mathf.Cos(gradient.angle),.001f,screen);
+                        var stops = gradient.stops;
+                        Assert.AreEqual(stops[0].position,stops[1].position,screen + " hard upper step");
+                        Assert.AreEqual(stops[2].position,stops[3].position,screen + " hard lower step");
+                    }
+                }
+                if (screen!="Main" && screen!="Wardrobe") continue;
+                var target = root.Q(screen=="Main" ? "play" : "character-1").Q<Button>();
+                var cast = target.Q(className:"pixel-shadow").worldBound;
+                Assert.AreEqual(48,target.worldBound.height,1);
+                Assert.AreEqual(3,cast.xMin-target.worldBound.xMin,1);
+                Assert.AreEqual(4,cast.yMax-target.worldBound.yMax,1);
+                // LayoutPreview has a 1px host. DocumentSceneTests exercises
+                // panel picking on the full-size runtime document.
+                Assert.AreEqual(PickingMode.Position,target.pickingMode);
+                Assert.IsTrue(target.ContainsPoint(target.WorldToLocal(target.worldBound.center)));
+                Assert.IsFalse(target.ContainsPoint(target.WorldToLocal(cast.max-Vector2.one)));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PressMovesTheFaceWithoutReversingItsLight()
+        {
+            using var preview = new LayoutPreview("Battle/Hud",1280,720);
+            preview.Root.Q("touch-input").style.visibility = Visibility.Visible;
+            yield return preview.Layout();
+            foreach (string key in new[] {"up","spell-one"})
+            {
+                var slot = preview.Root.Q(key);
+                var button = slot.Q<Button>();
+                var face = button.Q(className:"button-frame");
+                var bevel = button.Q(className:"pixel-bevel");
+                var icon = button.Q("icon");
+                var hit = button.worldBound;
+                var frame = face.worldBound;
+                var glyph = icon.worldBound;
+                var light = bevel.resolvedStyle.borderTopColor;
+                float depth = bevel.resolvedStyle.borderBottomWidth;
+
+                slot.AddToClassList("engaged");
+                yield return preview.Layout();
+                Assert.AreEqual(hit,button.worldBound,key);
+                Assert.AreEqual(frame.yMin+3,face.worldBound.yMin,.01f,key);
+                Assert.AreEqual(frame.yMax,face.worldBound.yMax,.01f,key);
+                Assert.AreEqual(glyph.size,icon.worldBound.size,key);
+                Assert.AreEqual(glyph.x,icon.worldBound.x,.01f,key);
+                Assert.AreEqual(glyph.y+3,icon.worldBound.y,.01f,key);
+                Assert.AreEqual(depth-3,bevel.resolvedStyle.borderBottomWidth,key);
+                Assert.AreEqual(light,bevel.resolvedStyle.borderTopColor,key);
+                Assert.AreEqual(DisplayStyle.Flex,bevel.Q(className:"pixel-glint").resolvedStyle.display,key);
+
+                slot.RemoveFromClassList("engaged");
+                yield return preview.Layout();
+                Assert.AreEqual(frame,face.worldBound,key);
+                Assert.AreEqual(glyph,icon.worldBound,key);
             }
         }
 
