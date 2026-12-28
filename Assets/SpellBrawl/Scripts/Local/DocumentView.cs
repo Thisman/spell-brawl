@@ -14,9 +14,6 @@ namespace SpellBrawl
         protected float H => ui.Height;
         protected string T(string ru,string en) => english ? en : ru;
         protected virtual bool CanActivate => true;
-        protected abstract void ToggleMenu();
-        protected abstract void LeaveMenu();
-        protected abstract void ChangeLanguage();
 
         protected sealed class Layer
         {
@@ -146,7 +143,7 @@ namespace SpellBrawl
             root.style.bottom = area.y/scale;
         }
 
-        Layer overlays, settingsScreen;
+        protected Layer overlays, settingsScreen;
         PanelSettings panelSettings;
         float originalScale;
 

@@ -188,7 +188,7 @@ namespace SpellBrawl
             Cursor.visible = !capture;
         }
 
-        protected override void ToggleMenu()
+        void ToggleMenu()
         {
             overlay = !overlay;
             audioFx.Play(overlay ? "click" : "back");

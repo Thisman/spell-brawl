@@ -6,70 +6,21 @@ namespace SpellBrawl
 {
     public abstract partial class DocumentView
     {
-        protected VisualElement SyncOverlay(bool menu,bool inRoom=false,bool canLeave=false,
-            bool hasDialog=false,string message=null,bool home=false,bool loading=false)
-        {
-            var root = overlays.Root;
-            bool play = Mode == Viewport.Play;
-            settingsScreen.Require(ui.SettingsVisible);
-            loading = ui.SettingsVisible ? settingsScreen.Root == null : loading;
-            var curtain = PageRoot(root,"loading",play && loading);
-            if (play && loading) Text(curtain,"message",T("Загрузка…","Loading…"));
-            bool paused = play && menu && !hasDialog && !ui.SettingsVisible && CanActivate;
-            var pause = PageRoot(root,"pause",paused);
-            var modal = PageRoot(root,"dialog",play && hasDialog && !ui.SettingsVisible);
-            settingsScreen.Layout(play && ui.SettingsVisible,ScreenArea,ui.Scale);
-            var bar = PageRoot(root,"nav",play && !ui.SettingsVisible && (!menu || !hasDialog));
-            bool active = !menu && !ui.SettingsVisible;
-            if (bar.enabledSelf != active) bar.SetEnabled(active);
-            var orientation = PageRoot(root,"orientation",!play);
-            Show(Text(root,"notice",message ?? ""),play && message!=null);
-            if (!play)
-            {
-                Text(orientation,"message",Mode==Viewport.Rotate ?
-                    T("Поверните устройство","Rotate your device") :
-                    T("Увеличьте окно до 768 × 600","Enlarge the window to 768 × 600"));
-                return null;
-            }
-
-            SyncNavigation(bar,inRoom,CanActivate && !hasDialog,home);
-            if (ui.SettingsVisible)
-            {
-                if (settingsScreen.Root is { } settings) SyncSettings(settings.Q("settings"));
-            }
-            else if (hasDialog) return modal;
-            else if (paused)
-            {
-                Text(pause,"heading",T("Меню","Menu"));
-                ActionButton(pause,"close","",Icon.X,ToggleMenu);
-                ActionButton(pause,"continue",T("Продолжить","Continue"),Icon.Play,ToggleMenu);
-                ActionButton(pause,"preferences",T("Настройки","Settings"),Icon.Settings,ui.OpenSettings);
-                ActionButton(pause,"leave",canLeave ? T("Выйти","Leave") :
-                    T("Главное меню","Main menu"),Icon.LogOut,LeaveMenu);
-                if (Backdrop(pause,"pause-panel")) ToggleMenu();
-            }
-            return null;
-        }
-
         // All pointer coordinates use the safe area's upper-left corner.
-        Rect OverlayBounds(VisualElement element)
+        protected Rect OverlayBounds(VisualElement element)
         {
             var box = element.worldBound;
             box.position -= overlays.Root.worldBound.position;
             return box;
         }
 
-        protected Rect NavigationBounds =>
-            overlays?.Root is { } root ? OverlayBounds(root.Q("nav")) : Rect.zero;
-
-        void SyncNavigation(VisualElement bar,bool inRoom,bool enabled,bool home)
+        protected void SyncOrientation(bool play)
         {
-            bar.EnableInClassList("in-room",inRoom);
-            ActionButton(bar,"gear","",Icon.Settings,inRoom ? ToggleMenu : ui.OpenSettings,enabled)
-                .tooltip = home ? "" : inRoom ? T("Меню","Menu") : T("Настройки","Settings");
-            ActionButton(bar,"sound","",ui.Audio.Muted ? Icon.VolumeX : Icon.Volume2,ui.Audio.Toggle,enabled)
-                .tooltip = home ? "" : ui.Audio.Muted ? T("Включить звук","Unmute") : T("Выключить звук","Mute");
-            ActionButton(bar,"language",T("RU","EN"),null,ChangeLanguage);
+            var orientation = PageRoot(overlays.Root,"orientation",!play);
+            if (!play)
+                Text(orientation,"message",Mode==Viewport.Rotate ?
+                    T("Поверните устройство","Rotate your device") :
+                    T("Увеличьте окно до 768 × 600","Enlarge the window to 768 × 600"));
         }
 
         protected void EndScreenFrame()
@@ -90,8 +41,65 @@ namespace SpellBrawl
             }
             if (Mode == Viewport.Play) Dispatch(root);
         }
+    }
 
-        protected bool Backdrop(VisualElement root,string panelName,bool exceptLanguage=false)
+    public sealed partial class LocalGame
+    {
+        bool focusField;
+
+        VisualElement SyncOverlay(bool menu,bool inRoom=false,bool canLeave=false,
+            bool hasDialog=false,string message=null,bool home=false,bool loading=false)
+        {
+            var root = overlays.Root;
+            bool play = Mode == Viewport.Play;
+            settingsScreen.Require(ui.SettingsVisible);
+            loading = ui.SettingsVisible ? settingsScreen.Root == null : loading;
+            var curtain = PageRoot(root,"loading",play && loading);
+            if (play && loading) Text(curtain,"message",T("Загрузка…","Loading…"));
+            bool paused = play && menu && !hasDialog && !ui.SettingsVisible && CanActivate;
+            var pause = PageRoot(root,"pause",paused);
+            var modal = PageRoot(root,"dialog",play && hasDialog && !ui.SettingsVisible);
+            settingsScreen.Layout(play && ui.SettingsVisible,ScreenArea,ui.Scale);
+            var bar = PageRoot(root,"nav",play && !ui.SettingsVisible && (!menu || !hasDialog));
+            bool active = !menu && !ui.SettingsVisible;
+            if (bar.enabledSelf != active) bar.SetEnabled(active);
+            SyncOrientation(play);
+            Show(Text(root,"notice",message ?? ""),play && message!=null);
+            if (!play) return null;
+
+            SyncNavigation(bar,inRoom,CanActivate && !hasDialog,home);
+            if (ui.SettingsVisible)
+            {
+                if (settingsScreen.Root is { } settings) SyncSettings(settings.Q("settings"));
+            }
+            else if (hasDialog) return modal;
+            else if (paused)
+            {
+                Text(pause,"heading",T("Меню","Menu"));
+                ActionButton(pause,"close","",Icon.X,ToggleMenu);
+                ActionButton(pause,"continue",T("Продолжить","Continue"),Icon.Play,ToggleMenu);
+                ActionButton(pause,"preferences",T("Настройки","Settings"),Icon.Settings,ui.OpenSettings);
+                ActionButton(pause,"leave",canLeave ? T("Выйти","Leave") :
+                    T("Главное меню","Main menu"),Icon.LogOut,LeaveMenu);
+                if (Backdrop(pause,"pause-panel")) ToggleMenu();
+            }
+            return null;
+        }
+
+        Rect NavigationBounds =>
+            overlays?.Root is { } root ? OverlayBounds(root.Q("nav")) : Rect.zero;
+
+        void SyncNavigation(VisualElement bar,bool inRoom,bool enabled,bool home)
+        {
+            bar.EnableInClassList("in-room",inRoom);
+            ActionButton(bar,"gear","",Icon.Settings,inRoom ? ToggleMenu : ui.OpenSettings,enabled)
+                .tooltip = home ? "" : inRoom ? T("Меню","Menu") : T("Настройки","Settings");
+            ActionButton(bar,"sound","",ui.Audio.Muted ? Icon.VolumeX : Icon.Volume2,ui.Audio.Toggle,enabled)
+                .tooltip = home ? "" : ui.Audio.Muted ? T("Включить звук","Unmute") : T("Выключить звук","Mute");
+            ActionButton(bar,"language",T("RU","EN"),null,ChangeLanguage);
+        }
+
+        bool Backdrop(VisualElement root,string panelName,bool exceptLanguage=false)
         {
             var box = OverlayBounds(root.Q(panelName));
             if (box.width <= 0 || !float.IsFinite(box.width)) return false;
@@ -99,19 +107,13 @@ namespace SpellBrawl
             return ui.ReleasedOutside(box,except);
         }
 
-    }
-
-    public sealed partial class LocalGame
-    {
-        bool focusField;
-
-        protected override void LeaveMenu()
+        void LeaveMenu()
         {
             if (Room?.phase=="connecting") Home();
             else ExitRoom();
         }
 
-        protected override void ChangeLanguage()
+        void ChangeLanguage()
         {
             english = !english;
             if (defaultName) playerName = T("Магистр Бум","Master Boom");

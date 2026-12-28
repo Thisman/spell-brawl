@@ -45,7 +45,7 @@ namespace SpellBrawl
 
         void Update()
         {
-            if (Mode != Viewport.Play || MenuActive()) { editor.StopDragging(); return; }
+            if (Mode != Viewport.Play) { editor.StopDragging(); return; }
             if (GameInput.Down(Key.W)) ToggleRun();
             if (GameInput.Down(Key.Space)) Attack();
             if (GameInput.Down(Key.D)) PreviewDeath();
@@ -64,15 +64,9 @@ namespace SpellBrawl
 
         void Choose(int slot, int value) => editor.Choose(ref outfit,slot,value);
 
-        void Save()
-        {
-            OutfitEditor.Save(skin,outfit);
-            Home();
-        }
-
         protected override void Draw(VisualElement root)
         {
-            BindOutfit(root,editor,skin,outfit,value=>skin=value,Choose,Home,Save);
+            BindOutfit(root,editor,skin,outfit,value=>skin=value,Choose);
 
             bool replay = death >= 0;
             var state = (root,english,walk,replay);

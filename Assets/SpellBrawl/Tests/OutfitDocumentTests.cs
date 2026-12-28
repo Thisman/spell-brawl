@@ -63,7 +63,10 @@ namespace SpellBrawl.Tests
                 using var preview = new LayoutPreview(screen,980,720);
                 yield return preview.Layout();
                 var root = preview.Root;
-                var reference = root.Q("outfit-close").Q("icon");
+                var expected = screen == "Wardrobe" ? DisplayStyle.Flex : DisplayStyle.None;
+                Assert.AreEqual(expected,root.Q("outfit-close").resolvedStyle.display,screen);
+                Assert.AreEqual(expected,root.Q("outfit-actions").resolvedStyle.display,screen);
+                var reference = root.Q("turn-left").Q("icon");
                 var art = reference.resolvedStyle.backgroundSize;
                 Assert.AreEqual(new Length(28),art.x);
                 Assert.AreEqual(new Length(28),art.y);

@@ -1,3 +1,4 @@
+#outfit-close, #outfit-actions { display: none; }
 #animations {
     position: absolute;
     left: 73%;

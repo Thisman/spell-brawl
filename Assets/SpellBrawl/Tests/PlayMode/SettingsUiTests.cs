@@ -480,6 +480,7 @@ namespace SpellBrawl.PlayTests
             Assert.IsNull(home.Q("prev"));
             Assert.IsNull(home.Q("next"));
             var nav = Overlay.Q("nav");
+            Assert.AreEqual(DisplayStyle.Flex,nav.resolvedStyle.display);
             foreach (string key in new[] {"gear","sound"})
                 Assert.IsTrue(string.IsNullOrEmpty(nav.Q(key).Q<Button>().tooltip));
             Rect face = home.Q("customize").worldBound;
@@ -722,6 +723,7 @@ namespace SpellBrawl.PlayTests
             var draft = ScreenRoot("Preparation");
             yield return Press(Key.Escape);
             Assert.IsTrue(Read<bool>(controller,"overlay"));
+            Assert.AreEqual(DisplayStyle.Flex,Overlay.Q("pause").Q("leave").resolvedStyle.display);
             yield return ClickSettings("Preparation");
             yield return Press(Key.Escape);
             yield return TestScenes.WaitForScenes("Main","Preparation");
@@ -733,41 +735,36 @@ namespace SpellBrawl.PlayTests
             controller.SendMessage("Home");
         }
 
-        IEnumerator GallerySettings<T>(string scene) where T : Gallery
+        IEnumerator CheckGalleryEscape<T>(string scene) where T : Gallery
         {
             yield return Load<T>(scene);
-            var field = typeof(Gallery).GetField("menu",BindingFlags.Instance|BindingFlags.NonPublic);
-            Assert.IsNotNull(field);
-            bool Menu() => (bool)field.GetValue(controller);
-            Assert.IsFalse(Menu());
+            void CheckGallery()
+            {
+                var nav = Overlay.Q("nav");
+                Assert.AreEqual(DisplayStyle.None,nav.style.display.value,scene);
+                Assert.IsFalse(nav.enabledSelf,scene);
+                Assert.AreEqual(DisplayStyle.None,Overlay.Q("pause").style.display.value,scene);
+                Assert.IsFalse(ui.SettingsVisible,scene);
+                Assert.IsTrue(Document("Gallery").Q("content").enabledInHierarchy,scene);
+                Assert.AreSame(controller,Camera.main.GetComponent<T>());
+            }
+            CheckGallery();
             yield return Press(Key.Escape);
-            Assert.IsTrue(Menu());
-            yield return ClickSettings();
-            yield return DragMaster();
-            yield return Press(Key.Escape);
-            Assert.IsFalse(ui.SettingsVisible);
-            Assert.IsTrue(Menu());
-            yield return Press(Key.Escape);
-            Assert.IsFalse(Menu());
-            Assert.AreSame(controller,Camera.main.GetComponent<T>());
+            CheckGallery();
+            yield return Press(controller is ModelGallery ? Key.W : Key.Space);
+            Assert.IsTrue(Read<bool>(controller,controller is ModelGallery ? "walk" : "paused"),scene);
             if (controller is SpellGallery)
                 yield return Click(controller,GalleryButton("tabs","ultimates"),"tab",1,true);
-            if (controller is ModelGallery && !Headless)
-            {
-                yield return Tap(Gear);
-                Assert.IsTrue(ui.SettingsVisible);
-                Assert.IsFalse(Menu());
-                yield return Press(Key.Escape);
-                Assert.IsFalse(ui.SettingsVisible);
-                Assert.IsFalse(Menu());
-            }
         }
 
         [UnityTest]
-        public IEnumerator SpellsSettingsReturnToTheGalleryMenu() => GallerySettings<SpellGallery>("SpellGallery");
+        public IEnumerator EffectGalleryIgnoresEscape() => CheckGalleryEscape<EffectGallery>("EffectGallery");
 
         [UnityTest]
-        public IEnumerator CustomizationSettingsReturnToTheGalleryMenu() => GallerySettings<ModelGallery>("ModelGallery");
+        public IEnumerator SpellGalleryIgnoresEscape() => CheckGalleryEscape<SpellGallery>("SpellGallery");
+
+        [UnityTest]
+        public IEnumerator ModelGalleryIgnoresEscape() => CheckGalleryEscape<ModelGallery>("ModelGallery");
     }
 }
 #endif

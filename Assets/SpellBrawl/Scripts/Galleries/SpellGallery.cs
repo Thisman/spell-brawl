@@ -45,7 +45,6 @@ namespace SpellBrawl
         void Update()
         {
             if (Mode != Viewport.Play) return;
-            if (MenuActive())return;
             if (GameInput.Down(Key.LeftArrow)) Next(-1);
             if (GameInput.Down(Key.RightArrow)) Next(1);
             if (GameInput.Down(Key.Space)) paused = !paused;

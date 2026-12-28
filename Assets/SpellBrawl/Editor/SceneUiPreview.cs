@@ -148,7 +148,7 @@ namespace SpellBrawl.Editor
                     hidden.Add((root,root.style.display));
                     root.style.display = DisplayStyle.None;
                 }
-                else Apply(root,scene.name);
+                else Apply(root,scene.name,gallery);
             }
             if (visible && !Application.isBatchMode)
                 EditorApplication.delayCall += DrawInitialPanel;
@@ -176,7 +176,7 @@ namespace SpellBrawl.Editor
         static void ShowPage(VisualElement parent,string name,bool visible) =>
             parent.Q(name).style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
 
-        static void Apply(VisualElement root, string scene)
+        static void Apply(VisualElement root, string scene, bool gallery)
         {
             if (root.Q("main-screen") is VisualElement main)
             {
@@ -208,9 +208,10 @@ namespace SpellBrawl.Editor
             if (root.Q<Label>("version") is Label version) version.text = "v"+ReleaseVersion.Current;
             var overlay = root.Q("overlay");
             if (overlay == null) return;
-            ShowPage(overlay,"nav",scene != "Settings" && modal != "settings");
+            ShowPage(overlay,"nav",!gallery && scene != "Settings" && modal != "settings");
             overlay.Q("nav").EnableInClassList("in-room",scene is "Battle" or "Lobby" or "Preparation");
             ShowPage(overlay,"pause",modal == "pause");
+            ShowPage(overlay.Q("pause"),"leave",!gallery);
             bool join = modal == "join";
             ShowPage(overlay,"dialog",join || modal == "dialog");
             var panel = overlay.Q("dialog-panel");
@@ -240,7 +241,7 @@ namespace SpellBrawl.Editor
             content.CloneTree(canvas);
             if (modal == "settings") Load("Settings").CloneTree(canvas);
             overlay.CloneTree(canvas);
-            Apply(canvas,scene);
+            Apply(canvas,scene,gallery);
             // The preview is read-only. Scene picking still reaches the scene.
             canvas.Query<VisualElement>().ForEach(e =>
             {

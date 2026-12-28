@@ -1,7 +1,5 @@
 #if UNITY_EDITOR
 using UnityEngine;
-using UnityEngine.SceneManagement;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using Cursor = UnityEngine.Cursor;
 
@@ -39,7 +37,6 @@ namespace SpellBrawl
             BindView();
         }
 
-        protected void Home() => SceneManager.LoadScene("Main");
         protected void OnDestroy()
         {
             UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= Release;
@@ -58,42 +55,19 @@ namespace SpellBrawl
         protected abstract void BindView();
         protected abstract void Draw(VisualElement root);
 
-        bool menu;
-        protected bool MenuActive()
-        {
-            if (GameInput.Down(Key.Escape))
-            {
-                if(ui.SettingsVisible) ui.CloseSettings();
-                else menu=!menu;
-                ui.Audio.Play(menu && !ui.SettingsVisible ? "click" : "back");
-                return true;
-            }
-            return menu || ui.SettingsVisible;
-        }
-
-        protected override void ToggleMenu() => menu = !menu;
-        protected override void LeaveMenu() => Home();
-
-        protected override void ChangeLanguage()
-        {
-            english = !english;
-            PlayerPrefs.SetString("spellbrawl.language",T("ru","en"));
-            PlayerPrefs.Save();
-        }
-
         protected void LateUpdate()
         {
             ui?.UpdateViewport();
             if (!BeginScreenFrame() || gallery.Root == null) return;
             bool play = LocalUi.Mode == LocalUi.Viewport.Play;
             gallery.Layout(play,LocalUi.ScreenArea,ui.Scale);
-            if (play)
-            {
-                bool allow = !menu && !ui.SettingsVisible;
-                if (gallery.Root.enabledSelf != allow) gallery.Root.SetEnabled(allow);
-                Draw(gallery.Root);
-            }
-            SyncOverlay(menu);
+            if (play) Draw(gallery.Root);
+            var nav = PageRoot(overlays.Root,"nav",false);
+            if (nav.enabledSelf) nav.SetEnabled(false);
+            PageRoot(overlays.Root,"pause",false);
+            PageRoot(overlays.Root,"dialog",false);
+            settingsScreen.Layout(false,LocalUi.ScreenArea,ui.Scale);
+            SyncOrientation(play);
             EndScreenFrame();
         }
     }

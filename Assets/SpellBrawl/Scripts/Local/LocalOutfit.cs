@@ -15,7 +15,7 @@ namespace SpellBrawl
         protected void ReleaseOutfit() => outfitState = default;
 
         internal void BindOutfit(VisualElement root, OutfitEditor editor, int skin, int code,
-            Action<int> chooseSkin, Action<int,int> choose, Action cancel, Action save)
+            Action<int> chooseSkin, Action<int,int> choose, Action cancel=null, Action save=null)
         {
             var state = (root, editor, skin, code, english);
             if (state == outfitState) return;
@@ -23,7 +23,6 @@ namespace SpellBrawl
             editor.Preview = root.Q("outfit-preview");
             var form = root.Q("outfit-form");
             Text(form,"outfit-title",T("Облик мага","Mage outfit"));
-            ActionButton(form,"outfit-close","",Icon.X,cancel);
 
             var colors = form.Q("palette");
             for (int i=0;i<skinRu.Length;i++)
@@ -57,9 +56,13 @@ namespace SpellBrawl
                 }
             }
 
-            var actions = root.Q("outfit-actions");
-            ActionButton(actions,"outfit-cancel",T("Отменить","Cancel"),null,cancel);
-            ActionButton(actions,"outfit-save",T("Сохранить","Save"),Icon.Check,save);
+            if (cancel != null && save != null)
+            {
+                ActionButton(form,"outfit-close","",Icon.X,cancel);
+                var actions = root.Q("outfit-actions");
+                ActionButton(actions,"outfit-cancel",T("Отменить","Cancel"),null,cancel);
+                ActionButton(actions,"outfit-save",T("Сохранить","Save"),Icon.Check,save);
+            }
 
             var turns = root.Q("outfit-turns");
             ActionButton(turns,"turn-left","",Icon.ChevronLeft,() => editor.Turn(-Mathf.PI/2));
