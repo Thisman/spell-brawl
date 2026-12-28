@@ -11,7 +11,7 @@
 
 <p align="center"><strong><a href="https://melongeno.itch.io/spell-brawl">▶ Play on itch.io</a></strong></p>
 
-![A mage in a purple hat casts Black Hole in the middle of the arena, surrounded by a ring of lava.](./readme/black-hole.png)
+![Vulkrel fires a Spark beside the two portals of a Wormhole as Chef Cannoli closes in.](./readme/wormhole.en.png)
 
 ## Your first match
 
@@ -19,13 +19,18 @@
 2. Draft **three spells, one ultimate and three passive items**. Each pick gives you three cards to choose from. Every mage starts with Spark as a basic attack.
 3. Stay inside the circle. It starts shrinking after 90 seconds, and the lava outside drains your health. The last mage standing wins.
 
-Select **Choose hero** at the bottom of the menu. Click or tap one of the 26 portraits on the left, or use the arrow keys to cycle through the heroes. Drag the model on the right to rotate it. Your choice is saved immediately. If your saved hero is no longer available, the game selects Lotti. Select **×** or press Esc to return to the menu.
+Select **Choose hero** at the bottom of the menu. Click or tap one of the 26 portraits on the left, or use the arrow keys to cycle through the heroes. The selected hero’s name appears next to **×**. Drag the model on the right to rotate it. Your choice is saved immediately. If your saved hero is no longer available, the game selects Lotti. Select **×** or press Esc to return to the menu.
+
+<p align="center">
+  <a href="./readme/wardrobe.en.png"><img src="./readme/wardrobe.en.png" width="49%" alt="Kiki Taniguchi in the wardrobe, with her name above the 26 portraits."></a>
+  <a href="./readme/draft.en.png"><img src="./readme/draft.en.png" width="49%" alt="The fourth draft pick offers three ultimates. Choose Sanctuary, Musical Chairs or Meteor."></a>
+</p>
 
 **Try this combo.** Pull your rivals together with Black Hole, then cast Chain Lightning while they’re close. A single bolt can hit up to four mages.
 
 ## Play with friends
 
-Select **Create Game** and share the code. Your friends can enter it under **Join by Code** in the main menu.
+Select **Create Game** and share the invite link from the lobby. Your friends can open the link to join straight away or enter the room code under **Join by Code** in the main menu.
 
 Every match is **free-for-all**. To play with friends only, turn off **Fill empty slots with bots**. You can start with two players. Leave the option on to fill the remaining seats with bots for a ten-player match.
 
