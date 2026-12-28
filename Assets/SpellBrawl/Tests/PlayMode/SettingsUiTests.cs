@@ -535,7 +535,7 @@ namespace SpellBrawl.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator MovingSettingsInTheDocumentMovesInputAndBackdropWithIt()
+        public IEnumerator MovedSettingsKeepSliderInputAndIgnoreOutsideClicks()
         {
             if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
             yield return Load<LocalGame>("Main");
@@ -544,14 +544,21 @@ namespace SpellBrawl.PlayTests
             var original = form.worldBound;
             Assert.AreEqual(ui.Width*.5f,original.center.x,1);
             Assert.AreEqual(ui.Height*.5f,original.center.y,1);
-            form.style.translate = new Translate(80,0,0);
+            form.style.translate = new Translate(-80,0,0);
             form.Q("master").style.marginLeft = 60;
             yield return null;
             yield return null;
-            Assert.AreEqual(original.center.x+80,form.worldBound.center.x,1);
+            Assert.AreEqual(original.center.x-80,form.worldBound.center.x,1);
             yield return DragMaster();
-            yield return Tap(new Vector2(original.x+10,original.center.y));
+            var outside = new Vector2(original.xMax-10,original.center.y);
+            Assert.IsFalse(form.worldBound.Contains(outside));
+            yield return Tap(outside);
+            Assert.IsTrue(ui.SettingsVisible);
+            Assert.IsFalse(Home.enabledInHierarchy);
+            yield return Tap(form.Q("close").worldBound.center);
             Assert.IsFalse(ui.SettingsVisible);
+            yield return TestScenes.WaitForScenes("Main");
+            Assert.IsTrue(Home.enabledInHierarchy);
         }
 
         [UnityTest]

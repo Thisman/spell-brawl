@@ -10,13 +10,6 @@ namespace SpellBrawl
     {
         protected void SyncSettings(VisualElement root)
         {
-            if (Backdrop(root,"settings-form"))
-            {
-                ui.CloseSettings();
-                ui.Audio?.Play("back");
-                return;
-            }
-
             var form = root.Q("settings-form");
             Text(form,"heading",T("Настройки","Settings"));
             ActionButton(form,"close","",Icon.X,ui.CloseSettings);
