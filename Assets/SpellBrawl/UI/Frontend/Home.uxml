@@ -25,9 +25,6 @@
                     <ui:AttributeOverrides element-name="button-slot" icon="Dices" />
                 </ui:Instance>
             </ui:VisualElement>
-            <ui:Instance name="invite" style="display: none;" class="home-action primary" template="Button">
-                <ui:AttributeOverrides element-name="button-slot" caption="Войти в AB123" icon="LogIn" />
-            </ui:Instance>
             <ui:Instance name="play" class="home-action primary" template="Button">
                 <ui:AttributeOverrides element-name="button-slot" caption="Быстрая игра" icon="Play" />
             </ui:Instance>

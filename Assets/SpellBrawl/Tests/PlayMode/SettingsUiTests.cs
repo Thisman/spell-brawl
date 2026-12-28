@@ -324,7 +324,7 @@ namespace SpellBrawl.PlayTests
             Assert.IsFalse(lobby.Q("fill").Q<Button>().enabledInHierarchy);
             Assert.AreEqual(DisplayStyle.Flex,lobby.Q("waiting").resolvedStyle.display);
             Assert.AreEqual(DisplayStyle.None,lobby.Q("start").resolvedStyle.display);
-            Assert.AreEqual(client.CanDirect,lobby.Q("direct-options").resolvedStyle.display!=DisplayStyle.None);
+            Assert.AreEqual(client.CanDirect,lobby.Q("direct").resolvedStyle.display!=DisplayStyle.None);
             if (client.CanDirect)
             {
                 var language = typeof(DocumentView).GetField("english",BindingFlags.NonPublic|BindingFlags.Instance);
@@ -336,10 +336,8 @@ namespace SpellBrawl.PlayTests
                     yield return null;
                     Assert.AreEqual(en ? "Direct connection" : "Прямое соединение",
                         lobby.Q("direct").Q<Label>("caption").text);
-                    var note = lobby.Q<Label>("direct-note");
-                    Assert.AreEqual(en ? "You may see opponents' actions sooner." :
-                        "Вы можете раньше увидеть действия соперников.",note.text);
-                    Assert.Less(note.worldBound.yMax,lobby.Q("waiting").worldBound.yMin);
+                    Assert.IsNull(lobby.Q("direct-note"));
+                    Assert.Less(lobby.Q("direct").worldBound.yMax,lobby.Q("waiting").worldBound.yMin);
                 }
             }
             room.choices = new[] {"fireball","hook","aegis"};
@@ -349,6 +347,73 @@ namespace SpellBrawl.PlayTests
             Assert.IsNotNull(ScreenRoot("Preparation").Q("choice0").Q<Button>().userData);
             controller.SendMessage("Home");
             yield return TestScenes.WaitForScenes("Main");
+        }
+
+        [UnityTest]
+        public IEnumerator InvitationStartsJoinWithoutMenuConfirmation()
+        {
+            yield return LoadHome();
+            var game = (LocalGame)controller;
+            game.OpenPage("https://play.example.org/?room=bad",BrowserSession.LoadSeat);
+            Assert.IsNull(Read<RoomClient>(game,"online"));
+
+            game.OpenPage("https://play.example.org/?lang=en&room=%20ab234%20",BrowserSession.LoadSeat);
+            var client = Read<RoomClient>(game,"online");
+            Assert.IsNotNull(client);
+            Assert.AreEqual("connecting",client.Room.phase);
+            Assert.AreEqual("AB234",Read<string>(game,"roomCode"));
+            var packet = Read<object>(client,"command");
+            Assert.IsNotNull(packet);
+            object Field(string name) => packet.GetType().GetField(name).GetValue(packet);
+            Assert.AreEqual("join",Field("t"));
+            Assert.AreEqual(Read<string>(game,"playerName").Trim(),Field("name"));
+            Assert.AreEqual(Read<int>(game,"skin"),Field("skin"));
+            Assert.AreEqual(Read<int>(game,"outfit"),Field("outfit"));
+
+            // Cancel before the first network tick. Returning home must not reuse the link.
+            game.SendMessage("Home");
+            yield return null;
+            Assert.IsNull(Read<RoomClient>(game,"online"));
+            if (!Headless) yield return WaitForLayout("Main","join");
+        }
+
+        [UnityTest]
+        public IEnumerator InvitationWaitsForSeatAndIgnoresCancelledLookup()
+        {
+            yield return LoadHome();
+            var game = (LocalGame)controller;
+            const string url = "https://play.example.org/?room=AB234";
+            System.Action<string,string> complete = null;
+            game.OpenPage(url,callback => complete = callback);
+            var pending = Read<RoomClient>(game,"online");
+            Assert.IsFalse(pending.Busy);
+            if (!Headless)
+            {
+                yield return WaitForLayout("Main","cancel");
+                Assert.AreEqual(DisplayStyle.None,Home.resolvedStyle.display);
+                yield return Tap(ScreenRoot("Main").Q("connecting").Q("cancel").worldBound.center);
+            }
+            else game.SendMessage("Home");
+            complete("AB234",new string('a',64));
+            Assert.IsFalse(RoomClient.CanResume);
+            Assert.IsFalse(pending.Busy);
+            Assert.IsNull(Read<RoomClient>(game,"online"));
+
+            var saved = typeof(RoomClient).GetField("saved",BindingFlags.Static|BindingFlags.NonPublic);
+            var previous = saved.GetValue(null);
+            try
+            {
+                game.OpenPage(url,callback => callback("AB234",new string('b',64)));
+                Assert.AreEqual("AB234",RoomClient.ResumeCode);
+                var client = Read<RoomClient>(game,"online");
+                Assert.AreSame(saved.GetValue(null),Read<object>(client,"seat"));
+                Assert.IsTrue(client.Busy);
+            }
+            finally
+            {
+                game.SendMessage("Home");
+                saved.SetValue(null,previous);
+            }
         }
 
         [UnityTest]

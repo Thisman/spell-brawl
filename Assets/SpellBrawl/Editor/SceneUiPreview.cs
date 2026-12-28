@@ -182,10 +182,7 @@ namespace SpellBrawl.Editor
             {
                 ShowPage(main,"home",page != "connecting");
                 ShowPage(main,"connecting",page == "connecting");
-                ShowPage(main,"invite",page == "invite");
-                ShowPage(main,"join",page != "invite");
                 ShowPage(main,"resume",page == "resume");
-                main.Q("play").EnableInClassList("primary",page != "invite");
             }
             if (root.Q("lobby-screen") is VisualElement lobby)
             {
@@ -286,7 +283,6 @@ namespace SpellBrawl.Editor
                 if (scene == "Main")
                 {
                     Add("Home",Home);
-                    Add("Invitation",()=>Select("invite"));
                     Add("Reconnect",()=>Select("resume"));
                     Add("Enter room code",()=>Select("home","join"));
                     Add("Connecting",Connecting);

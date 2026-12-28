@@ -36,12 +36,9 @@
             <ui:Instance name="fill" class="option" template="Switch">
                 <ui:AttributeOverrides element-name="button-slot" caption="Заполнить свободные места ботами" />
             </ui:Instance>
-            <ui:VisualElement name="direct-options">
-                <ui:Instance name="direct" class="option" template="Switch">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Прямое соединение" />
-                </ui:Instance>
-                <ui:Label name="direct-note" class="body" picking-mode="Ignore" enable-rich-text="false" text="Вы можете раньше увидеть действия соперников." />
-            </ui:VisualElement>
+            <ui:Instance name="direct" class="option" template="Switch">
+                <ui:AttributeOverrides element-name="button-slot" caption="Прямое соединение" />
+            </ui:Instance>
             <ui:VisualElement name="room-actions" class="row">
                 <ui:Instance name="leave" template="Button">
                     <ui:AttributeOverrides element-name="button-slot" caption="Выйти" icon="LogOut" />

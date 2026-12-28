@@ -57,24 +57,20 @@ namespace SpellBrawl.Tests
             var menu = preview.Root;
             Rect Box(string name) => menu.Q(name).worldBound;
             Assert.AreEqual("Быстрая игра",menu.Q("play").Q<Label>("caption").text);
-            Assert.AreEqual("Войти в AB123",menu.Q("invite").Q<Label>("caption").text);
-            menu.Q("invite").Q<Label>("caption").text = "Войти в WWWWWWWWWWWW";
-            foreach (bool invited in new[] { false, true })
+            Assert.IsNull(menu.Q("invite"));
+            Assert.AreEqual("Войти по коду",menu.Q("join").Q<Label>("caption").text);
             foreach (bool resume in new[] { false, true })
             {
-                menu.Q("invite").style.display = invited ? DisplayStyle.Flex : DisplayStyle.None;
-                menu.Q("join").style.display = invited ? DisplayStyle.None : DisplayStyle.Flex;
-                menu.Q("play").EnableInClassList("primary",!invited);
                 menu.Q("resume").style.display = resume ? DisplayStyle.Flex : DisplayStyle.None;
                 yield return preview.Layout();
                 Assert.Greater(Box("logo").height,0);
                 Assert.GreaterOrEqual(Box("logo").yMin,menu.worldBound.yMin);
                 Assert.Less(Box("logo").yMax,Box("name").yMin);
                 Assert.IsTrue(Box("name").Contains(Box("dice").center));
-                float gap = Box("customize").yMin-Box(resume ? "resume" : invited ? "create" : "join").yMax;
+                float gap = Box("customize").yMin-Box(resume ? "resume" : "join").yMax;
                 Assert.Greater(gap,0);
                 var previous = Box("name");
-                foreach (var name in new[] { "invite","play","create","join","resume","customize" })
+                foreach (var name in new[] { "play","create","join","resume","customize" })
                 {
                     if (menu.Q(name).resolvedStyle.display == DisplayStyle.None) continue;
                     var button = Box(name);
@@ -120,7 +116,7 @@ namespace SpellBrawl.Tests
             {
                 lobby.Q("start").style.display = host ? DisplayStyle.Flex : DisplayStyle.None;
                 lobby.Q("waiting").style.display = host ? DisplayStyle.None : DisplayStyle.Flex;
-                lobby.Q("direct-options").style.display = direct ? DisplayStyle.Flex : DisplayStyle.None;
+                lobby.Q("direct").style.display = direct ? DisplayStyle.Flex : DisplayStyle.None;
                 lobby.Q("code").EnableInClassList("long-code",direct);
                 lobby.Q("code").Q<Label>("caption").text = direct ? "WWWWWWWWWWWW" : "AB123";
                 yield return preview.Layout();
@@ -133,13 +129,8 @@ namespace SpellBrawl.Tests
                 if (direct)
                 {
                     LayoutPreview.AssertCaptionFits(lobby.Q("direct"));
-                    var note = lobby.Q<Label>("direct-note");
+                    Assert.IsNull(lobby.Q("direct-note"));
                     Assert.AreEqual("Прямое соединение",lobby.Q("direct").Q<Label>("caption").text);
-                    Assert.AreEqual("Вы можете раньше увидеть действия соперников.",note.text);
-                    var text = note.MeasureTextSize(note.text,note.contentRect.width,
-                        VisualElement.MeasureMode.AtMost,0,VisualElement.MeasureMode.Undefined);
-                    Assert.LessOrEqual(text.y,note.contentRect.height+1);
-                    Assert.LessOrEqual(Box("direct").yMax,note.worldBound.yMin+1);
                 }
                 LayoutPreview.AssertCaptionFits(lobby.Q("share"));
                 LayoutPreview.AssertCaptionFits(lobby.Q("code"));
@@ -164,7 +155,7 @@ namespace SpellBrawl.Tests
                     for (int j=0;j<i;j++) Assert.IsFalse(seat.Overlaps(Box("seat"+j)));
                 }
                 var action = Box(host ? "start" : "waiting");
-                Assert.Less(Box(direct ? "direct-note" : "fill").yMax,action.yMin);
+                Assert.AreEqual(16,Box("room-actions").yMin-Box(direct ? "direct" : "fill").yMax,1);
                 Assert.Less(Box("leave").xMax,action.xMin);
                 Assert.Less(action.yMax,panel.yMax);
                 if (host) Assert.AreEqual(Box("leave").height,action.height,1);

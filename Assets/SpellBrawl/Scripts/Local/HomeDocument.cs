@@ -11,7 +11,7 @@ namespace SpellBrawl
         VisualElement homePreview;
         bool OnHomePreview => homePreview?.panel != null &&
             homePreview.worldBound.Contains(ui.ScreenToUi(GameInput.Position) + homeState.root.worldBound.position);
-        (VisualElement root, bool english, string invitation, bool resume) homeState;
+        (VisualElement root, bool english, bool resume) homeState;
 
         void SyncHome(VisualElement root,bool allow)
         {
@@ -21,7 +21,6 @@ namespace SpellBrawl
                 popup = Popup.Server;
                 focusField = true;
             }
-            bool invited = !string.IsNullOrEmpty(invitation);
             bool resume = RoomClient.CanResume;
             string status = RelayPlay.Enabled ? "Unity Relay" : !ping.HasValue ? T("Подключение","Connecting")
                 : ping < 0 ? T("Без сети","Offline") : T("В сети","Online")+"   ·   "+ping+T(" мс"," ms");
@@ -38,21 +37,13 @@ namespace SpellBrawl
             }
             if (mageName.value != playerName) mageName.SetValueWithoutNotify(playerName);
             if (editingName && GameInput.Enter) mageName.Blur();
-            var state = (root,english,invitation,resume);
+            var state = (root,english,resume);
             if (state == homeState) return;
             homeState = state;
             homePreview = root.Q("home-preview");
             Text(root,"version","v"+Application.version);
-            Show(root.Q("invite"),invited);
-            Show(root.Q("join"),!invited);
             Show(root.Q("resume"),resume);
-            root.Q("play").EnableInClassList("primary",!invited);
             ActionButton(root,"dice","",Icon.Dices,RandomNickname).tooltip = T("Случайный","Random");
-            ActionButton(root,"invite",T("Войти в ","Join ")+invitation,Icon.LogIn,() =>
-            {
-                roomCode = invitation;
-                Connect("join");
-            });
             ActionButton(root,"play",T("Быстрая игра","Quick Play"),Icon.Play,StartRound);
             ActionButton(root,"create",T("Создать игру","Create Game"),Icon.Plus,()=>Connect("create"));
             ActionButton(root,"resume",T("Вернуться в комнату","Reconnect"),Icon.RotateCw,()=>Connect("resume"));

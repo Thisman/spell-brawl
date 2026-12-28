@@ -26,13 +26,6 @@
 .lobby #roster { flex-wrap: wrap; }
 .lobby .seat { width: 49%; margin-bottom: 6px; flex-shrink: 0; }
 .lobby #fill { margin-top: 4px; }
-.lobby #direct-note {
-    margin-left: 58px;
-    white-space: normal;
-    font-size: 14px;
-    color: var(--parchment);
-    -unity-text-align: middle-left;
-}
 .lobby #leave { width: 168px; }
 .lobby #start { width: 260px; }
 .lobby #waiting { width: 70%; color: var(--mint); -unity-text-align: middle-right; }

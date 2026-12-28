@@ -217,7 +217,7 @@ namespace SpellBrawl.Editor
                     sharedContext==null ? "seat="+label : ""}.Where(x=>x.Length>0));
                 await Call("Page.navigate",new {url=location.Uri.AbsoluteUri});
                 await Wait("Unity WebGL assets",()=>wasm && data,60);
-                await Wait("Unity menu",()=>ready,60);
+                await Wait("Unity startup",()=>ready,60);
                 await Task.Delay(500);
             }
 
@@ -396,9 +396,16 @@ namespace SpellBrawl.Editor
 
             public async Task Screenshot(string name,bool check=true)
             {
-                var result=await Call("Page.captureScreenshot",new {format="png",fromSurface=true,
-                    clip=new {x=0,y=0,width=Width,height=Height,scale=1}},check);
-                byte[] png=Convert.FromBase64String((string)result["data"]);
+                // A room phase may already have changed while Unity still displays Loading.
+                byte[] png;
+                for (int attempt=0;;attempt++)
+                {
+                    var result=await Call("Page.captureScreenshot",new {format="png",fromSurface=true,
+                        clip=new {x=0,y=0,width=Width,height=Height,scale=1}},check);
+                    png=Convert.FromBase64String((string)result["data"]);
+                    if (!check || png.Length>=20_000 || attempt==8) break;
+                    await Task.Delay(200);
+                }
                 string file=Path.Combine(Output,(sharedContext==null ? "" : "two-tabs-")+name+".png");
                 await File.WriteAllBytesAsync(file,png);
                 Debug.Log(file);
@@ -617,7 +624,9 @@ namespace SpellBrawl.Editor
                 Check((int)saved["outfit"]==57,"The saved outfit did not reach the lobby. Outfit was "+saved["outfit"]);
             }
             string code=(string)host.Room["code"];
-            await host.Click(138,relay ? 547 : 513);
+            // The first lobby snapshot precedes the additive scene's layout.
+            await Task.Delay(350);
+            await host.Click(138,relay ? 525 : 501);
             await host.Wait("disable bot fill",()=>!(bool)host.Room["fill"]);
             string invitation=url+(relay ? "&" : "?")+"room="+code;
             Check(RoomClient.InviteCode(invitation)==code,"The generated room code is invalid");
@@ -629,18 +638,13 @@ namespace SpellBrawl.Editor
                 await guest.Screenshot("typed-code");
                 await guest.Click(640,457);
             }
-            else
-            {
-                await guest.Screenshot("invite");
-                await guest.Click(307,418);
-            }
             await guest.Wait("join",()=>guest.Phase("lobby"),relay ? 55 : 15);
             Check((string)guest.Room["code"]==code && (string)guest.State["id"]!=
                 (string)host.State["id"],"Invitation did not join as a separate player");
             await host.Wait("two players",()=>host.Room["players"].Count()==2);
             await host.Screenshot("lobby");
             await guest.ReloadAndResume("lobby");
-            await host.Click(1036,relay ? 605 : 639);
+            await host.Click(1036,relay ? 589 : 613);
             async Task Battle(Tab tab,string name)
             {
                 await tab.Wait("draft",()=>tab.Phase("draft"));
@@ -655,6 +659,8 @@ namespace SpellBrawl.Editor
                 await Task.Delay(350);
                 await tab.Key("w","KeyW",87);
                 await tab.Key(" ","Space",32);
+                // Chromium refuses pointer lock in the background host tab.
+                if (tab == host) await tab.Key("v","KeyV",86);
                 await tab.Click(567,649);
                 await tab.Wait("authoritative action acknowledgment",()=>(int)tab.State["ack"]>0);
                 await tab.Screenshot(name+"-play");

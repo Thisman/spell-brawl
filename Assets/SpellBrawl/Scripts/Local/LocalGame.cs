@@ -71,18 +71,31 @@ namespace SpellBrawl
             metrica = RelayPlay.Enabled && SpellBrawl_StartMetrica(Application.version)!=0;
 #endif
             if (GameEntry.Testing) Debug.Log("SB_TEST ready");
-            invitation = RoomClient.InviteCode(Application.absoluteURL);
-            if (RoomClient.CanResume)
+            OpenPage(Application.absoluteURL, BrowserSession.LoadSeat);
+        }
+
+        internal delegate void SeatLoader(Action<string,string> complete);
+
+        internal void OpenPage(string url, SeatLoader loadSeat)
+        {
+            string invitation = RoomClient.InviteCode(url);
+            string saved = RoomClient.ResumeCode;
+            if (saved.Length != 0 && (invitation.Length == 0 || invitation == saved))
             {
-                if (invitation.Length == 0 || invitation == RoomClient.ResumeCode) Connect("resume");
+                Connect("resume");
+                return;
+            }
+            if (invitation.Length != 0)
+            {
+                roomCode = invitation;
+                Connect("join", saved.Length == 0 ? loadSeat : null);
                 return;
             }
             int version = menuVersion;
-            BrowserSession.LoadSeat((code,key) =>
+            loadSeat((code,key) =>
             {
                 // A slow response must never interrupt a new game or dialogue.
                 if (!this || version != menuVersion || Room != null || popup != Popup.None) return;
-                if (invitation.Length != 0 && code != invitation) return;
                 if (RoomClient.RestoreSeat(code,key)) Connect("resume");
             });
         }
@@ -122,7 +135,6 @@ namespace SpellBrawl
             CloseCustomization();
             ++menuVersion;
             if (Room != null) ReportExit();
-            if (Room != null && Room.phase != "connecting") invitation = "";
             nextPick = 0;
             online?.Dispose();
             online = null;

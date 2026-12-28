@@ -11,8 +11,9 @@ namespace SpellBrawl
     [DisallowMultipleComponent]
     public sealed class DedicatedServer : MonoBehaviour
     {
-        [SerializeField] ushort port=7777;
-        [SerializeField] ushort httpPort=4174;
+        internal const ushort GamePort=7777, HttpPort=4174;
+        [SerializeField] ushort port=GamePort;
+        [SerializeField] ushort httpPort=HttpPort;
         UnityArenaServer arena;
         UnityRoomHost transport;
         WebHost web;
@@ -34,17 +35,28 @@ namespace SpellBrawl
         void Awake()
         {
             Application.runInBackground=true;
+#if UNITY_EDITOR
+            if (RoomClient.PlayEndpoint.Length!=0)
+            {
+                Open(Path.GetFullPath("Builds/Web"),"Library/SpellBrawl/LocalRooms",false,null);
+                return;
+            }
+#endif
             Application.targetFrameRate=60;
             QualitySettings.vSyncCount=0;
+            if(ushort.TryParse(Argument("-gamePort"),out ushort game))port=game;
+            if(ushort.TryParse(Argument("-httpPort"),out ushort http))httpPort=http;
+            Open(Argument("-webRoot",DefaultWebRoot()),Argument("-roomData"),
+                Array.IndexOf(Environment.GetCommandLineArgs(),"-listenAll")>=0,Argument("-publicOrigin"));
+        }
+
+        void Open(string root,string directory,bool listenAll,string origin)
+        {
             try
             {
-                if(ushort.TryParse(Argument("-gamePort"),out ushort game))port=game;
-                if(ushort.TryParse(Argument("-httpPort"),out ushort http))httpPort=http;
-                string root=Argument("-webRoot",DefaultWebRoot());
-                arena=new UnityArenaServer(directory:Argument("-roomData"),backgroundSaves:true);
-                bool listenAll=Array.IndexOf(Environment.GetCommandLineArgs(),"-listenAll")>=0;
+                arena=new UnityArenaServer(directory:directory,backgroundSaves:true);
                 transport=new UnityRoomHost(arena.Exchange,port,listenAll);
-                if(httpPort>0)web=new WebHost(root,httpPort,arena.Exchange,Argument("-publicOrigin"));
+                if(httpPort>0)web=new WebHost(root,httpPort,arena.Exchange,origin);
                 Debug.Log($"Spell Brawl server ready. Unity Transport {transport.Port}/ws, HTTP {httpPort}, web root {root}");
             }
             catch(Exception e)

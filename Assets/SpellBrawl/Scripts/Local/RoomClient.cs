@@ -14,12 +14,23 @@ namespace SpellBrawl
     public sealed partial class RoomClient : IDisposable
     {
         const string Pref="spellbrawl.api", Token="spellbrawl.token", DirectPref="spellbrawl.direct";
-        const string DefaultEndpoint="http://127.0.0.1:4174/api";
+        internal const string DefaultEndpoint="http://127.0.0.1:4174/api";
+#if UNITY_EDITOR
+        // A separate Play + Server launch must not overwrite the user's F8 setting.
+        internal static string PlayEndpoint
+        {
+            get => UnityEditor.SessionState.GetString("SpellBrawl.PlayEndpoint","");
+            set => UnityEditor.SessionState.SetString("SpellBrawl.PlayEndpoint",value);
+        }
+#endif
 
         public static string Endpoint
         {
             get
             {
+#if UNITY_EDITOR
+                if (PlayEndpoint.Length!=0) return PlayEndpoint;
+#endif
                 if (Application.platform==RuntimePlatform.WebGLPlayer)
                     return new Uri(new Uri(Application.absoluteURL),"/api").AbsoluteUri;
                 if (RoomNetworkSettings.Native)
@@ -35,6 +46,9 @@ namespace SpellBrawl
                 string url=string.IsNullOrWhiteSpace(value) ? DefaultEndpoint : value.Trim().TrimEnd('/');
                 if (Uri.TryCreate(url,UriKind.Absolute,out var uri) && uri.AbsolutePath=="/")
                     url=uri.GetLeftPart(UriPartial.Authority)+"/api";
+#if UNITY_EDITOR
+                if (PlayEndpoint.Length!=0) { PlayEndpoint=url; return; }
+#endif
                 PlayerPrefs.SetString(Pref,url);
             }
         }

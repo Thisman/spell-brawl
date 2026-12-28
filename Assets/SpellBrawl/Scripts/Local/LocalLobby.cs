@@ -33,15 +33,12 @@ namespace SpellBrawl
             root.Q("fill").EnableInClassList("checked",Room.fill);
             ActionButton(root,"fill",T("Заполнить свободные места ботами","Fill empty slots with bots"),
                 null,()=>online.Settings(!Room.fill),editable);
-            Show(root.Q("direct-options"),online.CanDirect);
+            Show(root.Q("direct"),online.CanDirect);
             if (online.CanDirect)
             {
                 root.Q("direct").EnableInClassList("checked",online.Direct);
                 ActionButton(root,"direct",T("Прямое соединение","Direct connection"),null,
                     ()=>online.SetDirect(!online.Direct),!online.Busy);
-                Text(root,"direct-note",T(
-                    "Вы можете раньше увидеть действия соперников.",
-                    "You may see opponents' actions sooner."));
             }
 
             ActionButton(root,"leave",T("Выйти","Leave"),Icon.LogOut,ExitRoom);

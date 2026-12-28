@@ -28,8 +28,8 @@ public static class Share
             ? en ? $"Spell Brawl · Invitation to room {code}" : $"Spell Brawl · Приглашение в комнату {code}"
             : en ? "Spell Brawl · Mage Arena" : "Spell Brawl · Арена магов";
         string desc=invite
-            ? en ? $"You’re invited to the arena! Open this link on a computer or tablet and select “Join {code}”."
-                 : $"Тебя зовут на арену! Открой ссылку на компьютере или планшете и нажми «Войти в {code}»."
+            ? en ? $"Open this link to join room {code} automatically."
+                 : $"Открой ссылку, чтобы автоматически войти в комнату {code}."
             : en ? "Pick your spells and knock your friends into lava. Play a free-for-all with up to 10 players in your browser."
                  : "Выбирай заклинания и сталкивай друзей в лаву. До 10 игроков в браузере. Каждый за себя.";
         string alt=en ? "Two mages clash on floating islands beneath the Spell Brawl logo"

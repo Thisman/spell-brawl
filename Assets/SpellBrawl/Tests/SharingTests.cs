@@ -25,9 +25,9 @@ namespace SpellBrawl.Tests
         Assert.IsTrue(jpg[0]==255 && jpg[1]==216 && jpg[^2]==255 && jpg[^1]==217,"published JPEG");
         string invite=Share.Markup(origin," m2xp9 ",null);
         Assert.IsTrue(invite.Contains("rel=\"canonical\" href=\""+origin+"?room=M2XP9\"") &&
-            invite.Contains("Войти в M2XP9") && invite.Contains(picture),"normalized invite link");
+            invite.Contains("автоматически войти в комнату M2XP9") && invite.Contains(picture),"normalized invite link");
         string en=Share.Markup(origin,"m2xp9","en");
-        Assert.IsTrue(en.Contains("en_US") && en.Contains("Join M2XP9") &&
+        Assert.IsTrue(en.Contains("en_US") && en.Contains("join room M2XP9 automatically") &&
             en.Contains(origin+"?room=M2XP9&amp;lang=en"),"English invite link");
         string english=Share.Markup(origin,null,"en");
         Assert.IsTrue(english.Contains("Spell Brawl · Mage Arena") && english.Contains("free-for-all") &&

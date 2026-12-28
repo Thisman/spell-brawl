@@ -32,11 +32,11 @@ namespace SpellBrawl
             public string op,code,key;
         }
 
-        static void Send(SeatRequest packet, Action<string,string> restore=null)
+        static bool TrySend(SeatRequest packet, Action<string,string> restore=null)
         {
-            if (RelayPlay.Enabled || Application.platform!=RuntimePlatform.WebGLPlayer) return;
+            if (RelayPlay.Enabled || Application.platform!=RuntimePlatform.WebGLPlayer) return false;
             var url = new Uri(new Uri(Application.absoluteURL), "/seat/"+ScopeId(RoomClient.Endpoint, Application.absoluteURL));
-            if (url.Scheme!=Uri.UriSchemeHttps && !url.IsLoopback) return;
+            if (url.Scheme!=Uri.UriSchemeHttps && !url.IsLoopback) return false;
             var request=UnityWebRequest.Post(url.AbsoluteUri, JsonUtility.ToJson(packet), "application/json");
             request.timeout=4;
             request.redirectLimit=0;
@@ -46,23 +46,34 @@ namespace SpellBrawl
                 {
                     using (request)
                     {
-                        if (restore==null || request.result!=UnityWebRequest.Result.Success) return;
-                        SeatRequest reply;
-                        try { reply=JsonUtility.FromJson<SeatRequest>(request.downloadHandler.text); }
-                        catch (ArgumentException) { return; }
-                        if (reply?.key?.Length==64 && reply.code?.Length==5)
-                            restore(reply.code,reply.key);
+                        if (restore==null) return;
+                        SeatRequest reply=null;
+                        if (request.result==UnityWebRequest.Result.Success)
+                        {
+                            try { reply=JsonUtility.FromJson<SeatRequest>(request.downloadHandler.text); }
+                            catch (ArgumentException) { }
+                        }
+                        restore(reply?.code,reply?.key);
                     }
                 };
+                return true;
             }
-            catch (InvalidOperationException) { request.Dispose(); }
+            catch (InvalidOperationException)
+            {
+                request.Dispose();
+                return false;
+            }
         }
 
         internal static void SaveSeat(string code,string key) =>
-            Send(new SeatRequest {op="save", code=code, key=key});
-        internal static void ForgetSeat() => Send(new SeatRequest {op="clear"});
-        internal static void LoadSeat(Action<string,string> restore) =>
-            Send(new SeatRequest {op="load"},restore);
+            TrySend(new SeatRequest {op="save", code=code, key=key});
+        internal static void ForgetSeat() => TrySend(new SeatRequest {op="clear"});
+
+        // A missing cookie or unavailable endpoint must also complete a pending invitation.
+        internal static void LoadSeat(Action<string,string> complete)
+        {
+            if (!TrySend(new SeatRequest {op="load"},complete)) complete(null,null);
+        }
 
         public static string Get(string key) => PlayerPrefs.GetString(Scope(key),null);
 

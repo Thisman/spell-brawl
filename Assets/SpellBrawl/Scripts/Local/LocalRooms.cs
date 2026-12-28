@@ -13,7 +13,6 @@ namespace SpellBrawl
         RoomClient online;
         SoloRoom Room => online?.Room ?? session?.Room;
         double Remaining => online != null ? online.Remaining(Now) : session.Remaining(Now);
-        string invitation = "";
         string roomCode = "", server = "", lastPhase, notice;
         double noticeUntil;
         int previousPlayers;
@@ -59,7 +58,7 @@ namespace SpellBrawl
             else session.Input(command);
         }
 
-        void Connect(string action)
+        void Connect(string action, SeatLoader loadSeat = null)
         {
             if (action == "resume" && !RoomClient.CanResume) return;
             if (action != "resume" && string.IsNullOrWhiteSpace(playerName))
@@ -86,7 +85,19 @@ namespace SpellBrawl
             online.Left += Home;
             online.Error += NetworkError;
             if (action == "resume") online.Resume();
-            else if (action == "join") online.Join(roomCode, playerName.Trim(), skin, outfit);
+            else if (action == "join")
+            {
+                var client = online;
+                void JoinOrResume(string code, string key)
+                {
+                    // Cancellation or a new connection supersedes a pending cookie lookup.
+                    if (!this || online != client) return;
+                    if (code == roomCode && RoomClient.RestoreSeat(code,key)) client.Resume();
+                    else client.Join(roomCode, playerName.Trim(), skin, outfit);
+                }
+                if (loadSeat != null) loadSeat(JoinOrResume);
+                else JoinOrResume(null,null);
+            }
             else online.Create(playerName.Trim(), skin, outfit);
         }
 
