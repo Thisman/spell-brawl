@@ -1,4 +1,4 @@
-#outfit-close { display: none; }
+#outfit-close, #outfit-name { display: none; }
 /* Reserve space below the scrolling grid for the two rows of actions. */
 #content #portrait-panel { bottom: 160px; }
 #animations {

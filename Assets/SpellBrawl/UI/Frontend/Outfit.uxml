@@ -9,6 +9,7 @@
             <ui:Instance name="outfit-close" template="Button" class="close">
                 <ui:AttributeOverrides element-name="button-slot" icon="X" />
             </ui:Instance>
+            <ui:Label name="outfit-name" class="heading" picking-mode="Ignore" />
             <ui:ScrollView name="portrait-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
                 <ui:Instance name="characters" class="row" template="OutfitRack" picking-mode="Ignore" />
             </ui:ScrollView>

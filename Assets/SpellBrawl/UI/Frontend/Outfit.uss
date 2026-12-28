@@ -8,6 +8,14 @@
     margin-right: 26px;
 }
 .outfit-screen #outfit-close { margin-bottom: 12px; }
+#outfit-name {
+    position: absolute;
+    top: 0;
+    left: 64px;
+    right: 0;
+    height: var(--control-size);
+    font-size: 20px;
+}
 #portrait-scroll { flex-grow: 1; }
 #characters {
     flex-wrap: wrap;

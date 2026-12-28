@@ -531,8 +531,12 @@ namespace SpellBrawl.PlayTests
             yield return OpenMainCustomization();
             var display = Read<DressingRoom>(controller,"display");
             Assert.AreEqual((170,3),(display.Hero.Outfit,display.Hero.Skin));
+            var label = Wardrobe.Q<Label>("outfit-name");
+            bool english = Read<bool>(controller,"english");
+            Assert.AreEqual(OutfitEditor.CharacterName(english,1),label.text);
             yield return Press(Key.UpArrow);
             Assert.AreEqual(OutfitCode.ForCharacter(OutfitCode.Count),display.Hero.Outfit);
+            Assert.AreEqual(OutfitEditor.CharacterName(english,OutfitCode.Count),label.text);
             yield return Press(Key.DownArrow);
             Assert.AreEqual(OutfitCode.ForCharacter(1),display.Hero.Outfit);
             yield return Press(Key.RightArrow);
@@ -572,6 +576,8 @@ namespace SpellBrawl.PlayTests
             int chosen = OutfitCode.ForCharacter(2);
             Assert.AreEqual(chosen,PlayerPrefs.GetInt(Outfit));
             Assert.IsTrue(Wardrobe.Q("character-2").ClassListContains("chosen"));
+            Assert.AreEqual(Read<bool>(controller,"english") ? "Chef Cannoli" : "Шеф Канноли",
+                Wardrobe.Q<Label>("outfit-name").text);
             Assert.IsFalse(ui.SettingsVisible);
             Assert.IsNotNull(Read<object>(controller,"customization"));
             Assert.AreEqual(chosen,Read<DressingRoom>(controller,"display").Hero.Outfit);

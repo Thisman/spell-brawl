@@ -33,7 +33,10 @@ namespace SpellBrawl
                 button.tooltip = close == null ? OutfitEditor.CharacterName(english,i) : "";
             }
             if (close != null)
+            {
+                Text(root,"outfit-name",OutfitEditor.CharacterName(english,current));
                 ActionButton(root,"outfit-close","",Icon.X,close).tooltip = T("Назад · Esc","Back · Esc");
+            }
         }
     }
 

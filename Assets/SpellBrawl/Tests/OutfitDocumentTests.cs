@@ -9,7 +9,7 @@ namespace SpellBrawl.Tests
     public sealed class OutfitDocumentTests
     {
         [UnityTest]
-        public IEnumerator WardrobeShowsOnlyPortraitsAndClose()
+        public IEnumerator WardrobeShowsPortraitsNameAndClose()
         {
             using var preview = new LayoutPreview("Frontend/Outfit",980,720);
             yield return preview.Layout();
@@ -17,6 +17,7 @@ namespace SpellBrawl.Tests
             Assert.AreEqual(OutfitCode.Count+1,view.Query<Button>().ToList().Count);
             Assert.AreEqual(OutfitCode.Count,view.Query<Button>(className:"selection-cell").ToList().Count);
             Assert.AreEqual(48,view.Q("outfit-close").worldBound.height,1);
+            Assert.AreEqual(PickingMode.Ignore,view.Q<Label>("outfit-name").pickingMode);
             Assert.IsNotNull(view.Q("outfit-preview"));
             var portraits = view.Q("characters");
             Assert.AreEqual(1,portraits.Query(className:"chosen").ToList().Count);
@@ -75,9 +76,24 @@ namespace SpellBrawl.Tests
                     Assert.AreEqual(new Length(28),icon.resolvedStyle.backgroundSize.y,screen);
                 }
                 var close = root.Q("outfit-close");
+                var heroName = root.Q<Label>("outfit-name");
                 if (screen == "Wardrobe")
                 {
                     Assert.AreEqual(DisplayStyle.Flex,close.resolvedStyle.display);
+                    Assert.AreEqual(DisplayStyle.Flex,heroName.resolvedStyle.display);
+                    Assert.Greater(heroName.worldBound.xMin,close.worldBound.xMax);
+                    Assert.AreEqual(close.worldBound.center.y,heroName.worldBound.center.y,1);
+                    Assert.LessOrEqual(heroName.worldBound.xMax,scroll.xMax);
+                    Assert.Less(heroName.worldBound.yMax,scroll.yMin);
+                    for (int i=1;i<=OutfitCode.Count;i++)
+                    foreach (bool english in new[] {false,true})
+                    {
+                        string name = OutfitEditor.CharacterName(english,i);
+                        var size = heroName.MeasureTextSize(name,0,VisualElement.MeasureMode.Undefined,
+                            0,VisualElement.MeasureMode.Undefined);
+                        Assert.LessOrEqual(size.x,heroName.contentRect.width,name);
+                        Assert.LessOrEqual(size.y,heroName.contentRect.height,name);
+                    }
                     Assert.AreEqual(root.worldBound.yMin+28,close.worldBound.yMin,1,screen);
                     Assert.AreEqual(close.worldBound.xMin,first.xMin,1,screen);
                     Assert.AreEqual(close.worldBound.yMax+12,first.yMin,1,screen);
@@ -85,6 +101,7 @@ namespace SpellBrawl.Tests
                     continue;
                 }
                 Assert.AreEqual(DisplayStyle.None,close.resolvedStyle.display);
+                Assert.AreEqual(DisplayStyle.None,heroName.resolvedStyle.display);
                 Assert.AreEqual(root.worldBound.yMin+28,first.yMin,1,screen);
                 var controls = root.Q("animations");
                 Assert.AreEqual(24,controls.worldBound.yMin-scroll.yMax,1,screen);
