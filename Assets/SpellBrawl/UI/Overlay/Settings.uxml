@@ -16,9 +16,6 @@
                 <ui:Instance name="sound" class="selected" template="Button">
                     <ui:AttributeOverrides element-name="button-slot" caption="Звук" />
                 </ui:Instance>
-                <ui:Instance name="graphics" template="Button">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Графика" />
-                </ui:Instance>
                 <ui:Instance name="controls" template="Button">
                     <ui:AttributeOverrides element-name="button-slot" caption="Управление" />
                 </ui:Instance>
@@ -36,36 +33,6 @@
                     </ui:Instance>
                     <ui:Instance name="mute" class="option" template="Switch">
                         <ui:AttributeOverrides element-name="button-slot" caption="Выключить звук" />
-                    </ui:Instance>
-                </ui:VisualElement>
-                <ui:VisualElement name="graphics-page" class="settings-list" style="display: none;">
-                    <ui:VisualElement class="row graphic-option">
-                        <ui:Label name="display" class="stretch" text="Разрешение экрана" />
-                        <ui:Label name="native" class="graphic-value" text="Авто · 1280 × 720" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="row graphic-option">
-                        <ui:Label name="resolution" class="stretch" text="Масштаб 3D" />
-                        <ui:Instance name="lower" class="square" template="Button">
-                            <ui:AttributeOverrides element-name="button-slot" caption="" icon="ChevronLeft" />
-                        </ui:Instance>
-                        <ui:Label name="pixels" class="graphic-value inset" text="100% · 1280 × 720" />
-                        <ui:Instance name="higher" class="square" template="Button">
-                            <ui:AttributeOverrides element-name="button-slot" caption="" icon="ChevronRight" />
-                        </ui:Instance>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="row graphic-option">
-                        <ui:Label name="aa" class="stretch" text="Сглаживание" />
-                        <ui:Instance name="less-aa" class="square" template="Button">
-                            <ui:AttributeOverrides element-name="button-slot" caption="" icon="ChevronLeft" />
-                        </ui:Instance>
-                        <ui:Label name="samples" class="graphic-value inset" text="MSAA 4×" />
-                        <ui:Instance name="more-aa" class="square" template="Button">
-                            <ui:AttributeOverrides element-name="button-slot" caption="" icon="ChevronRight" />
-                        </ui:Instance>
-                    </ui:VisualElement>
-                    <ui:Label name="graphics-hint" class="settings-note" text="Уменьшите масштаб 3D, чтобы повысить частоту кадров." />
-                    <ui:Instance name="reset-graphics" class="restore" template="Button">
-                        <ui:AttributeOverrides element-name="button-slot" caption="Сбросить графику" />
                     </ui:Instance>
                 </ui:VisualElement>
                 <ui:VisualElement name="controls-page" class="settings-list" style="display: none;">

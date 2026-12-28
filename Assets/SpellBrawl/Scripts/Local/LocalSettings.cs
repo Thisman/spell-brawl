@@ -20,20 +20,12 @@ namespace SpellBrawl
                 form.Q(name).EnableInClassList("selected",ui.Page==page);
             }
             Tab("sound",T("Звук","Sound"),Page.Sound);
-            Tab("graphics",T("Графика","Graphics"),Page.Graphics);
             Tab("controls",T("Управление","Controls"),Page.Controls);
 
             var body = form.Q("settings-body");
             var audio = PageRoot(body,"audio-page",ui.Page==Page.Sound);
-            var graphics = PageRoot(body,"graphics-page",ui.Page==Page.Graphics);
             var controls = PageRoot(body,"controls-page",ui.Page==Page.Controls);
             var scroll = body.Q("settings-scroll");
-            if (ui.Page==Page.Graphics)
-            {
-                Show(scroll,false);
-                SyncGraphics(graphics);
-                return;
-            }
 
             bool sound = ui.Page==Page.Sound;
             var page = sound ? audio : controls;
@@ -125,25 +117,6 @@ namespace SpellBrawl
             Row(5,T("Прыжок","Jump"));
             for (int i=1;i<=3;i++) Row(i,T("Заклинание ","Spell ")+i);
             Row(4,T("Ульта","Ultimate"));
-        }
-
-        void SyncGraphics(VisualElement page)
-        {
-            var settings = ui.Settings;
-            ActionButton(page,"lower","",Icon.ChevronLeft,()=>settings.StepScale(-1));
-            ActionButton(page,"higher","",Icon.ChevronRight,()=>settings.StepScale(1));
-            ActionButton(page,"less-aa","",Icon.ChevronLeft,()=>settings.StepSamples(-1));
-            ActionButton(page,"more-aa","",Icon.ChevronRight,()=>settings.StepSamples(1));
-            ActionButton(page,"reset-graphics",T("Сбросить графику","Reset graphics"),null,settings.ResetGraphics);
-            Text(page,"display",T("Разрешение экрана","Display resolution"));
-            Text(page,"native",T("Авто","Auto")+" · "+Screen.width+" × "+Screen.height);
-            Text(page,"resolution",T("Масштаб 3D","Render scale"));
-            var pixels = settings.RenderSize(Screen.width,Screen.height);
-            Text(page,"pixels",settings.RenderPercent+"% · "+pixels.x+" × "+pixels.y);
-            Text(page,"aa",T("Сглаживание","Anti-aliasing"));
-            Text(page,"samples",settings.Samples==1 ? T("Выкл.","Off") : "MSAA "+settings.Samples+"×");
-            Text(page,"graphics-hint",T("Уменьшите масштаб 3D, чтобы повысить частоту кадров.",
-                "Lower the render scale to improve frame rate."));
         }
     }
 }

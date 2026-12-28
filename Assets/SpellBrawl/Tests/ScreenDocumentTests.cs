@@ -340,11 +340,10 @@ namespace SpellBrawl.Tests
             Assert.IsNull(overlay.Q("settings"));
             var settings = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(Base+"UI/Settings.uxml").CloneTree().Q("settings");
             Assert.IsNotNull(settings);
-            var graphics = settings.Q("graphics-page");
-            Assert.IsNotNull(graphics.Q<Label>("pixels"));
-            Assert.IsNull(graphics.Q("details"));
+            Assert.AreEqual(2,settings.Q("settings-tabs").childCount);
+            Assert.AreEqual(2,settings.Query(className:"settings-list").ToList().Count);
             Assert.AreEqual(5,settings.Query<Slider>().ToList().Count);
-            foreach (var field in new[] {"sound","graphics","controls","close","done","mute","invert"})
+            foreach (var field in new[] {"sound","controls","close","done","mute","invert"})
                 Assert.IsNotNull(settings.Q(field).Q<Button>(),field);
             Assert.IsNotNull(overlay.Q("dialog").Q<TextField>("input"));
             Assert.IsNotNull(overlay.Q("pause").Q("preferences").Q<Button>());

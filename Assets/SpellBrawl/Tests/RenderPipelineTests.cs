@@ -13,6 +13,9 @@ namespace SpellBrawl.Tests
         {
             var pipeline = GraphicsSettings.defaultRenderPipeline;
             Assert.IsInstanceOf<UniversalRenderPipelineAsset>(pipeline);
+            var urp = (UniversalRenderPipelineAsset)pipeline;
+            Assert.AreEqual(1f,urp.renderScale);
+            Assert.AreEqual(4,urp.msaaSampleCount);
             for (int level = 0; level < QualitySettings.names.Length; level++)
             {
                 var selected = QualitySettings.GetRenderPipelineAssetAt(level);

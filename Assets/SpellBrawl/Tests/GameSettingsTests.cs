@@ -19,38 +19,10 @@ namespace SpellBrawl.Tests
         [TearDown]
         public void Clean()
         {
-            foreach (string key in new[]{"masterVolume","uiVolume","battleVolume","mute","sensitivity","scrollSpeed","invertY","resolutionHeight","renderPercent","msaa"})
+            foreach (string key in new[]{"masterVolume","uiVolume","battleVolume","mute","sensitivity","scrollSpeed","invertY"})
                 PlayerPrefs.DeleteKey(prefix+key);
             for (int i=0;i<6;i++) PlayerPrefs.DeleteKey(prefix+"binding."+i);
             PlayerPrefs.Save();
-        }
-
-        [Test]
-        public void GraphicsDefaultToNativeAndIgnoreOldHeight()
-        {
-            PlayerPrefs.SetInt(prefix+"resolutionHeight",720);
-            PlayerPrefs.SetInt(prefix+"renderPercent",120);
-            PlayerPrefs.SetInt(prefix+"msaa",3);
-            settings = new GameSettings(prefix);
-            Assert.AreEqual(100,settings.RenderPercent);
-            Assert.AreEqual(4,settings.Samples);
-            Assert.AreEqual(new Vector2Int(2560,1440),settings.RenderSize(2560,1440));
-            foreach (int percent in new[]{90,80,70,60,50,100})
-            {
-                settings.StepScale(-1);
-                Assert.AreEqual(percent,new GameSettings(prefix).RenderPercent);
-            }
-            settings.StepScale(1);
-            Assert.AreEqual(new Vector2Int(960,540),settings.RenderSize(1920,1080));
-            Assert.AreEqual(new Vector2Int(540,1200),settings.RenderSize(1080,2400));
-            foreach (int count in new[]{1,2,4,1})
-            {
-                settings.StepSamples(1);
-                Assert.AreEqual(count,new GameSettings(prefix).Samples);
-            }
-            settings.ResetGraphics();
-            Assert.AreEqual(100,new GameSettings(prefix).RenderPercent);
-            Assert.AreEqual(4,new GameSettings(prefix).Samples);
         }
 
         [Test]

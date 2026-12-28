@@ -5,8 +5,6 @@
     "SpellBrawl",
     "Unity.Networking.Transport",
     "Unity.Collections",
-    "Unity.RenderPipelines.Universal.Runtime",
-    "Unity.RenderPipelines.Core.Runtime",
     "Unity.InputSystem"
   ],
   "optionalUnityReferences": [

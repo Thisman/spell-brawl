@@ -5,7 +5,7 @@ namespace SpellBrawl
 {
     public sealed partial class LocalUi
     {
-        internal enum SettingsPage { Sound, Graphics, Controls }
+        internal enum SettingsPage { Sound, Controls }
         internal enum Slider { None, Master, Interface, Battle, Sensitivity, Scroll }
 
         public bool SettingsVisible { get; private set; }

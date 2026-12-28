@@ -38,7 +38,6 @@ namespace SpellBrawl
         public GameSettings Settings { get; } = new GameSettings();
         public LocalUi(GameObject camera = null)
         {
-            Settings.ApplyGraphics();
             if (!camera && Camera.main) camera = Camera.main.gameObject;
             if (camera) Audio = new LocalAudio(camera,Settings);
             pointerButton.performed+=CaptureButton;
@@ -55,7 +54,6 @@ namespace SpellBrawl
         public void Dispose()
         {
             Settings.Save();
-            Settings.ReleaseGraphics();
             pointerButton.Dispose();
             Audio?.Dispose();
             Focus(null);

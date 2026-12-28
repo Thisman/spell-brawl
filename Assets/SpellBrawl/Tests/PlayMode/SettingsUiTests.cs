@@ -26,7 +26,7 @@ namespace SpellBrawl.PlayTests
             keys = InputSystem.AddDevice<Keyboard>();
             InputSystem.EnableDevice(keys);
             keys.MakeCurrent();
-            foreach (var key in new[]{"masterVolume","uiVolume","battleVolume","mute","sensitivity","scrollSpeed","invertY","resolutionHeight","renderPercent","msaa","outfit",
+            foreach (var key in new[]{"masterVolume","uiVolume","battleVolume","mute","sensitivity","scrollSpeed","invertY","outfit",
                 "binding.0","binding.1","binding.2","binding.3","binding.4","binding.5"})
             {
                 string path = "spellbrawl."+key;
@@ -650,9 +650,15 @@ namespace SpellBrawl.PlayTests
             yield return Load<LocalGame>("Main");
             yield return OpenMainSettings();
             var close = Form.Q("close").Q<Button>().worldBound;
-            foreach (string name in new[] {"sound","graphics","controls","done","mute"})
+            foreach (string name in new[] {"sound","controls","done","mute"})
                 Assert.AreEqual(close.height,Form.Q(name).Q<Button>().worldBound.height,1,name);
             Assert.That(Form.Q("done").Q<Label>("caption").text,Is.EqualTo("Готово").Or.EqualTo("Done"));
+            var tabs = Form.Q("settings-tabs").worldBound;
+            var audioTab = Form.Q("sound").worldBound;
+            var controlsTab = Form.Q("controls").worldBound;
+            Assert.AreEqual(audioTab.width,controlsTab.width,1);
+            Assert.Greater(audioTab.width,tabs.width*.45f);
+            Assert.LessOrEqual(audioTab.xMax,controlsTab.xMin);
             yield return DragMaster();
             yield return Tap(LevelPoint("menu",.5f));
             yield return ScrollToBottom("audio-page","menu");
@@ -690,31 +696,6 @@ namespace SpellBrawl.PlayTests
             Assert.AreEqual(.75f,saved.MasterVolume);
             Assert.AreEqual(.5f,saved.UiVolume);
             Assert.AreEqual(.25f,saved.BattleVolume);
-        }
-
-        [UnityTest]
-        public IEnumerator GraphicsKeepViewportAndResetIndependently()
-        {
-            if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
-            yield return Load<LocalGame>("Main");
-            yield return OpenMainSettings();
-            yield return OpenTab("graphics","higher");
-            Assert.AreEqual(100,ui.Settings.RenderPercent);
-            var original = SettingsWindow;
-            yield return Tap(Form.Q("lower").worldBound.center);
-            Assert.AreEqual(90,new GameSettings().RenderPercent);
-            yield return Tap(Form.Q("less-aa").worldBound.center);
-            Assert.AreEqual(2,new GameSettings().Samples);
-            var pipeline = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)
-                UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
-            Assert.AreEqual(.9f,pipeline.renderScale);
-            Assert.AreEqual(2,pipeline.msaaSampleCount);
-            Assert.AreEqual(original,SettingsWindow);
-            yield return Tap(Form.Q("reset-graphics").worldBound.center);
-            Assert.AreEqual(100,new GameSettings().RenderPercent);
-            Assert.AreEqual(4,new GameSettings().Samples);
-            Assert.AreEqual(original,SettingsWindow);
-            yield return Press(Key.Escape);
         }
 
         [UnityTest]
