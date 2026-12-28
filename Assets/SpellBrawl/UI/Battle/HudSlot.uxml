@@ -1,3 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:sb="SpellBrawl">
-    <sb:PrefabSlot name="gameplay-slot" prefab="project://database/Assets/SpellBrawl/Prefabs/UI/GameplaySlot.prefab?fileID=6617539120368176150&amp;guid=bbfe0788f9cf45db951479d3cf86c4ce&amp;type=3#GameplaySlot" />
+    <ui:Template name="GameplaySlot" src="GameplaySlot.uxml" />
+    <sb:PrefabSlot name="gameplay-slot">
+        <ui:Instance template="GameplaySlot" />
+    </sb:PrefabSlot>
 </ui:UXML>

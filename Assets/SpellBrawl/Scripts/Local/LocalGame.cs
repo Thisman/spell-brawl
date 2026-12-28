@@ -59,7 +59,7 @@ namespace SpellBrawl
             ui = new LocalUi(gameObject);
             audioFx = ui.Audio;
             ui.UpdateViewport();
-            LoadScreens();
+            AttachScreens();
             skin = Clamp(PlayerPrefs.GetInt(Pref+"skin"), 0, 5);
             outfit = Clamp(PlayerPrefs.GetInt(Pref+"outfit"), 0, 63);
             english = PlayerPrefs.GetString(Pref+"language") == "en";
@@ -113,6 +113,7 @@ namespace SpellBrawl
         void CloseCustomization()
         {
             customization = null;
+            ReleaseOutfit();
         }
 
         void Home()
@@ -160,7 +161,7 @@ namespace SpellBrawl
             }
             Home();
             Store();
-            session = new SoloSession(playerName.Trim(), skin, outfit, "ffa");
+            session = new SoloSession(playerName.Trim(), skin, outfit);
             audioFx.Play("join");
             session.RoomChanged += ReportRoom;
             session.Frame += Receive;
@@ -185,6 +186,7 @@ namespace SpellBrawl
 
         void OnApplicationFocus(bool focused)
         {
+            if (!focused) Store();
             if (!focused && frame != null && !overlay && scores == null) ToggleMenu();
         }
 
@@ -255,7 +257,7 @@ namespace SpellBrawl
             if (Room.phase == "draft")
             {
                 display.Tick(t, dt, skin, outfit, yaw);
-                if (!overlay && !ui.SettingsVisible && popup == Popup.None)
+                if (preparation.Root != null && !overlay && !ui.SettingsVisible && popup == Popup.None)
                     for (int i = 0; i < 3; ++i)
                         if (GameInput.Down(Key.Digit1 + i)) { UiPick(i); break; }
             }
@@ -387,13 +389,12 @@ namespace SpellBrawl
             deathDuration = 0;
             if (!Actor.alive)
             {
-                int next = Array.FindIndex(frame.players, p=>p.alive && p.team == Me.team);
-                if (next < 0) next = Array.FindIndex(frame.players, p=>p.alive);
+                int next = Array.FindIndex(frame.players, p=>p.alive);
                 if (next >= 0) watch = next;
             }
             if (frame.winner == null) return;
             popup = Popup.None;
-            audioFx.Play(frame.winner.id == Me.id || (Me.team != 0 && frame.winner.team == Me.team) ? "win" : "lose");
+            audioFx.Play(frame.winner.id == Me.id ? "win" : "lose");
             scores = (PlayerState[])frame.players.Clone();
             Array.Sort(scores, (a,b)=>a.alive != b.alive ? b.alive.CompareTo(a.alive) :
                 a.kills != b.kills ? b.kills.CompareTo(a.kills) : b.hp.CompareTo(a.hp));
@@ -429,7 +430,7 @@ namespace SpellBrawl
             eye.x += shake * (UnityEngine.Random.value-.5f);
             eye.y += shake * (UnityEngine.Random.value-.5f);
             shake *= Exp(-dt*12);
-            bool playing = Room.phase == "play" && CanControl;
+            bool playing = Room.phase == "play" && CanControl && hud != null;
             if (Me.alive)
             {
                 view.transform.SetPositionAndRotation(eye, Quaternion.Euler(angle*Rad2Deg, yaw*Rad2Deg, 0));
@@ -458,7 +459,7 @@ namespace SpellBrawl
             {
                 // A lock also sets the detonation distance for aimed projectiles.
                 // An intangible body cannot intercept the cursor or shorten a shot.
-                if (!q.alive || q.veil || q.id == actor.id || (q.team != 0 && q.team == actor.team)) continue;
+                if (!q.alive || q.veil || q.id == actor.id) continue;
                 var point = WorldView.Position(q);
                 Vector3 head = view.WorldToScreenPoint(point + Vector3.up*1.86f);
                 Vector3 feet = view.WorldToScreenPoint(point);
@@ -503,6 +504,10 @@ namespace SpellBrawl
         void ReleaseResources()
         {
             if (ui==null) return;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            WatchRoomPaste(false);
+            if (activeCopy.text != null) SpellBrawl_StopCopy();
+#endif
             Store();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;

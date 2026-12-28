@@ -37,7 +37,7 @@ internal sealed class Report(Options config)
 
     public object Summary() => new
     {
-        config.Seed, config.Start, config.Matches, config.Mode, config.Map, config.Players, config.MaxTicks,
+        config.Seed, config.Start, config.Matches, Mode = "ffa", config.Map, config.Players, config.MaxTicks,
         change = config.Variant is { } v ? new { v.Spell, v.Damage, v.Cooldown } : null,
         A = baseline.Summary(),
         B = config.Variant == null ? null : variant.Summary(),

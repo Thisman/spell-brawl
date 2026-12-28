@@ -112,10 +112,14 @@ namespace SpellBrawl.Tests
             Rect Box(string name) => lobby.Q(name).worldBound;
             Assert.AreEqual("AB123",lobby.Q("code").Q<Label>("caption").text);
             Assert.IsNotEmpty(lobby.Q("fill").Q<Label>("caption").text);
-            foreach (bool teams in new[] { false, true })
+            var roster = lobby.Q("roster");
+            Assert.AreEqual(10,roster.childCount);
+            Assert.AreEqual(6,lobby.Query<Button>().ToList().Count);
+            foreach (bool host in new[] { false, true })
             foreach (bool direct in new[] { false, true })
             {
-                lobby.Q("team-actions").style.display = teams ? DisplayStyle.Flex : DisplayStyle.None;
+                lobby.Q("start").style.display = host ? DisplayStyle.Flex : DisplayStyle.None;
+                lobby.Q("waiting").style.display = host ? DisplayStyle.None : DisplayStyle.Flex;
                 lobby.Q("direct-options").style.display = direct ? DisplayStyle.Flex : DisplayStyle.None;
                 lobby.Q("code").EnableInClassList("long-code",direct);
                 lobby.Q("code").Q<Label>("caption").text = direct ? "WWWWWWWWWWWW" : "AB123";
@@ -126,26 +130,44 @@ namespace SpellBrawl.Tests
                 Assert.Less(Box("occupancy").xMax,Box("share").xMin);
                 Assert.Less(Box("share").xMax,Box("code").xMin);
                 Assert.Less(Box("code").xMax,panel.xMax);
+                if (direct)
+                {
+                    LayoutPreview.AssertCaptionFits(lobby.Q("direct"));
+                    var note = lobby.Q<Label>("direct-note");
+                    Assert.AreEqual("Прямое соединение",lobby.Q("direct").Q<Label>("caption").text);
+                    Assert.AreEqual("Вы можете раньше увидеть действия соперников.",note.text);
+                    var text = note.MeasureTextSize(note.text,note.contentRect.width,
+                        VisualElement.MeasureMode.AtMost,0,VisualElement.MeasureMode.Undefined);
+                    Assert.LessOrEqual(text.y,note.contentRect.height+1);
+                    Assert.LessOrEqual(Box("direct").yMax,note.worldBound.yMin+1);
+                }
                 LayoutPreview.AssertCaptionFits(lobby.Q("share"));
                 LayoutPreview.AssertCaptionFits(lobby.Q("code"));
-                Assert.AreEqual(Box("start").height,Box("code").height,1);
-                Assert.AreEqual(Box("start").height,Box("share").height,1);
-                Assert.AreEqual(Box("start").height,Box("ffa").height,1);
-                Assert.Greater(Box("modes").yMin,Box("room-header").yMax);
-                if (teams) Assert.Greater(Box("team-actions").yMin,Box("modes").yMax);
-                for (int i=0;i<10;i++)
+                Assert.AreEqual(Box("leave").height,Box("code").height,1);
+                Assert.AreEqual(Box("leave").height,Box("share").height,1);
+                Assert.That(Box("seat0").yMin-Box("room-header").yMax,Is.InRange(1f,24f));
+                for (int i=0;i<roster.childCount;i++)
                 {
-                    var seat = Box("seat"+i);
+                    Assert.AreEqual("seat"+i,roster[i].name);
+                    var seat = roster[i].worldBound;
                     Assert.Greater(seat.height,0);
                     Assert.IsTrue(panel.Contains(seat.min));
                     Assert.IsTrue(panel.Contains(seat.max));
-                    Assert.Greater(seat.yMin,Box(teams ? "team-actions" : "modes").yMax);
+                    Assert.Greater(seat.yMin,Box("room-header").yMax);
                     Assert.Less(seat.yMax,Box("fill").yMin);
+                    if (i%2==1)
+                    {
+                        Assert.AreEqual(roster[i-1].worldBound.yMin,seat.yMin,1);
+                        Assert.Less(roster[i-1].worldBound.xMax,seat.xMin);
+                    }
+                    if (i>=2) Assert.Less(roster[i-2].worldBound.yMax,seat.yMin);
                     for (int j=0;j<i;j++) Assert.IsFalse(seat.Overlaps(Box("seat"+j)));
                 }
-                Assert.Less(Box(direct ? "direct-note" : "fill").yMax,Box("start").yMin);
-                Assert.Less(Box("leave").xMax,Box("start").xMin);
-                Assert.Less(Box("start").yMax,panel.yMax);
+                var action = Box(host ? "start" : "waiting");
+                Assert.Less(Box(direct ? "direct-note" : "fill").yMax,action.yMin);
+                Assert.Less(Box("leave").xMax,action.xMin);
+                Assert.Less(action.yMax,panel.yMax);
+                if (host) Assert.AreEqual(Box("leave").height,action.height,1);
             }
         }
 

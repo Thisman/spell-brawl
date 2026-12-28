@@ -61,7 +61,6 @@
                 <ui:VisualElement name="overview">
                     <ui:VisualElement name="people" class="glyph" />
                     <ui:Label name="survivors" text="8 / 10" />
-                    <ui:Label name="red-team" text="4 Красные" />
                     <ui:VisualElement class="overview-split" />
                     <ui:VisualElement name="zone-icon" class="glyph" />
                     <ui:Label name="zone-time" text="До сужения 1:15" />

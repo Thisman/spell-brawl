@@ -3,10 +3,21 @@
     <Style src="../Game.uss" />
     <Style src="Home.uss" />
     <ui:VisualElement class="game screen home">
-        <ui:VisualElement class="screen home-shade" picking-mode="Ignore" />
         <ui:VisualElement name="home-preview" class="screen" picking-mode="Ignore" />
         <ui:VisualElement name="home-stack">
-            <ui:VisualElement name="logo" />
+            <ui:VisualElement name="logo" class="center" picking-mode="Ignore">
+                <ui:Label name="spell" text="SPELL" />
+                <ui:Label name="brawl" text="BRAWL" />
+                <ui:VisualElement class="row crest center">
+                    <ui:VisualElement class="rule" />
+                    <ui:VisualElement class="diamond" />
+                    <ui:VisualElement class="star center">
+                        <ui:VisualElement class="star-point" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="diamond" />
+                    <ui:VisualElement class="rule" />
+                </ui:VisualElement>
+            </ui:VisualElement>
             <ui:VisualElement name="player">
                 <ui:TextField name="name" class="field" max-length="16" value="Магистр Бум" />
                 <ui:VisualElement name="user" class="glyph" picking-mode="Ignore" />
@@ -21,7 +32,7 @@
                 <ui:AttributeOverrides element-name="button-slot" caption="Быстрая игра" icon="Play" />
             </ui:Instance>
             <ui:Instance name="create" class="home-action" template="Button">
-                <ui:AttributeOverrides element-name="button-slot" caption="Создать комнату" icon="Plus" />
+                <ui:AttributeOverrides element-name="button-slot" caption="Создать игру" icon="Plus" />
             </ui:Instance>
             <ui:Instance name="join" class="home-action" template="Button">
                 <ui:AttributeOverrides element-name="button-slot" caption="Войти по коду" icon="LogIn" />
@@ -34,7 +45,7 @@
             </ui:Instance>
         </ui:VisualElement>
         <ui:VisualElement name="footer" class="row" picking-mode="Ignore">
-            <ui:Label name="status" text="Подключение" class="stretch" enable-rich-text="false" picking-mode="Ignore" />
+            <ui:Label name="status" text="Подключение" enable-rich-text="false" picking-mode="Ignore" />
             <ui:Label name="version" enable-rich-text="false" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>

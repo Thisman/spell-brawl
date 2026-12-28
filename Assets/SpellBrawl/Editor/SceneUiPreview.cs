@@ -7,8 +7,8 @@ using UnityEngine.UIElements;
 
 namespace SpellBrawl.Editor
 {
-    // Main streams both screens at runtime. Preview the same assets in its
-    // existing panel, without loading scenes or saving preview objects.
+    // Game view uses the UIDocuments saved in the active scene. Only the
+    // miniature in the Scene view gets a separate, read-only visual tree.
     [InitializeOnLoad, Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     static class SceneUiPreview
     {
@@ -22,7 +22,7 @@ namespace SpellBrawl.Editor
         const string Expanded = "SpellBrawl.SceneUiExpanded";
         const string Frame = "Assets/SpellBrawl/Editor/SceneUiPreview";
         static readonly List<(VisualElement root, StyleEnum<DisplayStyle> display)> hidden = new();
-        static VisualElement host, extra, preview;
+        static VisualElement host, preview;
         static SceneView view;
         static bool touch;
         static UIDocument document;
@@ -66,10 +66,7 @@ namespace SpellBrawl.Editor
 
         [MenuItem(Menu+"Default")] static void Default() => Select(null);
         [MenuItem(Menu+"Home")] static void Home() => Select("home");
-        [MenuItem(Menu+"Outfit")] static void Outfit() => Select("outfit");
-        [MenuItem(Menu+"Lobby")] static void Lobby() => Select("lobby");
         [MenuItem(Menu+"Connecting")] static void Connecting() => Select("connecting");
-        [MenuItem(Menu+"Draft")] static void Draft() => Select("draft");
         [MenuItem(Menu+"HUD")] static void Hud() => Select("hud");
         [MenuItem(Menu+"Touch HUD")] static void Touch() => Select("hud",null,true);
         [MenuItem(Menu+"Results")] static void Results() => Select("results");
@@ -77,11 +74,20 @@ namespace SpellBrawl.Editor
         [MenuItem(Menu+"Settings")] static void Settings() => Select(page,"settings",touch);
         [MenuItem(Menu+"Dialog")] static void Dialog() => Select(page,"dialog",touch);
 
+        [MenuItem(Menu+"Home",true)]
+        [MenuItem(Menu+"Connecting",true)]
+        static bool MainView() => SceneManager.GetActiveScene().path == ScenePaths.Game + "Main.unity";
+
+        [MenuItem(Menu+"HUD",true)]
+        [MenuItem(Menu+"Touch HUD",true)]
+        [MenuItem(Menu+"Results",true)]
+        static bool BattleView() => SceneManager.GetActiveScene().path == ScenePaths.Game + "Battle.unity";
+
+        [MenuItem(Menu+"Settings",true)]
+        static bool GalleryView() => SceneManager.GetActiveScene().path.StartsWith(ScenePaths.Debug,System.StringComparison.Ordinal);
+
         static void Select(string next, string popup = null, bool showTouch = false)
         {
-            string scene = SceneManager.GetActiveScene().name;
-            if (next != null && scene != "Main" && scene != (next is "draft" or "hud" or "results" ? "Battle" : "Frontend"))
-                return;
             page = next;
             modal = popup;
             touch = showTouch;
@@ -100,9 +106,8 @@ namespace SpellBrawl.Editor
         {
             foreach (var (root, display) in hidden) root.style.display = display;
             hidden.Clear();
-            extra?.RemoveFromHierarchy();
             preview?.RemoveFromHierarchy();
-            preview = extra = host = null;
+            preview = host = null;
         }
 
         static void Refresh()
@@ -119,85 +124,114 @@ namespace SpellBrawl.Editor
             if (document && host != null && document.rootVisualElement == host &&
                 view == SceneView.lastActiveSceneView && (preview == null || view && preview.parent == view.rootVisualElement)) return;
             var scene = SceneManager.GetActiveScene();
-            if (!scene.isLoaded || scene.path != "Assets/SpellBrawl/Scenes/"+scene.name+".unity" ||
-                scene.name == "DedicatedServer") return;
-            bool standalone = scene.name is "Battle" or "Frontend";
+            if (!scene.isLoaded) return;
+            bool gallery = GalleryView();
+            if (!gallery && scene.path != ScenePaths.Game+scene.name+".unity") return;
             if (!document)
             {
-                var target = standalone ? scene.name : "Overlay";
+                var target = gallery ? "Gallery" : scene.name;
                 foreach (var go in scene.GetRootGameObjects())
                     if (go.name == target && go.TryGetComponent(out document)) break;
             }
             if (!document || document.rootVisualElement == null) return;
             Invalidate();
             host = document.rootVisualElement;
-            bool battle = scene.name == "Battle" || scene.name == "Main" && page is "draft" or "hud" or "results";
-            string asset = standalone ? scene.name : scene.name == "Main" ? (battle ? "Battle" : "Frontend")
-                : "Galleries/"+scene.name;
             view = SceneView.lastActiveSceneView;
-            if (view && SessionState.GetBool(Visible,true)) ShowInScene(scene.name,asset,battle);
-            if (!SessionState.GetBool(GameVisible,true))
+            if (view && SessionState.GetBool(Visible,true)) ShowInScene(scene.name,gallery);
+            bool visible = SessionState.GetBool(GameVisible,true);
+            foreach (var go in scene.GetRootGameObjects())
+            foreach (var doc in go.GetComponentsInChildren<UIDocument>())
             {
-                // Hide only the temporary visual trees. The cameras, scene
-                // objects and serialized UIDocument settings stay untouched.
-                foreach (var go in scene.GetRootGameObjects())
-                    if (go.TryGetComponent<UIDocument>(out var doc) && doc.rootVisualElement is VisualElement root)
-                    {
-                        hidden.Add((root,root.style.display));
-                        root.style.display = DisplayStyle.None;
-                    }
-                return;
-            }
-            if ((standalone || scene.name == "Main") && SceneManager.sceneCount == 1)
-            {
-                var tree = Load(standalone ? "Overlay" : asset);
-                if (!tree) return;
-                extra = tree.Instantiate();
-                extra.AddToClassList("screen");
-                if (battle && scene.name == "Main")
+                if (doc.rootVisualElement is not VisualElement root) continue;
+                if (!visible || gallery && doc.name == "Settings" && modal != "settings")
                 {
-                    // The dressing room belongs to Main. Only the standalone
-                    // Battle scene has a real arena behind this interface.
-                    extra.styleSheets.Add(AssetDatabase.LoadAssetAtPath<StyleSheet>(Frame+".uss"));
-                    extra.AddToClassList("sb-preview-battle");
+                    hidden.Add((root,root.style.display));
+                    root.style.display = DisplayStyle.None;
                 }
-                if (standalone) host.Add(extra);
-                else host.Insert(0,extra);
+                else Apply(root,scene.name);
             }
-            Apply(host,battle);
+            if (visible && !Application.isBatchMode)
+                EditorApplication.delayCall += DrawInitialPanel;
             EditorApplication.QueuePlayerLoopUpdate();
+            UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+        }
+
+        // A newly opened scene can leave the runtime panel without its first
+        // render pass until Play Mode. Render the shared panel once in that case.
+        static void DrawInitialPanel()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || host?.panel == null ||
+                !SessionState.GetBool(GameVisible,true)) return;
+            var screen = host.Q(className:"game");
+            if (screen == null || float.IsFinite(screen.worldBound.width)) return;
+            var frame = screen.CaptureToRenderTexture();
+            frame.Release();
+            Object.DestroyImmediate(frame);
             UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
         }
 
         static VisualTreeAsset Load(string asset) =>
             AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/SpellBrawl/UI/"+asset+".uxml");
 
-        static void Apply(VisualElement root, bool battle)
+        static void ShowPage(VisualElement parent,string name,bool visible) =>
+            parent.Q(name).style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+
+        static void Apply(VisualElement root, string scene)
         {
-            // Settings also has a volume control named "battle".
-            var screen = root.Q(battle ? "battle" : "frontend",className:"game");
-            if (screen != null)
+            if (root.Q("main-screen") is VisualElement main)
             {
-                string selected = battle ? "hud" : "home";
-                foreach (var child in screen.Children())
-                    if (child.name == page) selected = page;
-                foreach (var child in screen.Children())
-                    child.style.display = child.name == selected ? DisplayStyle.Flex : DisplayStyle.None;
+                ShowPage(main,"home",page != "connecting");
+                ShowPage(main,"connecting",page == "connecting");
+                ShowPage(main,"invite",page == "invite");
+                ShowPage(main,"join",page != "invite");
+                ShowPage(main,"resume",page == "resume");
+                main.Q("play").EnableInClassList("primary",page != "invite");
+            }
+            if (root.Q("lobby-screen") is VisualElement lobby)
+            {
+                ShowPage(lobby,"waiting",page == "guest");
+                ShowPage(lobby,"start",page != "guest");
+            }
+            if (root.Q("battle-screen") is VisualElement battle)
+            {
+                ShowPage(root,"page-fill",page == "results");
+                ShowPage(battle,"hud",page != "results");
+                ShowPage(battle,"results",page == "results");
+                battle.Q("touch-input").EnableInClassList("preview-touch",touch);
+            }
+            if (root.Q("settings-form") is VisualElement form)
+            {
+                foreach (var tab in new[] { "sound", "graphics", "controls" })
+                {
+                    bool selected = (page ?? "sound") == tab;
+                    form.Q(tab).EnableInClassList("selected",selected);
+                    ShowPage(form,tab == "sound" ? "audio-page" : tab+"-page",selected);
+                }
             }
             if (root.Q<Label>("version") is Label version) version.text = "v"+ReleaseVersion.Current;
-            if (root.Q("touch-input") is VisualElement input)
-                input.EnableInClassList("preview-touch",touch);
             var overlay = root.Q("overlay");
             if (overlay == null) return;
-            overlay.Q("nav").EnableInClassList("in-room",battle || page == "lobby");
-            foreach (var name in new[] { "dialog", "pause", "settings" })
-                overlay.Q(name).style.display = modal == name ? DisplayStyle.Flex : DisplayStyle.None;
+            ShowPage(overlay,"nav",scene != "Settings" && modal != "settings");
+            overlay.Q("nav").EnableInClassList("in-room",scene is "Battle" or "Lobby" or "Preparation");
+            ShowPage(overlay,"pause",modal == "pause");
+            bool join = modal == "join";
+            ShowPage(overlay,"dialog",join || modal == "dialog");
+            var panel = overlay.Q("dialog-panel");
+            panel.EnableInClassList("join",join);
+            ShowPage(panel,"input",join);
+            ShowPage(panel,"cancel",!join);
+            panel.Q<Label>("heading").text = join ? "Войти по коду" : "Покинуть комнату?";
+            panel.Q<Label>("description").text = join ? "Введите код комнаты от хоста" :
+                "Вернуться можно по коду, пока остальные в комнате.";
+            var confirm = panel.Q("confirm").Q<PrefabSlot>();
+            confirm.Caption = join ? "Войти" : "Выйти";
+            confirm.Icon = join ? "LogIn" : "LogOut";
         }
 
-        static void ShowInScene(string scene,string asset,bool battle)
+        static void ShowInScene(string scene,bool gallery)
         {
             var frame = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(Frame+".uxml");
-            var content = Load(asset);
+            var content = document.visualTreeAsset;
             var overlay = Load("Overlay");
             if (!frame || !content || !overlay) return;
             preview = frame.Instantiate();
@@ -207,25 +241,39 @@ namespace SpellBrawl.Editor
             var stage = preview.Q("stage-area");
             var canvas = preview.Q("canvas");
             content.CloneTree(canvas);
+            if (modal == "settings") Load("Settings").CloneTree(canvas);
             overlay.CloneTree(canvas);
-            Apply(canvas,battle);
+            Apply(canvas,scene);
             // The preview is read-only. Scene picking still reaches the scene.
             canvas.Query<VisualElement>().ForEach(e =>
             {
                 e.pickingMode = PickingMode.Ignore;
                 e.focusable = false;
             });
+            var reference = document.panelSettings.referenceResolution;
             stage.RegisterCallback<GeometryChangedEvent>(evt =>
             {
-                var size = canvas.layout.size;
+                var size = evt.newRect.size;
                 if (size.x <= 0 || size.y <= 0) return;
-                float zoom = Mathf.Min(evt.newRect.width/size.x,evt.newRect.height/size.y);
+                // Match GamePanel's Expand mode. Let the longer dimension grow
+                // instead of letterboxing a fixed 16:9 canvas.
+                float zoom = Mathf.Min(size.x/reference.x,size.y/reference.y);
+                canvas.style.width = size.x/zoom;
+                canvas.style.height = size.y/zoom;
                 canvas.style.scale = new Scale(new Vector3(zoom,zoom,1));
             });
-            string current = page ?? (battle ? "hud" : "home");
-            string path = asset.StartsWith("Galleries/") || current == "connecting" ? asset :
-                asset+"/"+char.ToUpperInvariant(current[0])+current.Substring(1);
-            if (modal != null) path = "Overlay/"+char.ToUpperInvariant(modal[0])+modal.Substring(1);
+            string path = scene switch
+            {
+                "Main" when page != "connecting" => "Frontend/Home",
+                "Lobby" => "Frontend/Lobby",
+                "Wardrobe" => "Frontend/Outfit",
+                "Preparation" => "Battle/Draft",
+                "Battle" => page == "results" ? "Battle/Results" : "Battle/Hud",
+                "Settings" => "Overlay/Settings",
+                _ => gallery ? "Galleries/"+content.name : content.name
+            };
+            if (modal == "join") path = "Overlay/Dialog";
+            else if (modal != null) path = "Overlay/"+char.ToUpperInvariant(modal[0])+modal.Substring(1);
             var selector = preview.Q<Button>("choose");
             selector.text = path + (touch && modal == null ? " · Touch" : "") + "  ▾";
             selector.tooltip = "Выбрать экран";
@@ -235,23 +283,30 @@ namespace SpellBrawl.Editor
                 void Add(string name,GenericMenu.MenuFunction action) =>
                     choices.AddItem(new GUIContent(name),false,action);
                 Add("Default",Default);
-                if (scene is "Main" or "Frontend")
+                if (scene == "Main")
                 {
                     Add("Home",Home);
-                    Add("Outfit",Outfit);
-                    Add("Lobby",Lobby);
+                    Add("Invitation",()=>Select("invite"));
+                    Add("Reconnect",()=>Select("resume"));
+                    Add("Enter room code",()=>Select("home","join"));
                     Add("Connecting",Connecting);
                 }
-                if (scene is "Main" or "Battle")
+                if (scene == "Lobby") Add("Guest",()=>Select("guest"));
+                if (scene == "Settings")
                 {
-                    Add("Draft",Draft);
+                    Add("Sound",()=>Select("sound"));
+                    Add("Graphics",()=>Select("graphics"));
+                    Add("Controls",()=>Select("controls"));
+                }
+                if (scene == "Battle")
+                {
                     Add("HUD",Hud);
                     Add("Touch HUD",Touch);
                     Add("Results",Results);
                 }
                 choices.AddSeparator("");
                 Add("Pause",Pause);
-                Add("Settings",Settings);
+                if (GalleryView()) Add("Settings",Settings);
                 Add("Dialog",Dialog);
                 choices.ShowAsContext();
             };

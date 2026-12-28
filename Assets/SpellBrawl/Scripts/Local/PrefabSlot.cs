@@ -3,13 +3,20 @@ using UnityEngine.UIElements;
 
 namespace SpellBrawl
 {
-    // Keep a single editable UIDocument on the prefab. Embed its tree in the
-    // parent's panel so buttons share the same focus and input dispatcher.
+    // The control itself is a child template instance in UXML. The slot only
+    // supplies sample data to the existing control in the editor.
     [UxmlElement]
     public partial class PrefabSlot : VisualElement
     {
-        GameObject prefab;
         string caption, icon, card, shortcut;
+
+        public PrefabSlot()
+        {
+#if UNITY_EDITOR
+            // UXML assigns the overrides before the child template is attached.
+            if (!Application.isPlaying) RegisterCallback<AttachToPanelEvent>(_ => Preview());
+#endif
+        }
 
         // Template overrides expose sample content in UI Builder and in the
         // scene. Live documents get their data from the game instead.
@@ -21,7 +28,7 @@ namespace SpellBrawl
         void Preview()
         {
 #if UNITY_EDITOR
-            if (Application.isPlaying || this.Q<Button>() is not Button button) return;
+            if (Application.isPlaying || panel == null || this.Q<Button>() is not Button button) return;
             if (button.Q<Label>("key") is Label key)
                 key.text = shortcut ?? "";
             else if (button.Q<Label>("caption") is Label label)
@@ -41,23 +48,6 @@ namespace SpellBrawl
                 LocalGame.BindCard(button,sample,shortcut,false);
             }
 #endif
-        }
-
-        [UxmlAttribute]
-        public GameObject Prefab
-        {
-            get => prefab;
-            set
-            {
-                if (prefab == value) return;
-                prefab = value;
-                Clear();
-                if (prefab && prefab.TryGetComponent<UIDocument>(out var document) && document.visualTreeAsset)
-                {
-                    document.visualTreeAsset.CloneTree(this);
-                    Preview();
-                }
-            }
         }
     }
 }

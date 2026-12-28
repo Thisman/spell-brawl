@@ -9,6 +9,7 @@ Shader "SpellBrawl/MageSurface"
         _Mode ("Unlit, lit, lit with rim, or motes", Float) = 1
         _Emission ("Jewel light", Vector) = (0,0,0,0)
         _Brightness ("Brightness", Float) = 1
+        _Saturation ("Dye saturation", Range(0,1)) = 1
         _RageEyes ("Red eyes", Float) = 0
         _Opacity ("Opacity", Float) = 1
         [HideInInspector] _Channels ("Color channels", Float) = 15
@@ -38,7 +39,7 @@ Shader "SpellBrawl/MageSurface"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _Emission;
-                float _Row, _Stage, _Mode, _Brightness, _RageEyes, _Opacity;
+                float _Row, _Stage, _Mode, _Brightness, _RageEyes, _Opacity, _Saturation;
             CBUFFER_END
 
             struct InputVertex
@@ -78,6 +79,7 @@ Shader "SpellBrawl/MageSurface"
                 o.normal = TransformObjectToWorldNormal(v.normal);
                 o.uv = v.uv;
                 o.tint = SAMPLE_TEXTURE2D_LOD(_Dyes, sampler_Dyes, float2(v.pigment.x, _Row), 0).rgb;
+                o.tint = lerp(Luminance(o.tint).xxx, o.tint, _Saturation);
                 return o;
             }
 

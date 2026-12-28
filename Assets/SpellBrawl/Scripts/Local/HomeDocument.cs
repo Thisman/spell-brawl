@@ -34,7 +34,7 @@ namespace SpellBrawl
                 mageName = root.Q<TextField>("name");
                 mageName.RegisterValueChangedCallback(e => SetName(e.newValue));
                 mageName.RegisterCallback<FocusInEvent>(_ => editingName = true);
-                mageName.RegisterCallback<FocusOutEvent>(_ => editingName = false);
+                mageName.RegisterCallback<FocusOutEvent>(_ => { editingName = false; Store(); });
             }
             if (mageName.value != playerName) mageName.SetValueWithoutNotify(playerName);
             if (editingName && GameInput.Enter) mageName.Blur();
@@ -47,15 +47,14 @@ namespace SpellBrawl
             Show(root.Q("join"),!invited);
             Show(root.Q("resume"),resume);
             root.Q("play").EnableInClassList("primary",!invited);
-            ActionButton(root,"dice","",Icon.Dices,() =>
-                SetName(RandomEntry(english ? titlesEn : titlesRu)+" "+RandomEntry(english ? wordsEn : wordsRu)));
+            ActionButton(root,"dice","",Icon.Dices,RandomNickname).tooltip = T("Случайный","Random");
             ActionButton(root,"invite",T("Войти в ","Join ")+invitation,Icon.LogIn,() =>
             {
                 roomCode = invitation;
                 Connect("join");
             });
             ActionButton(root,"play",T("Быстрая игра","Quick Play"),Icon.Play,StartRound);
-            ActionButton(root,"create",T("Создать комнату","Create Room"),Icon.Plus,()=>Connect("create"));
+            ActionButton(root,"create",T("Создать игру","Create Game"),Icon.Plus,()=>Connect("create"));
             ActionButton(root,"resume",T("Вернуться в комнату","Reconnect"),Icon.RotateCw,()=>Connect("resume"));
             ActionButton(root,"join",T("Войти по коду","Join by Code"),Icon.LogIn,() =>
             {

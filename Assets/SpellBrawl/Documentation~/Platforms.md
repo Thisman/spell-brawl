@@ -10,7 +10,7 @@
 | Android ARM64 | Android player | В зависимости от настроек Android сборка `Builds/Android/SpellBrawl.apk`, пакет `SpellBrawl.aab` в той же папке или проект `Builds/Android/Gradle` |
 | iOS и iPadOS | iOS Xcode project | Проект Xcode в `Builds/iOS`. Подпись и создание приложения выполняются в Xcode |
 
-У всех клиентов один список сцен из [WebBuild.PlayerScenes](../Editor/WebBuild.cs). В него входят Main, Frontend и Battle. Сервер собирается отдельно. Номер игры берётся из Player Settings по [правилам проекта](../../../AGENTS.md). Сборка его сохраняет.
+У всех клиентов один список сцен из [WebBuild.PlayerScenes](../Editor/WebBuild.cs). В сборку входят шесть сцен из [Scenes/Game](../Scenes/Game). При запуске загружается Main, а Lobby, Wardrobe, Preparation, Battle и Settings клиент загружает [по мере перехода между экранами](Development.md). Галереи из [Scenes/Debug](../Scenes/Debug) доступны в редакторе. Сервер собирается отдельно из [DedicatedServer](../Scenes/Server/DedicatedServer.unity). Номер игры берётся из Player Settings по [правилам проекта](../../../AGENTS.md). Сборка его сохраняет.
 
 ## Подключение
 

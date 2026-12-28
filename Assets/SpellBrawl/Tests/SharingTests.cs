@@ -13,7 +13,8 @@ namespace SpellBrawl.Tests
         string plain=Share.Markup(origin,null,null);
         string header=Share.Inject("<head><!-- share-meta --></head>",plain);
         Assert.IsTrue(header.StartsWith("<head><meta") && header.Contains("Spell Brawl · Арена магов") &&
-            header.Contains("5 на 5") && header.Contains("og:url\" content=\""+origin+"\""),"Russian sharing defaults");
+            header.Contains("Каждый за себя") && header.Contains("og:url\" content=\""+origin+"\""),"Russian sharing defaults");
+        StringAssert.DoesNotContain("5 на 5",header);
         Assert.IsTrue(header.Contains("og:image:type\" content=\"image/jpeg") &&
             header.Contains("og:image:width\" content=\"1200") && header.Contains("og:image:height\" content=\"630"),
             "preview dimensions and MIME");
@@ -28,8 +29,10 @@ namespace SpellBrawl.Tests
         string en=Share.Markup(origin,"m2xp9","en");
         Assert.IsTrue(en.Contains("en_US") && en.Contains("Join M2XP9") &&
             en.Contains(origin+"?room=M2XP9&amp;lang=en"),"English invite link");
-        Assert.IsTrue(Share.Markup(origin,null,"en").Contains("Spell Brawl · Mage Arena") &&
+        string english=Share.Markup(origin,null,"en");
+        Assert.IsTrue(english.Contains("Spell Brawl · Mage Arena") && english.Contains("free-for-all") &&
             Share.Markup(origin,null,"unknown")==plain,"language fallback");
+        StringAssert.DoesNotContain("5v5",english);
         foreach (var code in new[]{"","BAD","A01BC","ABCDEF","\"><b>oops</b>","AB&CD"})
             Assert.IsTrue(Share.Markup(origin,code,null)==plain,"invalid invite ignored");
     }

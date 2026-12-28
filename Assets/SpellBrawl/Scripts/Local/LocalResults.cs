@@ -9,14 +9,11 @@ namespace SpellBrawl
         void SyncResults(VisualElement root)
         {
             var winner = frame.winner;
-            bool won = winner.id == Me.id || Me.team != 0 && winner.team == Me.team;
-            bool draw = winner.team == 0 && string.IsNullOrEmpty(winner.id);
-            string name = winner.team == 1 ? T("Синие","Blue") : winner.team == 2 ? T("Красные","Red") :
-                draw ? T("Никто не выжил","No survivors") : PlayerName(Array.Find(scores,p=>p.id==winner.id));
+            bool won = winner.id == Me.id;
+            bool draw = string.IsNullOrEmpty(winner.id);
             string title = draw ? T("Ничья","Draw") : won ? T("Победа!","Victory!") : T("Бой окончен","Battle over");
-            string summary = draw ? name : winner.team != 0 ?
-                T("Победила команда «"+name+"»","The "+name+" team wins!") :
-                T("Последний маг — ","Last mage standing — ")+name;
+            string summary = draw ? T("Никто не выжил","No survivors") :
+                T("Последний маг — ","Last mage standing — ")+PlayerName(Array.Find(scores,p=>p.id==winner.id));
 
             Text(root,"winner",title);
             Text(root,"summary",summary+"    ·    "+Timer(frame.time));
@@ -32,8 +29,6 @@ namespace SpellBrawl
                 if (i >= scores.Length) continue;
                 var p = scores[i];
                 row.EnableInClassList("mine",p == Me);
-                row.EnableInClassList("team-blue",p.team == 1);
-                row.EnableInClassList("team-red",p.team == 2);
                 Picture(row.Q("state"),Icons.Menu(p.alive ? Icon.Crown : Icon.Skull));
                 Text(row,"mage",PlayerName(p)+(p == Me ? T(" · Вы"," · You") : ""));
                 Text(row,"kos",p.kills.ToString());

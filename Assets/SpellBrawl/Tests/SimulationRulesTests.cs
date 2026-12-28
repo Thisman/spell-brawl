@@ -11,7 +11,7 @@ namespace SpellBrawl.Tests
         {
             var random = new Random(86);
             return Enumerable.Range(0,n).Select(i => new Player {
-                id = "p" + i, team = i % 2 + 1, bot = true, picks = DraftRules.BotLoadout(random)
+                id = "p" + i, bot = true, picks = DraftRules.BotLoadout(random)
             }).ToArray();
         }
 
@@ -51,16 +51,49 @@ namespace SpellBrawl.Tests
             }
         }
 
-        [TestCase("ffa", "arena")]
-        [TestCase("teams", "isles")]
-        [TestCase("teams", "ruins")]
-        public void SeedCoversStartupAndContinuationAfterCheckpoint(string mode, string map)
+        [TestCase("teams")]
+        [TestCase("other")]
+        [TestCase(null)]
+        public void OnlyFreeForAllIsAccepted(string mode)
+        {
+            Assert.Throws<ArgumentException>(() => new Match(Roster(2),mode));
+            Assert.Throws<ArgumentException>(() => Match.CreateSeeded(Roster(2),1,mode));
+        }
+
+        [Test]
+        public void EveryOtherMageIsAnOpponentUntilTheLastSurvivor()
+        {
+            var match = Match.CreateSeeded(Roster(3),1);
+            var caster = match.players[0];
+            Assert.IsFalse(match.Hit(caster,caster,"bolt",6));
+            foreach (var target in match.players.Skip(1))
+                Assert.IsTrue(match.Hit(caster,target,"bolt",6));
+            match.Remove("p1");
+            Assert.IsNull(match.winner);
+            match.Remove("p2");
+            Assert.AreEqual(caster.id,match.winner.id);
+        }
+
+        [Test]
+        public void NoSurvivorsIsADraw()
+        {
+            var match = Match.CreateSeeded(Roster(2),1);
+            foreach (var player in match.players) player.alive = false;
+            match.CheckWinner();
+            Assert.IsNull(match.winner.id);
+            Assert.AreEqual("Ничья",match.winner.name);
+        }
+
+        [TestCase("arena")]
+        [TestCase("isles")]
+        [TestCase("ruins")]
+        public void SeedCoversStartupAndContinuationAfterCheckpoint(string map)
         {
             var roster = Roster(10);
-            var first = Match.CreateSeeded(roster, 0, mode, map);
-            var second = Match.CreateSeeded(roster, 0, mode, map);
+            var first = Match.CreateSeeded(roster, 0, map:map);
+            var second = Match.CreateSeeded(roster, 0, map:map);
             Assert.AreEqual(Checkpoint.Encode(first), Checkpoint.Encode(second));
-            Assert.AreNotEqual(first.players[0].ai.think, Match.CreateSeeded(roster, 1, mode, map).players[0].ai.think);
+            Assert.AreNotEqual(first.players[0].ai.think, Match.CreateSeeded(roster, 1, map:map).players[0].ai.think);
             for (int i = 0; i < 300; ++i)
             {
                 first.Step();

@@ -166,16 +166,19 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
-        public void FrozenCasterCanStillHealAnAlly()
+        public void SupportZonesOnlyAffectTheirCaster()
         {
-            Caster.team = Target.team = 1;
             Caster.picks[0] = "heal";
+            Caster.picks[1] = "sanctuary";
+            Target.x = 2;
             Caster.hp = Target.hp = 50;
-            match.Buff(Caster,"slow",2);
-            Cast(Caster,1,3);
+            Cast(Caster,1,1);
+            Cast(Caster,2,1);
             match.Step();
-            Assert.AreEqual(50,Caster.hp);
-            Assert.AreEqual(52.5,Target.hp);
+            Assert.AreEqual(52.5,Caster.hp);
+            Assert.AreEqual(50,Target.hp);
+            Assert.IsTrue(match.Active(Caster,"sanctuary"));
+            Assert.IsFalse(match.Active(Target,"sanctuary"));
         }
 
         [TestCase("frost",12)]

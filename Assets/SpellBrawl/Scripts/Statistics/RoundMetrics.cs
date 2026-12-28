@@ -62,7 +62,7 @@ namespace SpellBrawl
         {
             playerId=id;
             var r=report;
-            r.mode=room.mode=="teams"?"teams":"ffa";
+            r.mode="ffa";
             r.map=room.map=="isles" || room.map=="ruins" ? room.map : "arena";
             r.solo=solo || room.quick;
             if(string.IsNullOrEmpty(r.phase) || r.phase=="draft")
@@ -109,7 +109,7 @@ namespace SpellBrawl
                     if(!me.alive)
                     {
                         r.deaths=1;
-                        if(r.mode=="ffa")r.place=1+state.players.Count(p=>p.alive);
+                        r.place=1+state.players.Count(p=>p.alive);
                     }
                 }
                 r.kills=me.kills;
@@ -142,11 +142,10 @@ namespace SpellBrawl
             }
             if(state.winner==null)return false;
             var w=state.winner;
-            bool won=w.id==playerId || me.team!=0 && me.team==w.team;
-            r.outcome=won ? "win" : string.IsNullOrEmpty(w.id) && w.team==0 ? "draw" : "loss";
+            bool won=w.id==playerId;
+            r.outcome=won ? "win" : string.IsNullOrEmpty(w.id) ? "draw" : "loss";
             if(won)r.place=1;
             else if(r.outcome=="draw")r.place=0;
-            else if(r.mode=="teams")r.place=2;
             return true;
         }
 
@@ -181,7 +180,7 @@ namespace SpellBrawl
             {
                 var m=JsonUtility.FromJson<RoundMetrics>(saved);
                 var r=m?.report;
-                if(r==null || r.version!=1 || r.solo || r.outcome!="left" || !(r.phase is "draft" or "countdown" or "play"))return null;
+                if(r==null || r.version!=1 || r.mode!="ffa" || r.solo || r.outcome!="left" || !(r.phase is "draft" or "countdown" or "play"))return null;
                 if(r.picks==null || r.picks.Length>7 || !r.picks.All(Card) || r.offers==null || r.offers.Count>21 || !r.offers.All(Card)
                     || r.skills==null || !r.skills.All(s=>s!=null && Card(s.card)) || m.server==null || m.direct==null || m.fps==null
                     || m.choosing < -1 || m.choosing>6 || m.offered==null || !m.offered.All(Card)) return null;

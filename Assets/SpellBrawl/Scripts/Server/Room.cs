@@ -14,7 +14,7 @@ namespace SpellBrawl.Server
     sealed class Member
     {
         public string id,name,lastAction;
-        public int skin,outfit,team,seq;
+        public int skin,outfit,seq;
         public bool bot,direct,online=true;
         public long cursor;
         public double packetAt,seen,deadline;
@@ -68,12 +68,12 @@ namespace SpellBrawl.Server
 
         public Player Actor() => new()
         {
-            id=id,name=name,skin=skin,outfit=outfit,team=team,bot=bot,picks=picks.ToArray()
+            id=id,name=name,skin=skin,outfit=outfit,bot=bot,picks=picks.ToArray()
         };
 
         public Seat Summary() => new()
         {
-            id=id,name=name,skin=skin,outfit=outfit,team=team,bot=bot,direct=direct,online=online,ready=picks.Count
+            id=id,name=name,skin=skin,outfit=outfit,bot=bot,direct=direct,online=online,ready=picks.Count
         };
     }
 
@@ -145,8 +145,7 @@ namespace SpellBrawl.Server
         {
             var seat=new Member
             {
-                id=id,name=name,skin=skin,outfit=outfit,bot=bot,seen=now,
-                team=mode=="teams" ? players.Count(p=>p.team==1)*2>players.Count ? 2 : 1 : 0
+                id=id,name=name,skin=skin,outfit=outfit,bot=bot,seen=now
             };
             players.Add(seat);
             return seat;
@@ -183,7 +182,6 @@ namespace SpellBrawl.Server
             if (players.Count==0)
             {
                 host=id;
-                mode=m.Str("mode")=="teams" ? "teams" : "ffa";
                 fill=m.Flag("fill",true);
             }
             int outfit=m.Integer("outfit");
@@ -265,32 +263,18 @@ namespace SpellBrawl.Server
                         Snapshot(match);
                     }
                     return;
-                case "team":
-                    int team=m.Integer("team");
-                    Require(lobby && mode=="teams" && team is 1 or 2,"error.switchTeam");
-                    Require(players.Count(q=>q!=p && q.team==team)<5,"error.teamFull");
-                    p.team=team;
-                    break;
                 case "direct":
                     Require(lobby,"error.lobbyOnly");
                     p.direct=m.Flag("direct");
                     break;
                 case "settings":
                     Require(lobby,"error.lobbyOnly");
-                    Require(m.Field("mode")==null ||
-                        m.Str("mode") is "ffa" or "teams","error.mode");
                     Require(m.Field("fill")?.Type is null or JTokenType.Boolean,"error.bots");
                     Require(m.Field("map")==null || m.Str("map")==Maps.Default,"error.map");
                     fill=m.Flag("fill",fill);
-                    if (m.Str("mode") is string changed && changed!=mode)
-                    {
-                        mode=changed;
-                        for (int i=0;i<players.Count;i++) players[i].team=mode=="teams" ? i%2+1 : 0;
-                    }
                     break;
                 case "start":
                     Require(lobby,"error.roundStarted");
-                    Require(fill || mode!="teams" || players.Count==10,"error.teamsIncomplete");
                     Require(fill || players.Count>=2,"error.needPlayers");
                     Start(now);
                     break;

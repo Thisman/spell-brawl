@@ -45,11 +45,11 @@ namespace SpellBrawl.PlayTests
                 }
             }
 
-            host.Create("Host",2,14,"ffa");
+            host.Create("Host",2,14);
             yield return WaitFor("create",()=>host.Room.phase=="lobby");
             Assert.IsTrue(host.UsingTransport && host.IsHost);
             Assert.AreEqual(5,host.Room.code.Length);
-            host.Settings("ffa",false);
+            host.Settings(false);
             yield return WaitFor("disable bots",()=>!host.Room.fill);
             guest.Join(host.Room.code,"Guest",4,63);
             yield return WaitFor("join",()=>guest.Room.phase=="lobby" && host.Room.players.Length==2);
@@ -59,6 +59,7 @@ namespace SpellBrawl.PlayTests
             Assert.AreEqual(host.Room.code,guest.Room.code);
             foreach (var client in new[]{host,guest})
             {
+                Assert.AreEqual("ffa",client.Room.mode);
                 Assert.IsFalse(client.Room.fill);
                 Assert.AreEqual(2,client.Room.players.Length);
                 Assert.AreEqual(14,client.Room.players.Single(p=>p.id==host.Id).outfit);

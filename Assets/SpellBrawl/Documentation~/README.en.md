@@ -17,7 +17,7 @@
 
 1. Select **Run game** on itch.io. Use **RU / EN** in the top right to switch to English, then select **Quick Play** to face nine bots.
 2. Draft **three spells, one ultimate and three passive items**. Each pick gives you three cards to choose from. Every mage starts with Spark as a basic attack.
-3. Stay inside the circle. It starts shrinking after 90 seconds, and the lava outside drains your health. The last mage or team standing wins.
+3. Stay inside the circle. It starts shrinking after 90 seconds, and the lava outside drains your health. The last mage standing wins.
 
 To change your mage’s color, select **Customize** at the bottom of the menu. Pick a color above the hats and select **Save**.
 
@@ -25,10 +25,9 @@ To change your mage’s color, select **Customize** at the bottom of the menu. P
 
 ## Play with friends
 
-Select **Create Room** and share the code. Your friends can enter it under **Join by Code** in the main menu.
+Select **Create Game** and share the code. Your friends can enter it under **Join by Code** in the main menu.
 
-- **Duel.** Choose **Free-for-All** and turn off **Fill empty slots with bots**.
-- **5v5.** Split into two teams. If you have fewer than ten players, leave bots on to fill the empty slots.
+Every match is **free-for-all**. To play with friends only, turn off **Fill empty slots with bots**. You can start with two players. Leave the option on to fill the remaining seats with bots for a ten-player match.
 
 Once everyone is in, select **Start battle**. The host needs to keep the game tab open and active until the match ends.
 

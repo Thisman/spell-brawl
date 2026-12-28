@@ -33,16 +33,40 @@ function bridge(writeText, allowSelection = true) {
   };
   runInNewContext(source, {
     LibraryManager: { library }, mergeInto: Object.assign, Module: { canvas },
-    UTF8ToString: s => s, navigator: { clipboard: writeText && { writeText } }, document
+    UTF8ToString: s => s, navigator: { clipboard: writeText && { writeText } }, document,
+    window: canvas, lengthBytesUTF8: s => Buffer.byteLength(s), _malloc: size => Buffer.alloc(size),
+    stringToUTF8: (text, buffer) => buffer.write(text)
   });
   library.SpellBrawl_WatchCopy(code, link, .7, .2, .2, .2, .3, .2, .2, .2);
   const emit = (type, x, props) => events.get('pointer' + type)?.({
     isPrimary: true, isTrusted: true, button: 0, pointerId: 7, clientX: x, clientY: 100, ...props
   });
   return { emit, fields, selections, document, canvas, stop: library.SpellBrawl_StopCopy,
+    watch: library.SpellBrawl_WatchRoomPaste, take: library.SpellBrawl_TakeRoomPaste,
+    paste(text, target = canvas) {
+      let blocked = false;
+      events.get('paste')?.({isTrusted: true, target, clipboardData: {getData: () => text},
+        preventDefault: () => { blocked = true; }});
+      return blocked;
+    },
     tap(x) { emit('down', x); emit('up', x); },
     read: library.SpellBrawl_CopyResult, manual: library.SpellBrawl_ManualCopy };
 }
+
+test('only paste into the active game delivers a room code once and dismissal drops pending text', () => {
+  const b = bridge();
+  assert.equal(b.paste(code), false);
+  b.watch(1);
+  assert.equal(b.paste(code, {}), false);
+  assert.equal(b.take(), 0);
+  assert.equal(b.paste('  abc234\n'), true);
+  assert.equal(b.take().toString(), 'abc234\0');
+  assert.equal(b.take(), 0);
+  b.paste(code);
+  b.watch(0);
+  assert.equal(b.take(), 0);
+  assert.equal(b.paste(code), false);
+});
 
 test('copy starts inside pointerup and reports success only after the browser resolves it', async () => {
   const writes = [];

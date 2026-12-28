@@ -30,7 +30,7 @@ namespace SpellBrawl
     public class Fighter : Point
     {
         public string id, name;
-        public int skin, outfit, team, kills;
+        public int skin, outfit, kills;
         public bool alive = true, bot, outside;
         public string[] picks = Array.Empty<string>();
         public double hp, maxHp, ax, az, vx, vz, healed, shield;
@@ -125,7 +125,6 @@ namespace SpellBrawl
     public sealed class Winner
     {
         public string id, name;
-        public int team;
     }
 
     [Serializable]

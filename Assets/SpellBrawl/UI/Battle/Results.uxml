@@ -3,8 +3,8 @@
     <ui:Template name="ScoreRow" src="ScoreRow.uxml" />
     <Style src="../Game.uss" />
     <Style src="Results.uss" />
-    <ui:VisualElement class="game screen center shade">
-        <ui:VisualElement name="score-panel" class="panel">
+    <ui:VisualElement class="game screen center">
+        <ui:VisualElement name="score-panel">
             <ui:VisualElement name="score-summary" class="score-block">
                 <ui:VisualElement class="row score-title">
                     <ui:VisualElement name="trophy" class="glyph" />

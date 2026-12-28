@@ -4,8 +4,8 @@
     <ui:Template name="Switch" src="../Overlay/Switch.uxml" />
     <Style src="../Game.uss" />
     <Style src="Lobby.uss" />
-    <ui:VisualElement class="game screen shade center lobby">
-        <ui:VisualElement name="room-panel" class="panel">
+    <ui:VisualElement class="game screen center lobby">
+        <ui:VisualElement name="room-panel">
             <ui:VisualElement name="room-header" class="row">
                 <ui:Label name="room-title" class="heading" enable-rich-text="false" text="Комната" />
                 <ui:Label name="occupancy" class="inset" enable-rich-text="false" text="1 / 10" />
@@ -19,48 +19,28 @@
                     <ui:AttributeOverrides element-name="button-slot" caption="AB123" icon="Copy" />
                 </ui:Instance>
             </ui:VisualElement>
-            <ui:VisualElement name="modes" class="row">
-                <ui:Instance name="ffa" template="Button">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Каждый за себя" icon="Swords" />
-                </ui:Instance>
-                <ui:Instance name="teams" class="selected" template="Button">
-                    <ui:AttributeOverrides element-name="button-slot" caption="5 на 5" icon="Users" />
-                </ui:Instance>
-            </ui:VisualElement>
-            <ui:VisualElement name="team-actions" class="row">
-                <ui:Instance name="blue" class="flat" template="Button">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Синие  ·  Вы здесь" />
-                </ui:Instance>
-                <ui:Instance name="red" class="flat" template="Button">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Красные  ·  Перейти" icon="ArrowRight" />
-                </ui:Instance>
-            </ui:VisualElement>
             <ui:VisualElement name="roster" class="row">
-                <ui:VisualElement class="seat-column">
-                    <ui:Instance name="seat0" class="seat mine" template="Seat">
-                        <ui:AttributeOverrides element-name="mage" text="Магистр Бум" />
-                    </ui:Instance>
-                    <ui:Instance name="seat1" class="seat empty" template="Seat" />
-                    <ui:Instance name="seat2" class="seat empty" template="Seat" />
-                    <ui:Instance name="seat3" class="seat empty" template="Seat" />
-                    <ui:Instance name="seat4" class="seat empty" template="Seat" />
-                </ui:VisualElement>
-                <ui:VisualElement class="seat-column">
-                    <ui:Instance name="seat5" class="seat empty" template="Seat" />
-                    <ui:Instance name="seat6" class="seat empty" template="Seat" />
-                    <ui:Instance name="seat7" class="seat empty" template="Seat" />
-                    <ui:Instance name="seat8" class="seat empty" template="Seat" />
-                    <ui:Instance name="seat9" class="seat empty" template="Seat" />
-                </ui:VisualElement>
+                <ui:Instance name="seat0" class="seat mine" template="Seat">
+                    <ui:AttributeOverrides element-name="mage" text="Магистр Бум" />
+                </ui:Instance>
+                <ui:Instance name="seat1" class="seat empty" template="Seat" />
+                <ui:Instance name="seat2" class="seat empty" template="Seat" />
+                <ui:Instance name="seat3" class="seat empty" template="Seat" />
+                <ui:Instance name="seat4" class="seat empty" template="Seat" />
+                <ui:Instance name="seat5" class="seat empty" template="Seat" />
+                <ui:Instance name="seat6" class="seat empty" template="Seat" />
+                <ui:Instance name="seat7" class="seat empty" template="Seat" />
+                <ui:Instance name="seat8" class="seat empty" template="Seat" />
+                <ui:Instance name="seat9" class="seat empty" template="Seat" />
             </ui:VisualElement>
             <ui:Instance name="fill" class="option" template="Switch">
                 <ui:AttributeOverrides element-name="button-slot" caption="Заполнить свободные места ботами" />
             </ui:Instance>
             <ui:VisualElement name="direct-options">
                 <ui:Instance name="direct" class="option" template="Switch">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Быстрая передача команд" />
+                    <ui:AttributeOverrides element-name="button-slot" caption="Прямое соединение" />
                 </ui:Instance>
-                <ui:Label name="direct-note" class="body" picking-mode="Ignore" enable-rich-text="false" text="Играйте с теми, кому доверяете." />
+                <ui:Label name="direct-note" class="body" picking-mode="Ignore" enable-rich-text="false" text="Вы можете раньше увидеть действия соперников." />
             </ui:VisualElement>
             <ui:VisualElement name="room-actions" class="row">
                 <ui:Instance name="leave" template="Button">

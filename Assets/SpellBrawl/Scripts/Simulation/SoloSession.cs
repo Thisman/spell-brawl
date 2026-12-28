@@ -6,14 +6,14 @@ namespace SpellBrawl
     public sealed class Seat
     {
         public string id, name;
-        public int skin, outfit, team, ready;
+        public int skin, outfit, ready;
         public bool bot, direct, online = true;
     }
 
     [Serializable]
     public sealed class SoloRoom
     {
-        public string t = "room", code = "SOLO", host = "local", mode, map = Maps.Default, phase = "draft";
+        public string t = "room", code = "SOLO", host = "local", mode = "ffa", map = Maps.Default, phase = "draft";
         public Seat[] players = new Seat[10];
         public string[] picks = Array.Empty<string>(), choices;
         public bool fill = true, quick = true;
@@ -34,22 +34,20 @@ namespace SpellBrawl
         double deadline, updateAt, frameAt, tickAt;
         public double Remaining(double now) => Math.Max(0, deadline - now);
 
-        public SoloSession(string name, int skin, int outfit, string mode, Random rng = null)
+        public SoloSession(string name, int skin, int outfit, Random rng = null)
         {
             random = rng ?? new Random();
-            Room.mode = mode;
             for (int i = 0; i < players.Length; ++i)
             {
                 var p = players[i] = new Player {
                     name = i == 0 ? name : Cards.BotNames[i-1],
                     id = i == 0 ? "local" : "bot-" + i, bot = i > 0,
-                    team = mode == "teams" ? i % 2 + 1 : 0,
                     skin = i == 0 ? skin : i % 6,
                     outfit = i == 0 ? (outfit >= 0 && outfit < 64 ? outfit : 0) : i * 23 % 64,
                     picks = i == 0 ? Array.Empty<string>() : DraftRules.BotLoadout(random)
                 };
                 Room.players[i] = new Seat { id = p.id, name = p.name, bot = p.bot,
-                    team = p.team, skin = p.skin, outfit = p.outfit, ready = p.picks.Length };
+                    skin = p.skin, outfit = p.outfit, ready = p.picks.Length };
             }
             Room.choices = DraftRules.Offer(Room.picks, random);
         }
@@ -89,7 +87,7 @@ namespace SpellBrawl
             if (Room.step < DraftRules.PickCount) deadline = now + 20;
             else
             {
-                Battle = Match.CreateSeeded(players, (uint)random.Next(), Room.mode);
+                Battle = Match.CreateSeeded(players, (uint)random.Next());
                 Room.phase = "countdown";
                 deadline = now + 3;
             }

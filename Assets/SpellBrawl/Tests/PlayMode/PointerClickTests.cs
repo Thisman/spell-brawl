@@ -58,6 +58,7 @@ namespace SpellBrawl.PlayTests
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            bool main = scene.IsValid() && scene.name=="Main";
             if (previous.IsValid() && previous.isLoaded) SceneManager.SetActiveScene(previous);
             if (scene.IsValid() && scene.isLoaded) yield return SceneManager.UnloadSceneAsync(scene);
             if (mouse != null && mouse.added) InputSystem.RemoveDevice(mouse);
@@ -71,6 +72,7 @@ namespace SpellBrawl.PlayTests
             Cursor.lockState = cursor;
             Cursor.visible = visible;
             if (oldCamera) oldCamera.SetActive(true);
+            if (main) yield return TestScenes.WaitForScenes();
         }
 
         protected IEnumerator Open(string name)
@@ -79,23 +81,31 @@ namespace SpellBrawl.PlayTests
             scene = SceneManager.GetSceneByName(name);
             Assert.AreEqual(name,scene.name);
             SceneManager.SetActiveScene(scene);
-            yield return null;
-            yield return null;
+            yield return TestScenes.WaitForScenes(name);
         }
 
-        protected VisualElement Frontend => GameObject.Find("Frontend").GetComponent<UIDocument>().rootVisualElement;
-
-        protected IEnumerator WaitForLayout(string name)
+        protected IEnumerator CloseMain()
         {
-            // Frontend loads additively. Wait for the first UI Toolkit layout.
+            Assert.AreEqual("Main",scene.name);
+            SceneManager.SetActiveScene(previous);
+            yield return SceneManager.UnloadSceneAsync(scene);
+            yield return TestScenes.WaitForScenes();
+        }
+
+        protected static VisualElement ScreenRoot(string name) =>
+            TestScenes.Document(name,name).rootVisualElement;
+
+        protected static IEnumerator WaitForLayout(string screen,string name)
+        {
+            var root = ScreenRoot(screen);
             for (int i=0;i<120;i++)
             {
-                if (GameObject.Find("Frontend") && Frontend.Q(name)?.Q<Button>() is Button button &&
+                if (root.Q(name)?.Q<Button>() is Button button &&
                     button.userData != null && button.worldBound.width > 0 &&
                     button.panel.Pick(button.worldBound.center) == button) yield break;
                 yield return null;
             }
-            Assert.Fail("Frontend did not finish layout for "+name);
+            Assert.Fail(screen+" did not finish layout for "+name);
         }
 
         protected static T Read<T>(object instance,string field)
@@ -176,8 +186,9 @@ namespace SpellBrawl.PlayTests
             Assert.IsTrue(game);
             if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
             game.SendMessage("OpenCustomization");
-            yield return WaitForLayout("color0");
-            var outfit = Frontend.Q("outfit");
+            yield return TestScenes.WaitForScenes("Main","Wardrobe");
+            yield return WaitForLayout("Wardrobe","color0");
+            var outfit = ScreenRoot("Wardrobe").Q("outfit");
             for (int i=1;i<=6;i++)
             {
                 var cell = outfit.Q("color"+(i%6));
@@ -191,7 +202,7 @@ namespace SpellBrawl.PlayTests
         [UnityTest]
         public IEnumerator SpellsSelectsBothGalleryTabs()
         {
-            yield return Open("Spells");
+            yield return Open("SpellGallery");
             var gallery = Camera.main.GetComponent<SpellGallery>();
             Assert.IsTrue(gallery);
             yield return Click(gallery,GalleryButton("tabs","ultimates"),"tab",1,true);
@@ -201,7 +212,7 @@ namespace SpellBrawl.PlayTests
         [UnityTest]
         public IEnumerator CustomizationAppliesBothHatSelections()
         {
-            yield return Open("Customization");
+            yield return Open("ModelGallery");
             var gallery = Camera.main.GetComponent<ModelGallery>();
             Assert.IsTrue(gallery);
             int initial = Read<int>(gallery,"outfit");

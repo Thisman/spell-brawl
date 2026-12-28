@@ -54,6 +54,20 @@ namespace SpellBrawl.Tests
                 Directory.Delete(dir,true);
             }
 
+            public JToken FinishDuelInLava()
+            {
+                // Heart, Potion and Cloak can sustain 185 HP at 7.2 damage/s,
+                // plus the time it takes to cross the edge of the arena.
+                for (int i=0;i<400;i++)
+                {
+                    now+=.1;
+                    Call(0,"sync",new {move=new {z=1,az=-1}});
+                    var reply=Call(1,"sync");
+                    if (reply.Field("room").Str("phase")=="results") return reply;
+                }
+                throw new AssertionException("Duel did not reach results after 40 seconds");
+            }
+
             public void Draft(int humans)
             {
                 var started=Call(0,"start");
@@ -111,15 +125,9 @@ namespace SpellBrawl.Tests
             Check(resumed.Str("id")==host.Str("id"),"session survives restart");
             Check(resumed.Field("room").Items("picks").Count()==7,"loadout survives restart");
             Check(!resumed.Field("frame").Items("events").Any(),"no stale events on resume");
-            JToken r=default;
-            for (int i=0;i<260;i++)
-            {
-                g.now+=.1;
-                g.Call(0,"sync",new {move=new {z=1,az=-1}});
-                r=g.Call(1,"sync");
-                if (r.Field("room").Str("phase")=="results") break;
-            }
+            var r=g.FinishDuelInLava();
             Check(r.Field("frame").Field("winner").Str("id")==guest.Str("id"),"guest wins after host walks into lava");
+            Assert.IsNull(r.Field("frame").Field("winner").Field("team"));
             Check(g.Call(0,"lobby").Field("room").Items("players").Count()==2,"return to lobby");
             g.Call(0,"leave");
             Check(g.Call(1,"sync").Field("room").Str("host")==guest.Str("id"),"host migrates");
@@ -128,17 +136,17 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
-        public void Teams()
+        public void TenPlayersCanStartWithoutBots()
         {
             using var g=new Game();
-            var host=g.Call(0,"create",new {mode="teams",fill=false});
-            Check(g.Call(0,"start").Str("messageKey")=="error.teamsIncomplete","5v5 needs ten seats");
+            var host=g.Call(0,"create",new {mode="ffa",fill=false});
             Parallel.For(1,10,i=>Check(g.Call(i,"join").Str("error")==null,"concurrent join"));
             var r=g.Call(0,"sync").Field("room");
-            Check(r.Items("players").Count(p=>p.Integer("team")==1)==5,"balanced teams");
-            Check(g.Call(0,"team",new {team=2}).Str("messageKey")=="error.teamFull","team size cap");
+            Assert.AreEqual("ffa",r.Str("mode"));
+            Assert.AreEqual(10,r.Items("players").Count());
+            Assert.IsTrue(r.Items("players").All(p=>!p.Flag("bot") && p.Field("team")==null));
             Check(g.Call(10,"join").Str("messageKey")=="error.roomFull","room full");
-            g.Call(0,"start");
+            Assert.AreEqual("draft",g.Call(0,"start").Field("room").Str("phase"));
             Check(g.Call(11,"join").Str("messageKey")=="error.battleStarted","late join");
             for (int i=0;i<76;++i)
             {
@@ -148,10 +156,55 @@ namespace SpellBrawl.Tests
             var play=g.Call(1,"sync");
             Check(play.Field("room").Str("phase")=="play","auto-pick, countdown and play");
             Check(play.Field("room").Str("host")!=host.Str("id"),"inactive host replaced");
+            Assert.IsTrue(play.Field("frame").Items("players").All(p=>p.Field("team")==null));
             Check(play.Field("frame").Field("players")[0].Flag("bot"),"bot took over");
             var back=g.Call(0,"resume");
             Check(!back.Field("frame").Field("players")[0].Flag("bot"),"host regains controls");
             Check(back.Field("room").Items("picks").Select(p=>(string)p).Distinct().Count()==7,"auto draft unique cards");
+        }
+
+        [Test]
+        public void OnlyFreeForAllIsAccepted()
+        {
+            using var g=new Game();
+            var invalid=new object[]{"teams","unknown"," ",1,false};
+            foreach (var mode in invalid)
+                Assert.AreEqual("error.mode",g.Call(0,"create",new {mode}).Str("messageKey"));
+            Assert.IsEmpty(Directory.GetFiles(Path.Combine(g.dir,"rooms")));
+
+            var created=g.Call(0,"create",new {mode="",fill=false});
+            Assert.AreEqual(1,created.Integer("rev"));
+            Assert.AreEqual("ffa",created.Field("room").Str("mode"));
+            Assert.IsFalse(created.Field("room").Flag("fill",true));
+            Assert.IsTrue(g.Call(0,"settings",new {fill=true}).Field("room").Flag("fill"));
+            var updated=g.Call(0,"settings",new {mode="",fill=false,op="bots"});
+            Assert.AreEqual("ffa",updated.Field("room").Str("mode"));
+            Assert.IsFalse(updated.Field("room").Flag("fill",true));
+
+            var before=File.ReadAllText(g.PathFor(g.code));
+            Assert.AreEqual("error.mode",g.Call(0,"create",new {mode="teams"}).Str("messageKey"));
+            foreach (var mode in invalid)
+                Assert.AreEqual("error.mode",g.Call(0,"settings",new {mode,fill=true}).Str("messageKey"));
+            Assert.AreEqual("error.mode",g.Call(0,"settings",new {mode="teams",op="bots"}).Str("messageKey"));
+            Assert.AreEqual("error.command",g.Call(0,"team",new {team=2}).Str("messageKey"));
+            Assert.AreEqual(before,File.ReadAllText(g.PathFor(g.code)));
+            var sync=g.Call(0,"sync");
+            Assert.AreEqual(updated.Integer("rev"),sync.Integer("rev"));
+            Assert.IsTrue(JToken.DeepEquals(updated.Field("room"),sync.Field("room")));
+        }
+
+        [Test]
+        public void UnsupportedRoomModesAreNotRestored()
+        {
+            using var g=new Game();
+            g.Call(0,"create");
+            string path=g.PathFor(g.code);
+            var saved=JObject.Parse(File.ReadAllText(path));
+            saved["mode"]="teams";
+            File.WriteAllText(path,saved.ToString(Formatting.None));
+            g.Restart();
+            Assert.AreEqual("error.roomClosed",g.Call(0,"resume").Str("messageKey"));
+            Assert.AreEqual("error.roomMissing",g.Call(1,"join").Str("messageKey"));
         }
 
         [Test]
@@ -185,13 +238,7 @@ namespace SpellBrawl.Tests
             var back=g.Call(1,"resume",new {outfit=7,protocol=2});
             Verify(back.Field("room"));
             Check(!Checkpoint.Decode(back.Str("sim")).players[1].bot,"rejoin removes proxy");
-            g.now+=.2;
-            g.Call(0,"sync",new {move=new {z=1}});
-            for (int i=0;i<260 && g.Call(1,"sync").Field("room").Str("phase")!="results";i++)
-            {
-                g.now+=.1;
-                g.Call(0,"sync",new {move=new {z=1}});
-            }
+            Verify(g.FinishDuelInLava().Field("frame"));
             Verify(g.Call(0,"lobby").Field("room"));
             Verify(g.Call(0,"start").Field("room"));
 
@@ -201,8 +248,8 @@ namespace SpellBrawl.Tests
                 Check(bad.Call(index+1,"join",new {outfit=value}).Field("room").Items("players").All(p=>p.Integer("outfit")==0),
                     "bad outfit rejected");
             using var bots=new Game();
-            bots.Call(0,"create",new {outfit=37,mode="teams"});
-            var expected=new SoloSession("Mage",1,37,"teams").Room.players.Select(p=>p.outfit);
+            bots.Call(0,"create",new {outfit=37});
+            var expected=new SoloSession("Mage",1,37).Room.players.Select(p=>p.outfit);
             var actual=bots.Call(0,"start").Field("room").Items("players").Select(p=>p.Integer("outfit"));
             Check(expected.SequenceEqual(actual),"same bot outfits as solo");
         }
@@ -342,7 +389,7 @@ namespace SpellBrawl.Tests
             g.Draft(2);
             var start=g.Call(0,"sync",new {protocol=2,cursor=1});
             g.now+=Match.Tick;
-            var rejected=g.Call(0,"settings",new {mode="teams",cursor=9,actions=new[]{new {jump=true,seq=1}}});
+            var rejected=g.Call(0,"settings",new {fill=true,cursor=9,actions=new[]{new {jump=true,seq=1}}});
             Assert.AreEqual("error.lobbyOnly",rejected.Str("messageKey"));
             g.api.Tick();
             var sync=g.Call(0,"sync",new {protocol=2,cursor=2,since=start.Integer("rev")});
@@ -433,6 +480,8 @@ namespace SpellBrawl.Tests
             using var g=new Game();
             bool Valid(object data)=>g.Call(0,"metrics",new {payload=data}).Flag("ok");
             Check(Valid(new {goal="sb_room",role="host"}),"room metric");
+            Assert.IsTrue(Valid(new {goal="sb_round_start",mode="ffa"}));
+            Assert.IsFalse(Valid(new {goal="sb_round_start",mode="teams"}));
             Check(Valid(new {goal="sb_pick",card=Cards.All[1].id,step=0}),"known card metric");
             Check(!Valid(new {goal="sb_room",role="arbitrary text"}),"unstructured metric rejected");
             Check(!Valid(new {goal="sb_pick",card="unknown"}) &&
@@ -463,7 +512,7 @@ namespace SpellBrawl.Tests
         public void InvalidRequestsDoNotChangeCommittedRoom()
         {
             using var g=new Game();
-            var host=g.Call(0,"create",new {mode="teams",fill=false});
+            var host=g.Call(0,"create",new {mode="ffa",fill=false});
             var before=File.ReadAllText(g.PathFor(g.code));
             Check(g.Call(0,"settings",new {mode="ffa",fill="yes"}).Str("messageKey")=="error.bots","bad fill");
             Assert.AreEqual(before,File.ReadAllText(g.PathFor(g.code)));

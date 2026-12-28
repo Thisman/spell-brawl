@@ -10,12 +10,12 @@ namespace SpellBrawl.Tests
         {
             var players = new[]
             {
-                new Player { id="caster", team=1, picks=new[] {spell} },
-                new Player { id="ghost", team=2, picks=new[] {"veil", "mirror", "sanctuary"} },
-                new Player { id="target", team=2 },
+                new Player { id="caster", picks=new[] {spell} },
+                new Player { id="ghost", picks=new[] {"veil", "mirror", "sanctuary"} },
+                new Player { id="target" },
             };
-            if (withExtraTarget) players=players.Append(new Player {id="last",team=2}).ToArray();
-            var match = new Match(players,"teams",() => .5);
+            if (withExtraTarget) players=players.Append(new Player {id="last"}).ToArray();
+            var match = new Match(players,random:() => .5);
             for (int i=0; i<players.Length; ++i)
             {
                 match.players[i].x = i*4;
@@ -69,7 +69,7 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
-        public void SpellDemoShowsTwoProjectilesPassingThroughTheGhostAndHittingItsAlly()
+        public void SpellDemoShowsTwoProjectilesPassingThroughTheGhostAndHittingTheNextMage()
         {
             var demo = new SpellDemo(Cards.IndexOf("veil"));
             while (demo.Steps < 63) demo.Step();

@@ -17,6 +17,12 @@ namespace SpellBrawl.Tests
             return new LocalGame.HudBindings(template.CloneTree());
         }
 
+        static void AssertTemplate(VisualElement slot, string path)
+        {
+            var template = slot.Q<Button>().GetFirstAncestorOfType<TemplateContainer>().templateSource;
+            Assert.AreEqual("Assets/SpellBrawl/UI/"+path+".uxml",AssetDatabase.GetAssetPath(template),slot.name);
+        }
+
         [Test]
         public void EquipmentUsesGameplaySlotsAndTouchControlsUseActionButtons()
         {
@@ -26,16 +32,16 @@ namespace SpellBrawl.Tests
             Assert.AreEqual("ultimate", hud.Slots[4].box.name);
             foreach (var slot in hud.Slots)
             {
-                Assert.AreEqual("GameplaySlot",slot.box.Q<PrefabSlot>().Prefab.name);
+                AssertTemplate(slot.box,"Battle/GameplaySlot");
                 Assert.IsTrue(slot.box.Q<Button>().ClassListContains("gameplay-slot"));
-                Assert.IsNotNull(slot.rim);
+                Assert.IsNull(slot.box.Q("rim"),slot.box.name);
                 Assert.IsNotNull(slot.icon);
                 Assert.IsNotNull(slot.cd);
                 Assert.IsNotNull(slot.key);
             }
             foreach (string key in new[] { "up", "down", "left", "right", "jump" })
             {
-                Assert.AreEqual("ActionButton",hud[key].Q<PrefabSlot>().Prefab.name);
+                AssertTemplate(hud[key],"Components/Action");
                 Assert.IsNotNull(hud[key].Q("icon"));
             }
             var buttons = hud.Root.Query<Button>().ToList();
@@ -72,7 +78,7 @@ namespace SpellBrawl.Tests
                 for (int i=0; i<DraftRules.PickCount; ++i)
                 {
                     var pick = root.Q("pick"+i);
-                    Assert.AreEqual("SelectionSlot",pick.Q<PrefabSlot>().Prefab.name);
+                    AssertTemplate(pick,"Components/SelectionCell");
                     AssertSquare(pick);
                     AssertSquare(pick.Q<Button>());
                     if (i<4) Assert.IsNotEmpty(pick.Q<Label>("caption").text);
@@ -83,7 +89,7 @@ namespace SpellBrawl.Tests
                 {
                     var card = root.Q("choice"+i);
                     Assert.IsTrue(root.worldBound.Contains(card.worldBound.center));
-                    Assert.AreEqual("SpellButton",card.Q<PrefabSlot>().Prefab.name);
+                    AssertTemplate(card,"Components/Spell");
                     Assert.Greater(card.Q("preview").worldBound.width,48);
                     Assert.AreEqual(Cards.Get(names[i]).nameRu,card.Q<Label>("title").text);
                     Assert.IsNotEmpty(card.Q<Label>("description").text);
@@ -125,14 +131,32 @@ namespace SpellBrawl.Tests
                 var health = hud.Bounds("health-track");
                 Assert.AreEqual(layout.x/2,health.center.x,1);
                 Assert.IsNotEmpty(hud.Text("health-text").text);
+                var hp = hud["health"];
+                foreach (var layer in hp.Query<VisualElement>().ToList())
+                {
+                    Color color = layer.resolvedStyle.backgroundColor;
+                    Assert.Greater(color.r,Mathf.Max(color.g,color.b),layer.name);
+                }
+                var buttonFrame = hud["up"].Q(className:"button-frame");
+                var buttonArt = hud["up"].Q("icon").resolvedStyle.backgroundSize;
                 for (int i=0; i<slots.Count; ++i)
                 {
                     AssertSquare(hud.Slots[i].box);
                     AssertSquare(hud.Slots[i].box.Q<Button>());
                     Assert.IsFalse(slots[i].Overlaps(health));
                     Assert.AreEqual(i<5 ? i : Hud.Blocked,hud.Hit(slots[i].center,false));
-                    AssertSlotIcon(hud.Slots[i].icon);
-                    if (i<5) Assert.AreEqual(i,hud.Hit(hud.Bounds(hud.Slots[i].key).center,false));
+                    var slot = hud.Slots[i];
+                    AssertSlotIcon(slot.icon);
+                    var frame = slot.box.Q(className:"button-frame");
+                    Assert.AreEqual(buttonFrame.worldBound.size,frame.worldBound.size,slot.box.name);
+                    Assert.AreEqual(buttonFrame.resolvedStyle.borderTopWidth,frame.resolvedStyle.borderTopWidth);
+                    Assert.AreEqual(frame.worldBound,slot.icon.worldBound,slot.box.name);
+                    Assert.AreEqual(buttonArt,slot.icon.resolvedStyle.backgroundSize,slot.box.name);
+                    if (i<5)
+                    {
+                        Assert.GreaterOrEqual(slot.key.worldBound.yMin,frame.worldBound.yMax-1,slot.box.name);
+                        Assert.AreEqual(i,hud.Hit(hud.Bounds(slot.key).center,false));
+                    }
                 }
 
                 hud["touch-input"].style.visibility = Visibility.Visible;
@@ -193,8 +217,9 @@ namespace SpellBrawl.Tests
                 Assert.IsFalse(row.to.enableRichText);
             }
             foreach (string name in new[] { "health-text", "countdown", "defeat-text", "condition-text",
-                                             "watching", "zone-time", "survivors", "red-team", "kills", "card-tip" })
+                                             "watching", "zone-time", "survivors", "kills", "card-tip" })
                 Assert.IsNotNull(hud.Text(name));
+            Assert.AreEqual(3,hud["overview"].Query<Label>().ToList().Count);
         }
     }
 }

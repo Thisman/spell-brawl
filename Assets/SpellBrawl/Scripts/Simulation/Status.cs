@@ -12,7 +12,7 @@ namespace SpellBrawl
         List<Zone> EffectZones => nextZones.Count == 0 ? zones : nextZones;
 
         bool InBlizzard(Zone z, Player p) => z.left > 1e-6 && p.alive &&
-            Hostile(z.owner,p) && !Protected(p) && Gap(p,z) <= z.r;
+            z.owner != p && !Protected(p) && Gap(p,z) <= z.r;
 
         // Keep the time of full freeze in the existing checkpointed buff timers.
         // Once the countdown reaches zero the field holds the target until exit.
@@ -62,7 +62,7 @@ namespace SpellBrawl
                 z = (field.owner.z-p.z)*gain;
                 return true;
             }
-            if (field.kind != "vortex" || !Hostile(field.owner,p) || Protected(p)) return false;
+            if (field.kind != "vortex" || field.owner == p || Protected(p)) return false;
             double distance = Gap(p,field);
             if (distance > field.r) return false;
             double strength = field.spell == "blackhole" ? 62 : 34;

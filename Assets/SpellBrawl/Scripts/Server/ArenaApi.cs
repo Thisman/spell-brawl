@@ -50,7 +50,7 @@ namespace SpellBrawl.Server
                 {
                     if (relayCode==null) throw new Rule("error.credentials",true);
                     if (action is "create" or "start" or "lobby" or "settings") throw new Rule("error.hostOnly");
-                    if (action is not ("join" or "resume" or "sync" or "pick" or "team" or "direct" or "leave"))
+                    if (action is not ("join" or "resume" or "sync" or "pick" or "direct" or "leave"))
                         throw new Rule("error.command");
                 }
                 if (action=="ping") return Protocol.Serialize(new {online=true});
@@ -62,10 +62,13 @@ namespace SpellBrawl.Server
                     return Protocol.Serialize(new {ok=true});
                 }
                 if (action is not ("create" or "join" or "sync" or "resume" or "leave" or "pick" or
-                    "start" or "lobby" or "team" or "settings" or "direct" or "signal"))
-                    throw new Rule("error.credentials",true);
+                    "start" or "lobby" or "settings" or "direct" or "signal"))
+                    throw new Rule("error.command");
                 if (m.Field("sim")!=null) throw new Rule("error.request");
                 var (id,code)=Protocol.Credentials(m,relayCode);
+                // Check retries too, before create can reclaim rooms or an op can be replayed.
+                if (action is "create" or "settings" && m.Field("mode")!=null &&
+                    m.Str("mode") is not ("" or "ffa")) throw new Rule("error.mode");
                 return store.Transaction(()=>Process(id,code,action,m,now,guest));
             }
             catch (Rule e) { return Protocol.Serialize(Messages.Error(e.Message,e.Expired)); }

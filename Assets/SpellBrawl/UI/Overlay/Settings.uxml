@@ -4,9 +4,8 @@
     <ui:Template name="Switch" src="Switch.uxml" />
     <Style src="../Game.uss" />
     <Style src="Settings.uss" />
-    <ui:VisualElement class="game screen shade center">
+    <ui:VisualElement class="game screen center">
         <ui:VisualElement name="settings-form">
-            <ui:VisualElement name="settings-panel" class="screen panel-frame" picking-mode="Ignore" />
             <ui:VisualElement class="row">
                 <ui:Label name="heading" class="heading stretch" enable-rich-text="false" text="Настройки" />
                 <ui:Instance name="close" class="close" template="Button">

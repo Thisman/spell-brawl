@@ -27,16 +27,13 @@ def rows(path):
             yield [s.strip() for s in line[1:-1].split("|")]
 
 
-def admission(role, phase, mode, fill, n):
+def admission(role, phase, fill, n):
     if role != "host":
         return "error.hostOnly"
     if phase != "lobby":
         return "error.roundStarted"
-    if not fill:
-        if mode == "teams" and n != 10:
-            return "error.teamsIncomplete"
-        if n < 2:
-            return "error.needPlayers"
+    if not fill and n < 2:
+        return "error.needPlayers"
     return "draft:" + str(10 if fill else n)
 
 
@@ -44,24 +41,24 @@ def verify_start():
     rules = list(rows(SPEC / "Start.md"))
     ids = set()
     for uid, *conditions, lo, hi, result in rules:
-        check(len(conditions) == 4 and 1 <= int(lo) <= int(hi) <= 10, uid)
+        check(len(conditions) == 3 and 1 <= int(lo) <= int(hi) <= 10, uid)
         check(uid and uid not in ids, f"Bad decision ID {uid}")
         ids.add(uid)
     reached = set()
     count = 0
     inputs = itertools.product(["host", "guest"], "lobby draft countdown play results".split(),
-                               ["ffa", "teams"], [0, 1], range(1, 11))
-    for role, phase, mode, fill, n in inputs:
+                               [0, 1], range(1, 11))
+    for role, phase, fill, n in inputs:
         if role == "guest" and n == 1:
             continue
-        key = (role, phase, mode, str(fill))
-        applicable = [r for r in rules if int(r[5]) <= n <= int(r[6])
-                      and all(x in ("*", v) for x, v in zip(r[1:5], key))]
+        key = (role, phase, str(fill))
+        applicable = [r for r in rules if int(r[4]) <= n <= int(r[5])
+                      and all(x in ("*", v) for x, v in zip(r[1:4], key))]
         check(len(applicable) == 1, f"Start {key}, n={n}: matches {applicable}")
         row = applicable[0]
         reached.add(row[0])
         outcome = "draft:" + str(n) if row[-1] == "draft:n" else row[-1]
-        expected = admission(role, phase, mode, fill, n)
+        expected = admission(role, phase, fill, n)
         check(outcome == expected, f"Start {key}, n={n}: {row[0]} gives {outcome}, expected {expected}")
         count += 1
     check(reached == ids, f"Unreachable: {ids - reached}")

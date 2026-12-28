@@ -47,6 +47,8 @@ namespace SpellBrawl
                 if (islands.hub) islands.Bind(this);
                 initialized = true;
             }
+            foreach (var mat in animated)
+                if (mat.HasProperty("_Horizon")) mat.SetColor("_Horizon",background);
             // Restore the full island and resolve wall opacity immediately, even
             // when the previous round ended at a much later simulation time.
             lastTime = float.NaN;

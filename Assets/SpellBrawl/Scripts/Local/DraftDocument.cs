@@ -13,14 +13,12 @@ namespace SpellBrawl
 
         internal static void BindCard(Button button,Card card,string shortcut,bool english)
         {
-            Color tint = Hex(card.color);
-            Text(button,"type",english ? card.typeEn : card.typeRu).style.color = tint;
+            Text(button,"type",english ? card.typeEn : card.typeRu);
             Text(button,"title",english ? card.nameEn : card.nameRu);
             Text(button,"description",english ? card.descEn : card.descRu);
             Text(button,"shortcut",shortcut);
             Text(button,"cooldown",card.cd>0 ? Seconds(card.cd,english) :
-                english ? "Permanent" : "Постоянно").style.color = tint;
-            button.Q("rim").style.backgroundColor = tint;
+                english ? "Permanent" : "Постоянно");
             Picture(button.Q("art"),Icons.Card(card.id));
             Picture(button.Q("kind"),Icons.Menu(card.cd>0 ? Icon.Timer : Icon.Sparkles));
         }

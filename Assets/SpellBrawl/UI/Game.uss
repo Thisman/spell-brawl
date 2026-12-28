@@ -1,70 +1,76 @@
 @import url("Components/Controls.uss");
 
 .game {
+    --room-top: 12px;
     font-size: 17px;
-    color: #fff6e9;
+    color: var(--cream);
     -unity-text-align: middle-center;
 }
 .game Label { margin: 0; padding: 0; }
 .body, .game TextField {
     white-space: normal;
     font-size: 17px;
-    color: #efe7ff;
+    color: var(--parchment);
 }
 .screen { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
-.shade { background-color: rgba(14, 9, 36, 0.78); }
-.curtain { background-color: #24143f; }
+.page-fill { background-color: var(--ground); }
+.shade { background-color: rgba(16, 25, 26, 0.76); }
+.curtain { background-color: var(--ground); }
 .row { flex-direction: row; align-items: center; }
 .center { align-items: center; justify-content: center; }
 .stretch { flex-grow: 1; min-width: 0; }
-.heading { font-size: 26px; -unity-text-align: middle-left; text-shadow: 0 3px 0 #1c0c2e; }
-.home-shade { background-image: url("Components/HomeShade.png"); -unity-background-scale-mode: stretch-to-fill; }
-.panel, .panel-frame {
-    background-image: url("Components/Frame.png");
-    -unity-slice-left: 9;
-    -unity-slice-right: 9;
-    -unity-slice-top: 13;
-    -unity-slice-bottom: 14;
+.heading {
+    font-size: 26px;
+    -unity-text-align: middle-left;
+    color: var(--honey);
 }
-.panel { padding: 30px; }
-.screen.panel-frame { bottom: -6px; }
+.panel, .panel-frame {
+    background-color: var(--surface);
+    border-width: 2px;
+    border-color: var(--brass);
+}
+.panel { padding: 28px; }
 .game:disabled { opacity: 1; }
 .inset, .field .unity-base-text-field__input {
-    background-color: #1b1234;
-    border-width: 3px;
-    border-color: #8968aa;
+    background-color: var(--ink);
+    border-width: 2px;
+    border-radius: 0;
+    border-color: var(--brass);
 }
 .field { margin: 0; padding: 0; }
 .field .unity-base-text-field__input {
     margin: 0;
     padding: 2px 14px;
-    color: #fff6e9;
+    color: var(--cream);
     font-size: 19px;
     -unity-text-align: middle-left;
-    --unity-cursor-color: #ffd865;
-    --unity-selection-color: #694794;
+    --unity-cursor-color: var(--honey);
+    --unity-selection-color: #46615b;
 }
-.field:focus .unity-base-text-field__input { border-color: #ffda7a; }
+.field:focus .unity-base-text-field__input { border-color: var(--mint); }
 .card-art {
     flex-grow: 1;
-    background-color: #210f32;
-    border-radius: 6px;
+    background-color: var(--ink);
     padding: 3px;
 }
-.card-art #rim { flex-grow: 1; padding: 2px; }
-.card-art #art { flex-grow: 1; background-color: #210f32; -unity-background-scale-mode: scale-to-fit; }
+.card-art #rim { flex-grow: 1; padding: 3px; }
+.card-art #art {
+    flex-grow: 1;
+    background-color: var(--ink);
+    -unity-background-image-tint-color: var(--cream);
+    -unity-background-scale-mode: scale-to-fit;
+}
 .toast {
     position: absolute;
     top: 8px;
     align-self: center;
     max-width: 66%;
-    background-color: #1a1033;
+    background-color: var(--ink);
     border-width: 2px;
-    border-radius: 5px;
-    border-color: #9879bd;
-    color: #ffe194;
+    border-color: var(--brass);
+    color: var(--honey);
     white-space: normal;
 }
 .game .toast { padding: 10px 18px; }
-#hint { color: #e0d2ff; font-size: 15px; max-width: 356px; }
+#hint { color: var(--parchment); font-size: 15px; max-width: 356px; }
 #notice-logo { width: 192px; height: 192px; background-image: url("../Art/UI/Resources/Icons/Menu/NoticeMage.png"); }

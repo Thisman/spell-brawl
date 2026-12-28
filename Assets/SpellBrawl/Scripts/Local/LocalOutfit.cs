@@ -12,6 +12,8 @@ namespace SpellBrawl
 
         (VisualElement root, OutfitEditor editor, int skin, int code, bool english) outfitState;
 
+        protected void ReleaseOutfit() => outfitState = default;
+
         internal void BindOutfit(VisualElement root, OutfitEditor editor, int skin, int code,
             Action<int> chooseSkin, Action<int,int> choose, Action cancel, Action save)
         {

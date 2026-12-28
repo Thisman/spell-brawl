@@ -5,10 +5,8 @@
     <Style src="../Game.uss" />
     <Style src="Outfit.uss" />
     <ui:VisualElement name="outfit-screen" class="game screen outfit-screen" picking-mode="Ignore">
-        <ui:VisualElement class="screen home-shade" picking-mode="Ignore" />
         <ui:VisualElement name="outfit-preview" class="screen" picking-mode="Ignore" />
         <ui:VisualElement name="outfit-form" class="outfit-form" picking-mode="Ignore">
-            <ui:VisualElement name="outfit-panel" class="panel-frame outfit-panel" picking-mode="Ignore" />
             <ui:VisualElement name="outfit-header" class="row outfit-header" picking-mode="Ignore">
                 <ui:VisualElement class="glyph outfit-sparkle" picking-mode="Ignore" />
                 <ui:Label name="outfit-title" text="Облик мага" class="heading" picking-mode="Ignore" />

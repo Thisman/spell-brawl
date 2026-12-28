@@ -9,20 +9,13 @@
     padding: 24px 28px 30px;
     justify-content: space-between;
 }
-.outfit-form .outfit-panel {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: -6px;
-}
 .outfit-header, .outfit-actions, .outfit-turns {
     height: var(--control-size);
     justify-content: space-between;
 }
 .outfit-sparkle {
     background-image: url("../../Art/UI/Resources/Icons/Menu/Sparkles.png");
-    -unity-background-image-tint-color: #ffd865;
+    -unity-background-image-tint-color: var(--honey);
 }
 .outfit-header .heading { flex-grow: 1; }
 .outfit-palette, .outfit-options {
@@ -33,20 +26,34 @@
     width: var(--slot-size);
     height: var(--slot-size);
 }
-.outfit-palette #color0 .selection-cell { background-color: #915cff; }
-.outfit-palette #color1 .selection-cell { background-color: #418be9; }
-.outfit-palette #color2 .selection-cell { background-color: #ff5353; }
-.outfit-palette #color3 .selection-cell { background-color: #39d390; }
-.outfit-palette #color4 .selection-cell { background-color: #ff80ba; }
-.outfit-palette #color5 .selection-cell { background-color: #4a4661; }
-.swatch .cell-frame { display: none; }
-.swatch .selection-cell { border-width: 3px; border-color: #20132d; }
-.swatch.picked .selection-cell { border-color: #ffd865; }
-.swatch .selection-cell:hover { border-color: #fff6df; }
+/* Keep the color sample under the check, inside the standard icon area. */
+.swatch .selection-cell {
+    background-color: var(--ink);
+    border-width: 2px;
+    border-color: var(--rule);
+}
+.swatch .selection-cell .cell-frame {
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: var(--icon-side);
+    height: var(--icon-side);
+    border-width: 0;
+}
+.outfit-palette #color0 .cell-frame { background-color: #915cff; }
+.outfit-palette #color1 .cell-frame { background-color: #418be9; }
+.outfit-palette #color2 .cell-frame { background-color: #ff5353; }
+.outfit-palette #color3 .cell-frame { background-color: #39d390; }
+.outfit-palette #color4 .cell-frame { background-color: #ff80ba; }
+.outfit-palette #color5 .cell-frame { background-color: #4a4661; }
+.swatch.picked .selection-cell { border-color: var(--honey); }
+.swatch .selection-cell:hover, .swatch .selection-cell:focus { border-color: var(--cream); }
+.swatch .slot-icon { -unity-background-image-tint-color: var(--ink); }
+#color5 .slot-icon { -unity-background-image-tint-color: var(--cream); }
 .outfit-rack { height: 80px; justify-content: space-between; }
 .outfit-names { height: 24px; justify-content: space-between; }
 .outfit-names #selected {
-    color: #ffd865;
+    color: var(--mint);
     white-space: nowrap;
     -unity-text-align: middle-right;
 }

@@ -58,7 +58,7 @@ namespace SpellBrawl
             }
             foreach (var q in players)
             {
-                if (!q.alive || !Hostile(p,q) || Active(q,"phase")) continue;
+                if (!q.alive || p == q || Active(q,"phase")) continue;
                 if (s.hits.TryGetValue(q,out double until) && until > time) continue;
                 if (q.y > s.y+s.r || q.y+1.8 < s.y-s.r) continue;
                 // Sweep the entire segment so a fast shot cannot skip over a target.
@@ -144,17 +144,17 @@ namespace SpellBrawl
                     break;
                 case "shield":
                 case "heal":
+                    if (p.alive && Gap(p,z) <= r)
+                    {
+                        if (kind == "shield") Buff(p,"sanctuary",.08);
+                        else if (pulse) Health(p,2.5,true);
+                    }
+                    break;
                 case "ice":
                     foreach (var q in players)
                     {
                         if (spell == "blizzard") TrackCold(z,q,dt);
-                        if (!q.alive || Gap(q,z) > r) continue;
-                        if (kind == "ice" && q.y < .08) Buff(q,"ice",.08);
-                        else if (!Hostile(p,q))
-                        {
-                            if (kind == "shield") Buff(q,"sanctuary",.08);
-                            if (kind == "heal" && pulse) Health(q,2.5,true);
-                        }
+                        if (q.alive && q.y < .08 && Gap(q,z) <= r) Buff(q,"ice",.08);
                     }
                     break;
                 case "portal":
@@ -169,7 +169,7 @@ namespace SpellBrawl
                         if (!z.inside.Contains(q) && !Active(q,"portalLock"))
                         {
                             Teleport(q,end,spell);
-                            if (opening && Hostile(p,q) && !Protected(q)) Credit(p,q,spell);
+                            if (opening && p != q && !Protected(q)) Credit(p,q,spell);
                             Buff(q,"portalLock",.2);
                         }
                         z.inside.Add(q);

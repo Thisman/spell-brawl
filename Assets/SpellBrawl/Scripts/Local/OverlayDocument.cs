@@ -7,15 +7,19 @@ namespace SpellBrawl
     public abstract partial class DocumentView
     {
         protected VisualElement SyncOverlay(bool menu,bool inRoom=false,bool canLeave=false,
-            bool hasDialog=false,string message=null,bool home=false)
+            bool hasDialog=false,string message=null,bool home=false,bool loading=false)
         {
             var root = overlays.Root;
             bool play = Mode == Viewport.Play;
+            settingsScreen.Require(ui.SettingsVisible);
+            loading = ui.SettingsVisible ? settingsScreen.Root == null : loading;
+            var curtain = PageRoot(root,"loading",play && loading);
+            if (play && loading) Text(curtain,"message",T("Загрузка…","Loading…"));
             bool paused = play && menu && !hasDialog && !ui.SettingsVisible && CanActivate;
             var pause = PageRoot(root,"pause",paused);
             var modal = PageRoot(root,"dialog",play && hasDialog && !ui.SettingsVisible);
-            var settings = PageRoot(root,"settings",play && ui.SettingsVisible);
-            var bar = PageRoot(root,"nav",play && (!menu || !hasDialog));
+            settingsScreen.Layout(play && ui.SettingsVisible,ScreenArea,ui.Scale);
+            var bar = PageRoot(root,"nav",play && !ui.SettingsVisible && (!menu || !hasDialog));
             bool active = !menu && !ui.SettingsVisible;
             if (bar.enabledSelf != active) bar.SetEnabled(active);
             var orientation = PageRoot(root,"orientation",!play);
@@ -29,7 +33,10 @@ namespace SpellBrawl
             }
 
             SyncNavigation(bar,inRoom,CanActivate && !hasDialog,home);
-            if (ui.SettingsVisible) SyncSettings(settings);
+            if (ui.SettingsVisible)
+            {
+                if (settingsScreen.Root is { } settings) SyncSettings(settings.Q("settings"));
+            }
             else if (hasDialog) return modal;
             else if (paused)
             {
@@ -62,10 +69,7 @@ namespace SpellBrawl
                 .tooltip = home ? "" : inRoom ? T("Меню","Menu") : T("Настройки","Settings");
             ActionButton(bar,"sound","",ui.Audio.Muted ? Icon.VolumeX : Icon.Volume2,ui.Audio.Toggle,enabled)
                 .tooltip = home ? "" : ui.Audio.Muted ? T("Включить звук","Unmute") : T("Выключить звук","Mute");
-            var language = ActionButton(bar,"language",T(
-                "<color=#ffd865><u>RU</u></color> / <color=#e0d2ff>EN</color>",
-                "<color=#e0d2ff>RU</color> / <color=#ffd865><u>EN</u></color>"),null,ChangeLanguage);
-            language.Q<Label>("caption").enableRichText = true;
+            ActionButton(bar,"language",T("RU","EN"),null,ChangeLanguage);
         }
 
         protected void EndScreenFrame()
@@ -170,6 +174,12 @@ namespace SpellBrawl
                 }
                 if (join)
                 {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                    var focused = field.focusController?.focusedElement as VisualElement;
+                    WatchRoomPaste(focused == field || focused != null && field.Contains(focused));
+                    if (watchingPaste && SpellBrawl_TakeRoomPaste() is string text)
+                        field.value = text;
+#endif
                     roomCode = "";
                     foreach (char ch in field.value)
                         if (CodeCharacter(ch)) roomCode += char.ToUpperInvariant(ch);

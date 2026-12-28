@@ -73,10 +73,19 @@ namespace SpellBrawl
 
             void Position(Point p) { Field(ref p.x); Field(ref p.y); Field(ref p.z); }
 
+            // Preserve the v1 offsets used by existing FFA clients. Non-zero
+            // values belong to a discontinued ruleset and cannot be resumed.
+            void ReservedSeatField()
+            {
+                int value=0;
+                Field(ref value);
+                if (value!=0) throw new InvalidDataException("Unsupported checkpoint roster");
+            }
+
             void TransferPlayer(Player p)
             {
                 Field(ref p.id); Field(ref p.name);
-                Field(ref p.skin); Field(ref p.outfit); Field(ref p.team); Field(ref p.kills);
+                Field(ref p.skin); Field(ref p.outfit); ReservedSeatField(); Field(ref p.kills);
                 Field(ref p.alive); Field(ref p.bot); Field(ref p.outside);
                 int picks=Count(p.picks.Length,7);
                 if (Reading) p.picks=new string[picks];
@@ -171,6 +180,7 @@ namespace SpellBrawl
                 if (version!=1) throw new InvalidDataException("Unsupported checkpoint");
                 string mode=m?.mode, map=m?.map;
                 Field(ref mode); Field(ref map);
+                if (mode!="ffa") throw new InvalidDataException("Unsupported checkpoint mode");
                 int count=Count(m?.players.Length??0,10);
                 if (count<1) throw new InvalidDataException("Missing roster");
                 if (Reading)
@@ -193,7 +203,7 @@ namespace SpellBrawl
                 if (finished)
                 {
                     if (Reading) m.winner=new Winner();
-                    Field(ref m.winner.id); Field(ref m.winner.team); Field(ref m.winner.name);
+                    Field(ref m.winner.id); ReservedSeatField(); Field(ref m.winner.name);
                 }
                 foreach (var player in roster) TransferPlayer(player);
                 int shots=Count(m.shots.Count);

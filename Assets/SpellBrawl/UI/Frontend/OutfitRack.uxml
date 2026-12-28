@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:sb="SpellBrawl">
+    <ui:Template name="SelectionCell" src="../Components/SelectionCell.uxml" />
     <ui:Template name="Button" src="../Components/Button.uxml" />
     <ui:VisualElement class="row outfit-names" picking-mode="Ignore">
         <ui:Label name="slot" text="Шапка" picking-mode="Ignore" />
@@ -9,16 +10,24 @@
             <ui:AttributeOverrides element-name="button-slot" icon="ChevronLeft" />
         </ui:Instance>
         <ui:VisualElement name="tile-0" class="outfit-tile chosen" picking-mode="Ignore">
-            <sb:PrefabSlot name="choice-0" class="selection-slot" icon="40" prefab="project://database/Assets/SpellBrawl/Prefabs/UI/SelectionSlot.prefab?fileID=7980358199014181933&amp;guid=29e8154433fc40109b60090485fd68ba&amp;type=3#SelectionSlot" />
+            <sb:PrefabSlot name="choice-0" class="selection-slot" icon="40">
+                <ui:Instance template="SelectionCell" />
+            </sb:PrefabSlot>
         </ui:VisualElement>
         <ui:VisualElement name="tile-1" class="outfit-tile" picking-mode="Ignore">
-            <sb:PrefabSlot name="choice-1" class="selection-slot" icon="41" prefab="project://database/Assets/SpellBrawl/Prefabs/UI/SelectionSlot.prefab?fileID=7980358199014181933&amp;guid=29e8154433fc40109b60090485fd68ba&amp;type=3#SelectionSlot" />
+            <sb:PrefabSlot name="choice-1" class="selection-slot" icon="41">
+                <ui:Instance template="SelectionCell" />
+            </sb:PrefabSlot>
         </ui:VisualElement>
         <ui:VisualElement name="tile-2" class="outfit-tile" picking-mode="Ignore">
-            <sb:PrefabSlot name="choice-2" class="selection-slot" icon="42" prefab="project://database/Assets/SpellBrawl/Prefabs/UI/SelectionSlot.prefab?fileID=7980358199014181933&amp;guid=29e8154433fc40109b60090485fd68ba&amp;type=3#SelectionSlot" />
+            <sb:PrefabSlot name="choice-2" class="selection-slot" icon="42">
+                <ui:Instance template="SelectionCell" />
+            </sb:PrefabSlot>
         </ui:VisualElement>
         <ui:VisualElement name="tile-3" class="outfit-tile" picking-mode="Ignore">
-            <sb:PrefabSlot name="choice-3" class="selection-slot" icon="43" prefab="project://database/Assets/SpellBrawl/Prefabs/UI/SelectionSlot.prefab?fileID=7980358199014181933&amp;guid=29e8154433fc40109b60090485fd68ba&amp;type=3#SelectionSlot" />
+            <sb:PrefabSlot name="choice-3" class="selection-slot" icon="43">
+                <ui:Instance template="SelectionCell" />
+            </sb:PrefabSlot>
         </ui:VisualElement>
         <ui:Instance template="Button" name="next" class="square">
             <ui:AttributeOverrides element-name="button-slot" icon="ChevronRight" />

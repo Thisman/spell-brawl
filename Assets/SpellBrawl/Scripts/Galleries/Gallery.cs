@@ -31,7 +31,7 @@ namespace SpellBrawl
             GameInput.Enable();
             ui = new LocalUi(gameObject);
             ui.UpdateViewport();
-            AttachOverlay();
+            AttachOverlay(embeddedSettings:true);
             gallery = new Layer("Gallery");
             gallery.Attach(gameObject.scene);
             Cursor.lockState = CursorLockMode.None;

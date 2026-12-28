@@ -1,29 +1,37 @@
-#stage { left: 48%; }
-.trials, .trial-tabs, .spell-controls, .effect-controls {
-    position: absolute;
-}
+#stage { left: 45%; }
 .trials {
-    left: 27%;
-    top: 50%;
-    translate: -50% -50%;
-    width: 424px;
-    height: 660px;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 45%;
+    padding: 12px 18px 16px;
+    background-color: var(--ground);
+    border-right-width: 2px;
+    border-right-color: var(--brass);
 }
-.trial-tabs, .playback-buttons {
+.trial-header, .trial-tabs, .playback-buttons {
     justify-content: space-between;
     height: var(--control-size);
+    flex-shrink: 0;
 }
-.trial-tabs {
-    left: 20px;
-    right: 20px;
-    top: 60px;
+.trial-header, .trial-tabs { margin-bottom: 10px; }
+.trial-sparkles {
+    margin-right: 6px;
+    background-image: url("../../Art/UI/Resources/Icons/Menu/Sparkles.png");
+    -unity-background-image-tint-color: var(--honey);
 }
-.trial-tabs > TemplateContainer { height: var(--control-size); }
+.trial-tabs > TemplateContainer {
+    height: var(--control-size);
+    flex-grow: 1;
+    flex-basis: 0;
+}
 .spell-controls, .effect-controls {
-    left: 71.5%;
+    position: absolute;
+    left: 72.5%;
     bottom: 40px;
     width: 432px;
-    margin-left: -216px;
+    translate: -50% 0;
 }
 .playback-step { width: var(--control-size); }
 .playback-action { width: 156px; }

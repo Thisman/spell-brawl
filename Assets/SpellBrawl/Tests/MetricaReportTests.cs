@@ -40,7 +40,7 @@ namespace SpellBrawl.Tests
             MetricaReport.Pick(new DraftChoice { card="private",step=1,offers=new[]{"ray"} },Send);
             MetricaReport.Pick(new DraftChoice { card="dash",step=1,seconds=1.5,
                 offers=new[]{"dash","blink","private"} },Send);
-            var report=new RoundReport { goal="sb_round_start",mode="teams",map="ruins",humans=2,bots=8,
+            var report=new RoundReport { goal="sb_round_start",mode="ffa",map="ruins",humans=2,bots=8,
                 picks=new[]{"dash","solar","boots","private"},phase="private",
                 offers=Cards.All.Take(Cards.ItemStart).OrderByDescending(c=>c.nameRu.Length)
                     .Take(19).Select(c=>c.id).ToList() };
@@ -51,7 +51,7 @@ namespace SpellBrawl.Tests
             Assert.AreEqual("Локтями! · Скачок",(string)results["Выбор карты"]["Варианты"]);
             Assert.AreEqual("Локтями!",(string)results["Выбор карты"]["Карта"]);
             Assert.AreEqual("Руины",(string)results["Матч"]["Карта"]);
-            Assert.AreEqual("5 на 5",(string)results["Матч"]["Режим"]);
+            Assert.AreEqual("Каждый сам за себя",(string)results["Матч"]["Режим"]);
             Assert.AreEqual("С друзьями",(string)results["Матч"]["Игра"]);
             Assert.AreEqual("1.2.3",(string)results["Матч"]["Версия"]);
             Assert.AreEqual(19,((JObject)results["Выпало"]).Count);

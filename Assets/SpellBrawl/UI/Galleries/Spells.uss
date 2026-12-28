@@ -1,83 +1,69 @@
-.trials { width: 444px; }
-.trial-tabs { left: 14px; right: 14px; }
-.trials #title {
-    position: absolute;
-    top: 13px;
-    width: 100%;
-    height: 40px;
-    color: #ffd865;
-    font-size: 25px;
-}
-.trial-tabs #spells { width: 150px; }
-.trial-tabs #ultimates { width: 120px; }
-.trial-tabs #items { width: 130px; }
+/* Allow the longest RU or EN caption and both button insets at 980 × 720. */
+.trial-tabs #spells { flex-basis: 146px; }
+.trial-tabs #ultimates { flex-basis: 116px; margin: 0 6px; }
+.trial-tabs #items { flex-basis: 128px; }
 #tiles {
-    position: absolute;
-    left: 38px;
-    top: 130px;
-    width: 380px;
+    margin-top: 8px;
     flex-direction: row;
     flex-wrap: wrap;
+    flex-shrink: 0;
 }
+/* Six columns share the available width. Only the gap between cells changes. */
 .spell-tile {
-    width: var(--slot-size);
+    width: 16.66%;
     height: var(--slot-size);
-    margin: 0 15px 10px 0;
+    align-items: center;
+    margin-bottom: 12px;
 }
 #preview {
     display: none;
-    position: absolute;
-    left: 158px;
-    top: 291px;
+    align-self: center;
+    margin-top: auto;
     width: 128px;
     height: 128px;
+    flex-shrink: 0;
 }
-#preview.item { top: 324px; }
 #details {
-    position: absolute;
-    top: 479px;
-    left: 32px;
-    width: 380px;
+    margin-top: auto;
+    height: 190px;
+    flex-shrink: 0;
 }
-#divider { height: 2px; }
-#details Label {
-    position: absolute;
-    left: 1px;
-    width: 378px;
-    -unity-text-align: middle-left;
-}
-#details #card-name { top: 6px; height: 36px; font-size: 21px; color: white; }
-#details #cooldown { top: 43px; height: 25px; font-size: 16px; }
+#divider { height: 2px; background-color: var(--brass); }
+#preview #rim { background-color: var(--brass); }
+#details Label { -unity-text-align: middle-left; }
+#details #card-name { margin-top: 10px; height: 36px; font-size: 21px; color: var(--cream); }
+#details #cooldown { height: 25px; font-size: 16px; color: var(--mint); }
 #details #description {
-    top: 76px;
-    height: 94px;
+    margin-top: 8px;
+    flex-grow: 1;
     font-size: 15px;
-    color: #e0d2ff;
+    color: var(--parchment);
     -unity-text-align: upper-left;
     white-space: normal;
 }
 .track {
     height: 5px;
     margin: 0 3px 10px 3px;
-    background-color: #210f32;
+    background-color: var(--ink);
 }
-#progress { height: 100%; }
+#progress { height: 100%; background-color: var(--mint); }
+#stage { overflow: hidden; }
 #actors { top: 132px; bottom: 117px; }
 #actors > TemplateContainer { position: absolute; width: 62px; height: 9px; translate: -50% -50%; display: none; }
 .health-bar {
     flex-grow: 1;
     padding: 2px;
-    background-color: #210f32;
+    background-color: var(--ink);
 }
-.health-bar #hp { height: 5px; background-color: #ff6683; }
-.ally .health-bar #hp { background-color: #ffd865; }
+.health-bar #hp { height: 5px; background-color: var(--clay); }
+.caster .health-bar #hp { background-color: var(--honey); }
 .health-bar #value {
     position: absolute;
     left: -10px;
     top: -22px;
     width: 82px;
     height: 22px;
-    background-color: #210f32;
-    color: #ffd865;
+    background-color: var(--ink);
+    color: var(--honey);
     font-size: 14px;
 }

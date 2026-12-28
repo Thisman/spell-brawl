@@ -17,8 +17,7 @@ try
             --matches 1000     Battles or paired comparisons
             --seed 1           Unsigned 32-bit seed
             --start 0          First case index, zero based
-            --players 10       2 to 10, even in teams
-            --mode ffa         ffa or teams
+            --players 10       2 to 10, free-for-all
             --map arena        arena, isles or ruins
             --workers N        Parallel battles, defaults to logical CPU count
             --max-ticks 9000   Safety limit per battle at 30 Hz
@@ -54,7 +53,7 @@ catch (Exception error)
     return 1;
 }
 
-internal sealed record Options(int Matches, uint Seed, int Start, int Players, string Mode, string Map,
+internal sealed record Options(int Matches, uint Seed, int Start, int Players, string Map,
                                int Workers, int MaxTicks, string Csv, SpellTuning Variant)
 {
     public static Options Parse(string[] args)
@@ -70,17 +69,16 @@ internal sealed record Options(int Matches, uint Seed, int Start, int Players, s
             if (int.TryParse(Get(name, fallback.ToString()), out int n) && n >= min && n <= max) return n;
             throw new ArgumentException($"Expected {name} between {min} and {max}.");
         }
-        string mode = Get("--mode", "ffa"), map = Get("--map", Maps.Default);
-        if (mode is not ("ffa" or "teams")) throw new ArgumentException("Invalid --mode.");
+        string map = Get("--map", Maps.Default);
+        if (Get("--mode", "ffa") != "ffa") throw new ArgumentException("Only free-for-all is supported.");
         if (map is not (Maps.Default or "isles" or "ruins")) throw new ArgumentException("Invalid --map.");
         int players = Number("--players", 10, 2, 10);
-        if (mode == "teams" && players % 2 != 0) throw new ArgumentException("Use an even --players count for teams.");
         var tuning = args[0] == "compare" ? new SpellTuning(Get("--card", null),
             double.Parse(Get("--damage", "1"), NumberStyles.Float),
             double.Parse(Get("--cooldown", "1"), NumberStyles.Float)) : null;
         int count = Number("--matches", 1000, 1, int.MaxValue);
         var settings = new Options(count, uint.Parse(Get("--seed", "1")), Number("--start", 0, 0, int.MaxValue - count),
-            players, mode, map, Number("--workers", Environment.ProcessorCount, 1, 1024),
+            players, map, Number("--workers", Environment.ProcessorCount, 1, 1024),
             Number("--max-ticks", 9000, 1, 90000), Get("--csv", null), tuning);
         if (options.Count > 0) throw new ArgumentException($"Unknown option {options.Keys.First()}.");
         return settings;

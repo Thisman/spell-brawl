@@ -5,20 +5,21 @@
     left: 0;
     right: 0;
     overflow: hidden;
+    background-color: transparent;
 }
 .battle-hud .unity-label {
     margin: 0;
     padding: 0;
     font-size: 15px;
-    color: #fff6e9;
+    color: var(--cream);
     -unity-text-align: middle-center;
-    text-shadow: 0 2px 0 #201334;
+    text-shadow: 0 2px 0 var(--ink);
 }
 /* Only show the standard battle state when editing the document. */
 .battle-hud #danger-edges, .battle-hud #defeat, .battle-hud #conditions,
 .battle-hud #countdown, .battle-hud #impact,
 .battle-hud #watching, .battle-hud #target,
-.battle-hud #red-team, .battle-hud .hud-plate, .battle-hud .hud-number,
+.battle-hud .hud-plate, .battle-hud .hud-number,
 .battle-hud .hud-feed, .battle-hud #items .slot-key {
     display: none;
 }
@@ -41,24 +42,24 @@
 }
 .battle-hud .plate-name, .battle-hud #health-text {
     -unity-text-outline-width: 1px;
-    -unity-text-outline-color: #150c32;
-    color: white;
+    -unity-text-outline-color: var(--ink);
+    color: var(--cream);
 }
 .battle-hud .plate-track {
     width: 77px;
     height: 9px;
     margin-top: 3px;
-    background-color: rgba(27,17,44,0.78);
-    border-color: #291934;
+    background-color: var(--ground);
+    border-color: var(--ink);
     border-width: 1px 1px 2px 1px;
 }
-.battle-hud .plate-health { height: 100%; background-color: #ff6c5a; border-top-width: 2px; border-top-color: rgba(255,255,255,0.27); }
-.battle-hud .plate-health.team-blue { background-color: #52ceff; }
-.battle-hud .plate-health.team-red { background-color: #ff6485; }
-.battle-hud .hud-number.heal { color: #86ff87; }
-.battle-hud .hud-number.absorbed { color: #7fdcff; }
+.battle-hud .plate-health { height: 100%; background-color: var(--clay); }
+.battle-hud .hud-number.heal { color: var(--mint); }
+.battle-hud .hud-number.absorbed { color: var(--parchment); }
 .battle-hud .hud-number {
-    color: #fff496;
+    color: var(--honey);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--ink);
     position: absolute;
     left: 0;
     top: 0;
@@ -76,13 +77,12 @@
     margin-top: -8.5px;
     height: 17px;
     border-width: 2px;
-    border-radius: 4px;
-    border-color: #fffdf6;
+    border-color: var(--cream);
     align-items: center;
     justify-content: center;
 }
-.battle-hud #target.locked { background-color: rgba(255,99,87,0.36); border-color: #ff5049; }
-.battle-hud .target-dot { width: 3px; height: 3px; background-color: white; }
+.battle-hud #target.locked { background-color: rgba(216,130,102,0.36); border-color: var(--clay); }
+.battle-hud .target-dot { width: 3px; height: 3px; background-color: var(--cream); }
 .battle-hud #impact {
     position: absolute;
     top: 0;
@@ -93,7 +93,7 @@
     height: 36px;
     rotate: 45deg;
 }
-.battle-hud #impact > VisualElement { position: absolute; background-color: #ffe966; }
+.battle-hud #impact > VisualElement { position: absolute; background-color: var(--honey); }
 .battle-hud .impact-left, .battle-hud .impact-right { width: 8px; height: 3px; top: 17px; }
 .battle-hud .impact-top, .battle-hud .impact-bottom { width: 3px; height: 8px; left: 17px; }
 .battle-hud .impact-left { left: 0; }
@@ -102,27 +102,26 @@
 .battle-hud .impact-bottom { bottom: 0; }
 
 /* Top centre status panel and elimination feed */
-.battle-hud #overview-anchor { position: absolute; left: 0; right: 0; top: 22px; align-items: center; }
+.battle-hud #overview-anchor { position: absolute; left: 0; right: 0; top: var(--room-top); align-items: center; }
 .battle-hud #overview {
     flex-direction: row;
     align-items: center;
     padding: 0 10px;
-    height: 52px;
+    height: var(--control-size);
     border-width: 2px;
-    border-radius: 6px;
-    border-color: #9074aa;
-    background-color: rgba(33,21,50,0.93);
+    border-color: var(--brass);
+    background-color: var(--ground);
 }
-.battle-hud .overview-split { width: 2px; height: 50%; background-color: rgba(188,169,234,0.4); margin: 0 6px; }
-.battle-hud #red-team { color: #ff7495; margin-left: 12px; }
-.battle-hud #survivors.blue { color: #6de3ff; }
-.battle-hud #zone-icon { -unity-background-image-tint-color: #ffdd6e; }
-.battle-hud #zone-time { color: #ffdd6e; }
+.battle-hud .overview-split { width: 2px; height: 50%; background-color: var(--brass); margin: 0 6px; }
+.battle-hud #people { -unity-background-image-tint-color: var(--mint); }
+.battle-hud #skull { -unity-background-image-tint-color: var(--clay); }
+.battle-hud #zone-icon { -unity-background-image-tint-color: var(--honey); }
+.battle-hud #zone-time { color: var(--honey); }
 .battle-hud #watching {
     padding: 8px 14px;
     margin-top: 12px;
-    border-radius: 4px;
-    background-color: rgba(20,11,49,0.7);
+    background-color: var(--ground);
+    color: var(--mint);
 }
 .battle-hud #kill-feed { position: absolute; top: 84px; right: 24px; align-items: flex-end; }
 .battle-hud .hud-feed {
@@ -130,18 +129,17 @@
     padding: 0 10px;
     margin-bottom: 6px;
     align-items: center;
-    border-radius: 4px;
-    background-color: rgba(37,20,66,0.75);
+    background-color: var(--ground);
 }
-.battle-hud .frag-icon { -unity-background-image-tint-color: #ffb984; }
+.battle-hud .frag-icon { -unity-background-image-tint-color: var(--clay); }
 .battle-hud #countdown {
     position: absolute;
     top: 27%;
     font-size: 97px;
     width: 100%;
-    color: #ffda46;
-    text-shadow: 0 5px 0 #d76124;
-    -unity-text-outline-color: #371638;
+    color: var(--honey);
+    text-shadow: 0 5px 0 var(--plum);
+    -unity-text-outline-color: var(--ink);
     -unity-text-outline-width: 2px;
 }
 .battle-hud #conditions {
@@ -152,13 +150,17 @@
 }
 .battle-hud #condition-text { max-width: 100%; }
 .battle-hud #condition-text, .battle-hud #card-tip {
-    color: #ffeab3;
+    color: var(--cream);
     white-space: normal;
-    background-color: rgba(44,23,61,0.87);
+    background-color: var(--ground);
     padding: 8px 14px;
-    border-radius: 4px;
 }
-.battle-hud #condition-text.outside { background-color: rgba(189,52,58,0.93); }
+.battle-hud #condition-text.outside {
+    background-color: var(--plum);
+    color: var(--clay);
+    border-color: var(--clay);
+    border-width: 2px;
+}
 .battle-hud #card-tip {
     position: absolute;
     visibility: hidden;
@@ -166,11 +168,11 @@
     bottom: 100%;
     margin-bottom: 12px;
     left: 0;
-    border-color: #9d7ec2;
+    border-color: var(--brass);
     border-width: 2px;
     padding: 10px 12px;
-    color: #e0d2ff;
-    background-color: #210f32;
+    color: var(--parchment);
+    background-color: var(--ink);
 }
 
 /* Equipped cards, key caps and health */
@@ -186,16 +188,15 @@
 .battle-hud #health-track {
     height: 28px;
     margin-bottom: 15px;
-    border-color: #221336;
+    border-color: var(--ink);
     border-width: 3px;
-    border-radius: 3px;
-    background-color: #2c1c44;
+    background-color: var(--plum);
 }
-.battle-hud #health { height: 100%; background-color: #239c60; }
+.battle-hud #health { height: 100%; background-color: #822936; }
 .battle-hud #health > VisualElement { position: absolute; top: 0; width: 100%; }
-.battle-hud .health-mid { height: 76%; background-color: #44c36c; }
-.battle-hud .health-light { height: 42%; background-color: #75e278; }
-.battle-hud .health-shine { height: 16%; background-color: #c0ff99; }
+.battle-hud .health-mid { height: 76%; background-color: #b5353b; }
+.battle-hud .health-light { height: 42%; background-color: #cf4744; }
+.battle-hud .health-shine { height: 16%; background-color: #e86b57; }
 .battle-hud .hud-slot {
     margin-right: 12px;
     flex-shrink: 0;
@@ -205,8 +206,6 @@
 }
 .battle-hud #ultimate { margin-left: 6px; margin-right: 0; }
 .battle-hud #item-three { margin-right: 0; }
-.battle-hud #ultimate #rim { background-color: #ffda68; }
-.battle-hud .hud-slot.recharging #rim, .battle-hud #ultimate.recharging #rim { background-color: #6c6084; }
 .battle-hud #attack #icon { background-image: url("../../Art/UI/Resources/Icons/Cards/bolt.png"); }
 .battle-hud #spell-one #icon { background-image: url("../../Art/UI/Resources/Icons/Cards/fireball.png"); }
 .battle-hud #spell-two #icon { background-image: url("../../Art/UI/Resources/Icons/Cards/hook.png"); }
@@ -215,8 +214,14 @@
 .battle-hud #item-one #icon { background-image: url("../../Art/UI/Resources/Icons/Cards/boots.png"); }
 .battle-hud #item-two #icon { background-image: url("../../Art/UI/Resources/Icons/Cards/heart.png"); }
 .battle-hud #item-three #icon { background-image: url("../../Art/UI/Resources/Icons/Cards/lens.png"); }
-.battle-hud #ultimate .button-frame, .battle-hud .engaged .button-frame {
-    background-image: url("../Components/ButtonGold.png");
+.battle-hud #ultimate .button-frame { border-color: var(--honey); }
+.battle-hud .hud-slot.engaged .button-frame, .battle-hud #ultimate.engaged .button-frame {
+    background-color: var(--ground);
+    border-color: var(--mint);
+}
+.battle-hud .touch-key.engaged .button-frame {
+    background-color: var(--honey);
+    border-color: var(--parchment);
 }
 .battle-hud .action #caption { display: none; }
 
@@ -239,19 +244,31 @@
 .battle-hud #right { right: 0; }
 .battle-hud .touch-key #icon { background-image: url("../../Art/UI/Resources/Icons/Menu/ArrowRight.png"); }
 .battle-hud #jump #icon { background-image: url("../../Art/UI/Resources/Icons/Menu/ChevronRight.png"); }
+/* The joystick hit area is circular. Use the pixel ring and disk in
+   SpellSheet's 8 x 26 grid instead of drawing a smooth circle. Position
+   is relative to the remaining space (tile x / 7, tile y / 25). */
 .battle-hud #camera-stick, .battle-hud #camera-knob, .battle-hud .knob-core {
     position: absolute;
-    border-color: #b9a2df;
-    border-width: 5px;
-    border-radius: 200px;
-    background-color: rgba(55,38,88,0.69);
+    background-image: url("../../Art/Textures/Effects/SpellSheet.png");
+    background-size: 800% 2600%;
+    background-position-x: left 14.285714%;
+    background-position-y: top 76%;
+    background-repeat: no-repeat;
     justify-content: center;
     align-items: center;
 }
-.battle-hud #camera-knob { width: 40%; height: 40%; background-color: #e0d2ff; border-color: #210f32; }
-.battle-hud #camera-knob.engaged { background-color: #ffd865; }
-.battle-hud .knob-core { width: 88%; height: 88%; border-width: 0; background-color: #7854b3; }
-.battle-hud .tick { position: absolute; background-color: #fff6e9; }
+.battle-hud #camera-stick {
+    background-position-x: left 42.857143%;
+    -unity-background-image-tint-color: var(--parchment);
+}
+.battle-hud #camera-knob {
+    width: 38%;
+    height: 38%;
+    -unity-background-image-tint-color: var(--brass);
+}
+.battle-hud #camera-knob.engaged { -unity-background-image-tint-color: var(--mint); }
+.battle-hud .knob-core { width: 80%; height: 80%; -unity-background-image-tint-color: var(--plum); }
+.battle-hud .tick { position: absolute; background-color: var(--cream); }
 .battle-hud .north, .battle-hud .south { width: 4px; height: 13%; }
 .battle-hud .east, .battle-hud .west { width: 13%; height: 4px; }
 .battle-hud .north { top: 6%; }
@@ -262,11 +279,11 @@
 .battle-hud #up #icon, .battle-hud #jump #icon { rotate: -90deg; }
 .battle-hud #left #icon { rotate: 180deg; }
 .battle-hud #down #icon { rotate: 90deg; }
-.battle-hud #jump #icon { -unity-background-image-tint-color: #ffd865; }
-.battle-hud #touch-input .touch-key.engaged #icon { -unity-background-image-tint-color: #210f32; }
+.battle-hud #jump #icon { -unity-background-image-tint-color: var(--honey); }
+.battle-hud #touch-input .touch-key.engaged #icon { -unity-background-image-tint-color: var(--ink); }
 
 /* Damage vignette and transition from elimination to spectating. */
-.battle-hud .danger-band { border-color: #ff371d; }
+.battle-hud .danger-band { border-color: var(--clay); }
 .battle-hud .band-1 { border-width: 16px; }
 .battle-hud .band-2 { border-width: 22px; margin: 16px; opacity: 0.67; }
 .battle-hud .band-3 { border-width: 27px; margin: 38px; opacity: 0.43; }
@@ -275,9 +292,9 @@
 .battle-hud #defeat { align-items: center; padding-top: 100px; }
 .battle-hud #defeat-text {
     font-size: 54px;
-    color: #ffe2aa;
-    text-shadow: 0 4px 0 #a43446;
-    -unity-text-outline-color: #210f32;
+    color: var(--cream);
+    text-shadow: 0 4px 0 var(--plum);
+    -unity-text-outline-color: var(--ink);
     -unity-text-outline-width: 2px;
 }
 .battle-hud .defeat-track {
@@ -285,6 +302,6 @@
     height: 12px;
     margin-top: 16px;
     padding: 2px;
-    background-color: #210f32;
+    background-color: var(--ink);
 }
-.battle-hud #defeat-time { height: 100%; background-color: #ffd865; }
+.battle-hud #defeat-time { height: 100%; background-color: var(--honey); }

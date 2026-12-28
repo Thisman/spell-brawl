@@ -1,34 +1,14 @@
-.trials { height: 708px; }
-.effect-header {
-    position: absolute;
-    top: 8px;
-    left: 16px;
-    right: 20px;
-    height: var(--control-size);
-}
-.effect-sparkles {
-    margin-right: 6px;
-    background-image: url("../../Art/UI/Resources/Icons/Menu/Sparkles.png");
-    -unity-background-image-tint-color: #ffd865;
-}
-.effect-header #clear { width: 170px; }
-.trial-tabs { top: 63px; }
-.trial-tabs > TemplateContainer { width: 187px; }
-#effects {
-    position: absolute;
-    top: 120px;
-    left: 20px;
-    right: 20px;
-    background-color: #291b45;
-}
+.trial-header #clear { width: 170px; }
+.trial-tabs #single { margin-right: 10px; }
+#effects { background-color: var(--ink); }
 .effect-row { height: var(--control-size); flex-shrink: 0; }
-.effect-row.checked .action { background-color: #674394; color: #ffd865; }
+.effect-row.checked .action { background-color: var(--surface); color: var(--mint); }
 .effect-row .action #caption {
     -unity-text-align: middle-left;
     margin-right: 38px;
 }
-.effect-row .command-icon { -unity-background-image-tint-color: white; }
-#disarm .command-icon { -unity-background-image-tint-color: #ff987b; }
+.effect-row .command-icon { -unity-background-image-tint-color: var(--parchment); }
+#disarm .command-icon { -unity-background-image-tint-color: var(--clay); }
 .effect-stripe, .effect-box, .effect-check {
     display: none;
     position: absolute;
@@ -36,7 +16,7 @@
 .effect-stripe {
     top: 0; bottom: 0; left: 0;
     width: 4px;
-    background-color: #ffd865;
+    background-color: var(--mint);
 }
 .effect-box {
     right: 12px;
@@ -44,13 +24,13 @@
     width: 24px;
     height: 24px;
     border-width: 2px;
-    border-color: #7655a5;
+    border-color: var(--brass);
 }
 .effect-check {
     right: 0;
     top: 0;
     background-image: url("../../Art/UI/Resources/Icons/Menu/Check.png");
-    -unity-background-image-tint-color: #ffd865;
+    -unity-background-image-tint-color: var(--mint);
 }
 .combined .effect-box, .checked .effect-stripe, .checked .effect-check { display: flex; }
-.checked .effect-box { border-color: #ffd865; }
+.checked .effect-box { border-color: var(--mint); }

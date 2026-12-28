@@ -647,7 +647,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &128774160463548624
 Transform:
   m_ObjectHideFlags: 0
@@ -1097,7 +1097,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1516410324847802584
 Transform:
   m_ObjectHideFlags: 0
@@ -1233,7 +1233,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a5ec1b1c45ac2431fad44904dbc01552, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellBrawl::SpellBrawl.ArenaView
-  background: {r: 0.8509804, g: 0.7921569, b: 0.80784315, a: 1}
+  background: {r: 0.09411765, g: 0.18431373, b: 0.19607843, a: 1}
   farClip: 330
   sky: {fileID: 128774160463548624}
   skyline: {fileID: 1516410324847802584}

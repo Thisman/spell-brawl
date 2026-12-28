@@ -26,6 +26,19 @@ namespace SpellBrawl
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")]
+        static extern void SpellBrawl_WatchRoomPaste(int enabled);
+        [DllImport("__Internal")]
+        static extern string SpellBrawl_TakeRoomPaste();
+        bool watchingPaste;
+
+        void WatchRoomPaste(bool enabled)
+        {
+            if (watchingPaste == enabled) return;
+            watchingPaste = enabled;
+            SpellBrawl_WatchRoomPaste(enabled ? 1 : 0);
+        }
+
+        [DllImport("__Internal")]
         static extern void SpellBrawl_WatchCopy(string code, string link,
             float cx, float cy, float cw, float ch, float lx, float ly, float lw, float lh);
         [DllImport("__Internal")]
@@ -68,6 +81,8 @@ namespace SpellBrawl
         void EndInvitationCopy()
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
+            if (!isActiveAndEnabled || popup != Popup.Join || ui.SettingsVisible || leaving || LocalUi.Mode != LocalUi.Viewport.Play)
+                WatchRoomPaste(false);
             var next = visibleCopy;
             visibleCopy = default;
             if (overlay || ui.SettingsVisible || leaving || (popup != Popup.None && popup != Popup.Copy)) next = default;

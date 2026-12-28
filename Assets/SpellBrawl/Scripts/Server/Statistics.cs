@@ -14,7 +14,7 @@ namespace SpellBrawl.Server
         static readonly HashSet<string> Goals = new HashSet<string> { "sb_room","sb_pick","sb_round_start","sb_pvp","sb_exit","sb_round_end","sb_win","sb_reconnect" };
         static readonly HashSet<string> Numbers = new HashSet<string> { "version","humans","bots","step","seconds","duration","survival","outside","place","kills","deaths",
             "damage","taken","lava","healing","pushes","jumps","casts","hits","fps","ping","p95","jitter","directPing","directP95","directPct","samples","directSamples" };
-        static readonly HashSet<string> Tags = new HashSet<string> { "arena","isles","ruins","ffa","teams","left","win","loss","draw","draft","countdown","play","results","lobby","host","guest" };
+        static readonly HashSet<string> Tags = new HashSet<string> { "arena","isles","ruins","left","win","loss","draw","draft","countdown","play","results","lobby","host","guest" };
         public static bool Valid(JToken item,int depth=0)
         {
             if (item is not JObject obj || depth>2) return false;
@@ -29,7 +29,8 @@ namespace SpellBrawl.Server
                 switch (p.Name)
                 {
                     case "goal": if (!Goals.Contains(item.Str(p.Name))) return false; break;
-                    case "map": case "mode": case "phase": case "outcome": case "role":
+                    case "mode": if (item.Str(p.Name)!="ffa") return false; break;
+                    case "map": case "phase": case "outcome": case "role":
                         if (!Tags.Contains(item.Str(p.Name))) return false;
                         break;
                     case "solo": if (v.Type!=JTokenType.Boolean) return false; break;

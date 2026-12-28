@@ -24,6 +24,7 @@ namespace SpellBrawl.PlayTests
             typeof(SpellGallery).GetField("paused",fields).SetValue(gallery,true);
             var demo = Read<SpellDemo>(gallery,"demo");
             Assert.AreEqual(index,demo.index);
+            Assert.AreEqual("ffa",demo.match.mode);
             return demo;
         }
 
@@ -38,7 +39,7 @@ namespace SpellBrawl.PlayTests
         [UnityTest]
         public IEnumerator SpellTabsUseSharedButtonsAndKeepMixedCaseInBothLanguages()
         {
-            yield return Open("Spells");
+            yield return Open("SpellGallery");
             gallery = Camera.main.GetComponent<SpellGallery>();
             var scene = gallery.gameObject.scene;
             var document = System.Array.Find(scene.GetRootGameObjects(),go => go.name == "Gallery");
@@ -46,14 +47,15 @@ namespace SpellBrawl.PlayTests
             var root = document.GetComponent<UIDocument>().rootVisualElement.Q("content");
             var tabs = root.Q("tabs");
             Assert.AreEqual(3,tabs.childCount);
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/SpellBrawl/Prefabs/UI/ActionButton.prefab");
-            Assert.IsNotNull(prefab);
-            var cell = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/SpellBrawl/Prefabs/UI/SelectionSlot.prefab");
+            const string templates = "Assets/SpellBrawl/UI/Components/";
+            var action = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(templates+"Action.uxml");
+            Assert.IsNotNull(action);
+            var cell = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(templates+"SelectionCell.uxml");
             Assert.IsNotNull(cell);
             foreach (var button in root.Query<Button>().ToList())
             {
-                var expected = button.ClassListContains("selection-cell") ? cell : prefab;
-                Assert.AreSame(expected,button.GetFirstAncestorOfType<PrefabSlot>()?.Prefab);
+                var expected = button.ClassListContains("selection-cell") ? cell : action;
+                Assert.AreSame(expected,button.GetFirstAncestorOfType<TemplateContainer>()?.templateSource);
             }
 
             if (!Headless)
@@ -101,7 +103,7 @@ namespace SpellBrawl.PlayTests
         [UnityTest]
         public IEnumerator EveryCardPlaysInSpellsAndRestartsItsDemo()
         {
-            yield return Open("Spells");
+            yield return Open("SpellGallery");
             gallery = Camera.main.GetComponent<SpellGallery>();
             for (int i=0; i<Cards.All.Length; ++i)
             {
@@ -144,7 +146,7 @@ namespace SpellBrawl.PlayTests
         [UnityTest]
         public IEnumerator BlizzardSlowsToAStopAndBlinkLeavesTheFieldBeforeItMelts()
         {
-            yield return Open("Spells");
+            yield return Open("SpellGallery");
             gallery = Camera.main.GetComponent<SpellGallery>();
             var demo = Select(Cards.IndexOf("blizzard"));
             yield return Show(demo,11);

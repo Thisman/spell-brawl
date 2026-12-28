@@ -21,11 +21,10 @@ namespace SpellBrawl.Tests
                 new PlayerState{id=Me},new PlayerState{id=Other},new PlayerState{id="bot-key"}
             }
         };
-        static RoundMetrics Begin(bool solo=false,string mode="ffa")
+        static RoundMetrics Begin(bool solo=false)
         {
             var metrics=new RoundMetrics();
             var room=Room();
-            room.mode=mode;
             metrics.Room(room,Me,solo,0);
             return metrics;
         }
@@ -107,18 +106,20 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
-        public void EliminatedTeamMemberCanWinAndSoloFpsExcludesNetwork()
+        public void EliminatedMageKeepsPlaceAndSoloFpsExcludesNetwork()
         {
-            var m=Begin(true,"teams");
+            var m=Begin(true);
             m.Network(120,30,2,2,55);
             var f=Frame(3);
-            f.players[0].alive=false; f.players[0].team=1;
+            f.players[0].alive=false;
             m.Frame(f);
-            f.time=15;f.winner=new Winner{team=1};
+            f.players[2].alive=false;
+            f.time=15;f.winner=new Winner{id=Other};
             Assert.IsTrue(m.Frame(f));
             var r=m.Summary();
-            Assert.AreEqual("win",r.outcome);
-            Assert.AreEqual(1,r.place);
+            Assert.AreEqual("ffa",r.mode);
+            Assert.AreEqual("loss",r.outcome);
+            Assert.AreEqual(3,r.place);
             Assert.AreEqual(3,r.survival);
             Assert.AreEqual(0,r.samples+r.directSamples);
             Assert.AreEqual(55,r.fps);
@@ -165,6 +166,7 @@ namespace SpellBrawl.Tests
             Assert.AreEqual(512,m.Summary().samples);
             Assert.IsNull(RoundMetrics.Restore("{}"));
             Assert.IsNull(RoundMetrics.Restore(m.Save().Replace("ray","private-name")));
+            Assert.IsNull(RoundMetrics.Restore(m.Save().Replace("ffa","teams")));
             Assert.NotNull(RoundMetrics.Restore(m.Save()));
         }
     }

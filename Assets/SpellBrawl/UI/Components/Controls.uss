@@ -1,10 +1,21 @@
 /* The same dimensions apply to a standalone prefab, a screen and a scaled panel. */
-:root, .game, .action, .selection-cell, .gameplay-slot, .spell {
+:root, .page-fill, .game, .action, .selection-cell, .gameplay-slot, .spell {
+    --ground: #182f32;
+    --surface: #223f40;
+    --ink: #16191c;
+    --plum: #241e20;
+    --cream: #f0dfb8;
+    --parchment: #d4c29f;
+    --honey: #d4a65e;
+    --brass: #967c58;
+    --mint: #97b6a1;
+    --clay: #d88266;
+    --rule: #587168;
     --control-size: 48px;
     --slot-size: var(--control-size);
     --control-padding: 10px;
     /* Background images use the full box, including padding. */
-    --icon-art: 28px 28px;
+    --icon-side: 28px;
 }
 .game, .action, .spell, .selection-cell, .gameplay-slot, .game TextField, .game .unity-text-element {
     -unity-font-definition: initial;
@@ -14,14 +25,13 @@
     height: var(--control-size);
     flex-shrink: 0;
 }
-.square, .close { width: var(--control-size); }
 .card-slot { flex-grow: 1; }
 .action, .spell, .selection-cell, .gameplay-slot {
     margin: 0;
     border-radius: 0;
     border-width: 0;
     background-color: transparent;
-    color: #fff6e9;
+    color: var(--cream);
     align-items: center;
     justify-content: center;
     font-size: 16px;
@@ -40,7 +50,6 @@
     padding: 0;
     -unity-text-align: middle-center;
     white-space: normal;
-    text-shadow: 0 2px 0 #321940;
 }
 .action #caption { flex-grow: 1; flex-basis: 0; min-width: 0; }
 .action.icon-only { justify-content: center; }
@@ -50,43 +59,49 @@
     flex-shrink: 0;
     background-position: center;
     background-repeat: no-repeat;
-    background-size: var(--icon-art);
-    -unity-background-image-tint-color: #fff6e9;
+    background-size: var(--icon-side) var(--icon-side);
+    -unity-background-image-tint-color: var(--cream);
 }
-.slot-icon { -unity-background-image-tint-color: white; }
+.command-icon { -unity-background-image-tint-color: var(--honey); }
+.slot-icon { -unity-background-image-tint-color: var(--cream); }
 /* The icon's own inset occupies the button's padding, without doubling it. */
 .command-icon { margin-left: -10px; }
 .icon-only .command-icon { margin-right: -10px; }
-.button-frame, .button-light, .button-sheen {
+/* Keep the keyline inside the hit area, independent of the icon inset. */
+.button-frame, .button-light {
     position: absolute;
-    top: 0; left: 0; right: 0; bottom: -6px;
+    top: 0; left: 0; right: 0; bottom: 0;
 }
-.button-frame {
-    background-image: url("Button.png");
-    -unity-slice-left: 6;
-    -unity-slice-right: 6;
-    -unity-slice-top: 6;
-    -unity-slice-bottom: 15;
+.action .button-frame, .gameplay-slot .button-frame {
+    background-color: var(--surface);
+    border-width: 2px;
+    border-color: var(--rule);
 }
-.button-light { top: 6px; left: 6px; right: 6px; bottom: 9px; }
-.button-sheen {
-    top: 3px; left: 3px; right: 3px; bottom: 3px;
-    background-image: url("ButtonSheen.png");
-    -unity-background-scale-mode: stretch-to-fill;
+.action .button-light { border-width: 2px; border-color: transparent; }
+.primary .action .button-frame {
+    background-color: var(--honey);
+    border-color: var(--honey);
 }
-.action:hover .button-light, .action:focus .button-light { background-color: rgba(255,255,255,0.12); }
-.action:active .button-light { background-color: rgba(24,12,53,0.22); }
-.primary .button-frame { background-image: url("ButtonGold.png"); }
-.primary .action { color: #3e1a31; }
-.primary .action #caption { text-shadow: 0 2px 0 #ffe58a; }
-.primary .command-icon { -unity-background-image-tint-color: #3e1a31; }
-.selected .button-frame { -unity-background-image-tint-color: #eab9ff; }
-.selected .action { color: #fff3ba; }
-.flat .button-frame, .flat .button-light, .flat .button-sheen,
-.arrow .button-frame, .arrow .button-light, .arrow .button-sheen { display: none; }
-.flat .action:hover, .flat .action:focus, .arrow .action:hover { background-color: rgba(165,127,222,0.3); }
+.primary .action { color: var(--ink); }
+.primary .command-icon { -unity-background-image-tint-color: var(--ink); }
+.selected .action .button-frame {
+    background-color: #395751;
+    border-color: var(--mint);
+}
+.selected .action { color: var(--cream); }
+.selected .command-icon { -unity-background-image-tint-color: var(--mint); }
+.action:hover .button-light, .action:focus .button-light {
+    background-color: rgba(240,223,184,0.07);
+    border-color: var(--cream);
+}
+.action:active .button-light { background-color: rgba(22,25,28,0.18); }
+.flat .button-frame, .flat .button-light,
+.arrow .button-frame, .arrow .button-light { display: none; }
+.flat .action:hover, .flat .action:focus, .arrow .action:hover {
+    background-color: rgba(240,223,184,0.09);
+}
 
-.selection-slot, .selection-cell, .gameplay-slot {
+.square, .close, .selection-slot, .selection-cell, .gameplay-slot {
     flex-shrink: 0;
     width: var(--slot-size);
     height: var(--slot-size);
@@ -94,16 +109,17 @@
 .selection-cell .cell-frame {
     position: absolute;
     left: 0; right: 0; top: 0; bottom: 0;
-    background-color: #211434;
-    border-width: 3px;
-    border-color: #8969af;
+    background-color: var(--ink);
+    border-width: 2px;
+    border-color: var(--rule);
 }
 .selection-cell:hover .cell-frame, .selection-cell:focus .cell-frame {
-    background-color: #4a3369;
-    border-color: #d3bdf7;
+    background-color: var(--surface);
+    border-color: var(--cream);
 }
 .chosen .cell-frame, .current .cell-frame, .primary .cell-frame {
-    background-color: #533976;
-    border-color: #ffd865;
+    background-color: #395751;
+    border-color: var(--mint);
 }
+.current .cell-frame { border-color: var(--honey); background-color: #4a3830; }
 .selection-cell #caption { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }

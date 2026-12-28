@@ -1,3 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:sb="SpellBrawl">
-    <sb:PrefabSlot name="button-slot" class="button-slot" prefab="project://database/Assets/SpellBrawl/Prefabs/UI/ActionButton.prefab?fileID=7980358199014181933&amp;guid=5e8cb84cc109b4e53ae3d3965d19b0e8&amp;type=3#ActionButton" />
+    <ui:Template name="Action" src="Action.uxml" />
+    <sb:PrefabSlot name="button-slot" class="button-slot">
+        <ui:Instance template="Action" />
+    </sb:PrefabSlot>
 </ui:UXML>

@@ -21,7 +21,7 @@ namespace SpellBrawl.Editor
             string name = char.ToUpperInvariant(map[0])+map.Substring(1);
             folder = "Environment/"+name+"/";
             arena = RootObject(name).AddComponent<ArenaView>();
-            arena.background = Hex(map == "arena" ? 0xf79fa6 : 0xd9cace);
+            arena.background = Hex(0x182f32);
             arena.islands = new ArenaView.Islands();
 
             using var shared = Open("shared");
@@ -49,6 +49,9 @@ namespace SpellBrawl.Editor
             background.SetTexture("_Sky", panorama);
             arena.sky = Place("Sky", Geometry(shared), background);
             arena.sky.localScale = Vector3.one * 10;
+            // Keep the horizon editable on each map while the screen uses a solid backdrop.
+            arena.sky.gameObject.SetActive(false);
+            arena.skyline.gameObject.SetActive(false);
 
             var garden = Surface("Foliage");
             Place("Meadow", Geometry(file), garden);

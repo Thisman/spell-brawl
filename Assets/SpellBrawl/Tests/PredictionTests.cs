@@ -97,6 +97,20 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
+        public void CheckpointRejectsUnsupportedModesAndKeepsTheFfaLayout()
+        {
+            Begin();
+            var bytes=Convert.FromBase64String(Checkpoint.Encode(server));
+            using var stream=new System.IO.MemoryStream(bytes);
+            using var reader=new System.IO.BinaryReader(stream);
+            Assert.AreEqual(1,reader.ReadInt32());
+            Assert.IsTrue(reader.ReadBoolean());
+            Assert.AreEqual("ffa",reader.ReadString());
+            bytes[stream.Position-1]=(byte)'x';
+            Assert.Throws<System.IO.InvalidDataException>(()=>Checkpoint.Decode(Convert.ToBase64String(bytes)));
+        }
+
+        [Test]
         public void CheckpointRestoresBotRngCastsReferencesAndInfiniteHitTimers()
         {
             Begin();

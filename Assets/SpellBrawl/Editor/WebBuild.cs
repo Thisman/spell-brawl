@@ -5,10 +5,21 @@ using UnityEditor.SceneManagement;
 
 namespace SpellBrawl.Editor
 {
+    static class ScenePaths
+    {
+        const string Root = "Assets/SpellBrawl/Scenes/";
+        internal const string Game = Root + "Game/";
+        internal const string Debug = Root + "Debug/";
+        internal const string DedicatedServer = Root + "Server/DedicatedServer.unity";
+    }
+
     public static class WebBuild
     {
-        const string Paths = "Assets/SpellBrawl/Scenes/";
-        internal static string[] PlayerScenes => new[] { Paths + "Main.unity", Paths + "Frontend.unity", Paths + "Battle.unity" };
+        internal static string[] PlayerScenes => new[]
+        {
+            ScenePaths.Game + "Main.unity", ScenePaths.Game + "Lobby.unity", ScenePaths.Game + "Wardrobe.unity",
+            ScenePaths.Game + "Preparation.unity", ScenePaths.Game + "Battle.unity", ScenePaths.Game + "Settings.unity"
+        };
         [MenuItem("Spell Brawl/Build/Web player")]
         public static void Build() => ClientBuild.Build(BuildTarget.WebGL);
 
@@ -24,11 +35,10 @@ namespace SpellBrawl.Editor
             // Keep it behind the canvas and retire its animations when Unity starts.
             string summon=File.ReadAllText("Assets/SpellBrawl/Editor/Summon.svg.bytes");
             const string fit="<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">"+
-                "<style>html,body{overflow:hidden;overscroll-behavior:none}"+
+                "<style>html,body{overflow:hidden;overscroll-behavior:none;background:#182f32}"+
                 "html{box-sizing:border-box;height:100vh;height:100dvh;"+
                 "padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}"+
-                "body{position:relative;height:100%;"+
-                "background:radial-gradient(ellipse at 50% 46%,#502f77 0,#29194b 38%,#17102e 80%)}"+
+                "body{position:relative;height:100%;margin:0}"+
                 "#summon{position:absolute;pointer-events:none;left:50%;transform:translate(-50%,-50%);"+
                 "--art:min(78vw,54vh,396px);--caption:clamp(14px,2.25vh,18px);width:var(--art);"+
                 "top:calc(50% - .025 * var(--art) - 11px - 1.275 * var(--caption))}"+
@@ -55,17 +65,17 @@ namespace SpellBrawl.Editor
         }
 
         [MenuItem("Spell Brawl/Open game")]
-        static void Game() => Open("Main");
+        static void Game() => Open(ScenePaths.Game + "Main.unity");
         [MenuItem("Spell Brawl/Inspect spells")]
-        static void Spells() => Open("Spells");
+        static void Spells() => Open(ScenePaths.Debug + "SpellGallery.unity");
         [MenuItem("Spell Brawl/Inspect effects")]
-        static void Effects() => Open("Effects");
+        static void Effects() => Open(ScenePaths.Debug + "EffectGallery.unity");
         [MenuItem("Spell Brawl/Inspect models")]
-        static void Models() => Open("Customization");
-        static void Open(string name)
+        static void Models() => Open(ScenePaths.Debug + "ModelGallery.unity");
+        static void Open(string path)
         {
             if (!EditorApplication.isPlaying && EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
-                EditorSceneManager.OpenScene(Paths + name + ".unity");
+                EditorSceneManager.OpenScene(path);
         }
     }
 }

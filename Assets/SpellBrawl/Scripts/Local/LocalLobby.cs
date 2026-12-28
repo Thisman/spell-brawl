@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Icon = SpellBrawl.LocalUi.Icon;
@@ -26,48 +25,23 @@ namespace SpellBrawl
         void BindLobby(VisualElement root)
         {
             bool host=online.IsHost, editable=host && !online.Busy;
-            bool teams=Room.mode=="teams";
             LobbyHeader(root);
-            Show(root.Q("team-actions"),teams);
-            for (int col=0;col<2;col++)
-            {
-                string mode=col==0 ? "ffa" : "teams";
-                string caption=col==0 ? T("Каждый за себя","Free-for-All") : T("5 на 5","5v5");
-                root.Q(mode).EnableInClassList("selected",mode==Room.mode);
-                ActionButton(root,mode,caption,col==0 ? Icon.Swords : Icon.Users,
-                    ()=>{ if (mode!=Room.mode) online.Settings(mode,Room.fill); },editable);
-                int team=col+1;
-                if (teams)
-                {
-                    bool mine=Array.Exists(Room.players,p=>p.id==online.Id && p.team==team);
-                    string name=col==0 ? T("Синие","Blue") : T("Красные","Red");
-                    string action=mine ? T("Вы здесь","Your team") : T("Перейти","Switch");
-                    ActionButton(root,col==0 ? "blue" : "red",name+"  ·  "+action,mine ? null : Icon.ArrowRight,
-                        ()=>online.Team(team),!mine && !online.Busy);
-                }
-
-                int row=0,skip=teams ? 0 : col*5;
-                void Place(Seat player) => LobbySeat(root.Q("seat"+(col*5+row++)),player);
-                foreach (var player in Room.players)
-                {
-                    if (teams && player.team!=team) continue;
-                    if (skip>0) { skip--; continue; }
-                    if (row==5) break;
-                    Place(player);
-                }
-                while (row<5) Place(null);
-            }
+            var roster=root.Q("roster");
+            for (int i=0;i<roster.childCount;i++)
+                LobbySeat(roster[i],i<Room.players.Length ? Room.players[i] : null);
 
             root.Q("fill").EnableInClassList("checked",Room.fill);
             ActionButton(root,"fill",T("Заполнить свободные места ботами","Fill empty slots with bots"),
-                null,()=>online.Settings(Room.mode,!Room.fill),editable);
+                null,()=>online.Settings(!Room.fill),editable);
             Show(root.Q("direct-options"),online.CanDirect);
             if (online.CanDirect)
             {
                 root.Q("direct").EnableInClassList("checked",online.Direct);
-                ActionButton(root,"direct",T("Быстрая передача команд","Fast input relay"),null,
+                ActionButton(root,"direct",T("Прямое соединение","Direct connection"),null,
                     ()=>online.SetDirect(!online.Direct),!online.Busy);
-                Text(root,"direct-note",T("Играйте с теми, кому доверяете.","Only play with people you trust."));
+                Text(root,"direct-note",T(
+                    "Вы можете раньше увидеть действия соперников.",
+                    "You may see opponents' actions sooner."));
             }
 
             ActionButton(root,"leave",T("Выйти","Leave"),Icon.LogOut,ExitRoom);

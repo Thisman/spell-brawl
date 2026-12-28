@@ -12,11 +12,7 @@ namespace SpellBrawl.PlayTests
     {
         static VisualElement Document(string sceneName, string objectName)
         {
-            Scene scene = SceneManager.GetSceneByName(sceneName);
-            Assert.IsTrue(scene.isLoaded,sceneName);
-            var go = System.Array.Find(scene.GetRootGameObjects(),item => item.name == objectName);
-            Assert.IsNotNull(go,objectName);
-            var root = go.GetComponent<UIDocument>().rootVisualElement;
+            var root = TestScenes.Document(sceneName,objectName).rootVisualElement;
             Assert.IsNotNull(root.panel,objectName);
             return root.Q(className:"game");
         }
@@ -56,15 +52,10 @@ namespace SpellBrawl.PlayTests
             yield return null;
         }
 
-        Scene gallery;
+        Scene loaded;
 
         [UnityTearDown]
-        public IEnumerator UnloadGallery()
-        {
-            if (!gallery.IsValid() || !gallery.isLoaded) yield break;
-            SceneManager.SetActiveScene(SceneManager.CreateScene("AfterGallery"));
-            yield return SceneManager.UnloadSceneAsync(gallery);
-        }
+        public IEnumerator Unload() => TestScenes.UnloadSingle(loaded);
 
         static void CheckPadding(VisualElement element, string path)
         {
@@ -90,17 +81,17 @@ namespace SpellBrawl.PlayTests
         {
             var font = UnityEditor.AssetDatabase.LoadAssetAtPath<Font>("Assets/SpellBrawl/Art/Fonts/Resources/SpellBrawl.ttf");
             Assert.IsTrue(font);
-            foreach (string scene in new[] { "Customization", "Effects", "Spells" })
+            foreach (string scene in new[] { "ModelGallery", "EffectGallery", "SpellGallery" })
             {
                 yield return TestScenes.Load(scene,LoadSceneMode.Single);
                 yield return null;
                 yield return null;
-                gallery = SceneManager.GetActiveScene();
+                loaded = SceneManager.GetActiveScene();
                 var page = Document(scene,"Gallery");
                 foreach (var button in page.Query<Button>().ToList())
                 {
                     if (button.worldBound.width <= 0 || !button.visible) continue;
-                    string path = scene+"/"+button.parent.parent.name;
+                    string path = scene+"/"+button.GetFirstAncestorOfType<PrefabSlot>().parent.name;
                     Assert.AreEqual(48,button.worldBound.height,1,path);
                     CheckPadding(button,path);
                     var icon = button.Q("icon");
@@ -121,7 +112,7 @@ namespace SpellBrawl.PlayTests
                     if (caption.text.Length > 1)
                         Assert.AreNotEqual(caption.text.ToUpperInvariant(),caption.text,path);
                 }
-                if (scene == "Customization") continue;
+                if (scene == "ModelGallery") continue;
                 var pause = page.Q("pause");
                 var replay = page.Q("replay");
                 Assert.AreEqual(pause.worldBound.size.x,replay.worldBound.size.x,1);
@@ -132,7 +123,7 @@ namespace SpellBrawl.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator QuickPlayUsesBothDocumentsAndReleasesThemWhenMainUnloads()
+        public IEnumerator QuickPlayLoadsOnlyTheCurrentScreen()
         {
             const string endpoint = "spellbrawl.api";
             bool hadEndpoint = PlayerPrefs.HasKey(endpoint);
@@ -142,25 +133,21 @@ namespace SpellBrawl.PlayTests
                 // A saved seat must not reconnect to a player's real room.
                 RoomClient.Endpoint = "http://127.0.0.1:1/"+System.Guid.NewGuid().ToString("N");
                 yield return TestScenes.Load("Main",LoadSceneMode.Single);
-                for (int i=0; i<180 && (!SceneManager.GetSceneByName("Frontend").isLoaded ||
-                    !SceneManager.GetSceneByName("Battle").isLoaded); i++) yield return null;
-                yield return null;
-                yield return null;
-                var main = SceneManager.GetActiveScene();
-                Assert.AreEqual("Main",main.name);
-                var frontend = Document("Frontend","Frontend");
-                var battle = Document("Battle","Battle");
+                loaded = SceneManager.GetActiveScene();
+                yield return TestScenes.WaitForScenes("Main");
+                Assert.AreEqual("Main",loaded.name);
                 var overlay = Document("Main","Overlay");
-                Assert.AreSame(frontend.panel,battle.panel);
-                Assert.AreSame(frontend.panel,overlay.panel);
-                Assert.AreEqual(DisplayStyle.None,battle.resolvedStyle.display);
+                Assert.IsNull(overlay.Q("settings"));
                 // Simulate the editor rebuilding the UI while the menu is open.
-                var document = GameObject.Find("Frontend").GetComponent<UIDocument>();
+                var document = TestScenes.Document("Main","Main");
                 document.enabled = false;
                 document.enabled = true;
                 yield return null;
                 yield return null;
-                frontend = Document("Frontend","Frontend");
+                var frontend = Document("Main","Main");
+                Assert.AreSame(overlay.panel,frontend.panel);
+                Assert.IsNull(frontend.Q("outfit"));
+                Assert.IsNull(frontend.Q("lobby"));
                 var home = Visible(frontend,"home");
                 Visible(home,"name");
                 CheckIcon(Visible(home,"user"),"user");
@@ -173,16 +160,23 @@ namespace SpellBrawl.PlayTests
                     Assert.AreEqual(action.worldBound.x,action.Q("icon").worldBound.x,1,name);
                 }
                 yield return Submit(home,"customize");
-                var outfit = Visible(frontend,"outfit");
+                yield return TestScenes.WaitForScenes("Main","Wardrobe");
+                Assert.AreEqual(DisplayStyle.None,frontend.resolvedStyle.display);
+                var outfit = Visible(Document("Wardrobe","Wardrobe"),"outfit");
+                Assert.AreSame(overlay.panel,outfit.panel);
                 Assert.Less(Visible(outfit,"palette").worldBound.yMax,Visible(outfit,"hat").worldBound.y);
                 int saved = PlayerPrefs.GetInt("spellbrawl.skin");
                 yield return Submit(outfit,"color"+((saved+1)%6));
                 yield return Submit(Visible(outfit,"hat"),"next");
                 yield return Submit(outfit,"outfit-cancel");
+                yield return TestScenes.WaitForScenes("Main");
+                Assert.IsNull(outfit.panel);
                 Assert.AreEqual(saved,PlayerPrefs.GetInt("spellbrawl.skin"));
                 yield return Submit(Visible(frontend,"home"),"play");
+                yield return TestScenes.WaitForScenes("Main","Preparation");
                 Assert.AreEqual(DisplayStyle.None,frontend.resolvedStyle.display);
-                var draft = Visible(battle,"draft");
+                var draft = Visible(Document("Preparation","Preparation"),"draft");
+                Assert.AreSame(overlay.panel,draft.panel);
                 for (int i=4; i<DraftRules.PickCount; ++i)
                 {
                     var item = Visible(draft,"pick"+i);
@@ -204,36 +198,46 @@ namespace SpellBrawl.PlayTests
                         Assert.AreEqual(DisplayStyle.None,chosen.Q("caption").resolvedStyle.display);
                     }
                 }
-                Assert.AreEqual(DisplayStyle.None,draft.resolvedStyle.display);
+                yield return TestScenes.WaitForScenes("Main","Battle");
+                Assert.IsNull(draft.panel);
+                var battle = Document("Battle","Battle");
+                Assert.AreSame(overlay.panel,battle.panel);
+                Assert.IsNull(battle.Q("draft"));
                 var hud = Visible(battle,"hud");
                 var attack = Visible(hud,"attack");
                 CheckPadding(attack.Q<Button>(),"attack");
                 CheckIcon(Visible(attack,"icon"),"attack");
                 Visible(hud,"spell-one");
                 Visible(hud,"health-track");
-                yield return Submit(Visible(overlay,"nav"),"gear");
+                var overview = Visible(hud,"overview").worldBound;
+                var battleNav = Visible(overlay,"nav");
+                foreach (string key in new[] { "sound", "gear", "language" })
+                {
+                    var button = Visible(battleNav,key).Q<Button>().worldBound;
+                    Assert.AreEqual(button.yMin,overview.yMin,1,key);
+                    Assert.AreEqual(button.yMax,overview.yMax,1,key);
+                    Assert.Less(overview.xMax,button.xMin,key);
+                }
+                yield return Submit(battleNav,"gear");
                 Assert.IsFalse(hud.enabledInHierarchy);
                 yield return Submit(Visible(overlay,"pause"),"leave");
                 yield return Submit(Visible(overlay,"dialog"),"confirm");
+                yield return TestScenes.WaitForScenes("Main");
                 Visible(Visible(frontend,"home"),"play");
-                Assert.AreEqual(DisplayStyle.None,battle.resolvedStyle.display);
-                Assert.AreEqual(DisplayStyle.None,overlay.Q("dialog").resolvedStyle.display);
-                Assert.AreSame(frontend,Document("Frontend","Frontend"));
-                Assert.AreSame(battle,Document("Battle","Battle"));
-
-                // Unload only Main. A single-mode load would hide leaked layers.
-                SceneManager.SetActiveScene(SceneManager.CreateScene("AfterMain"));
-                yield return SceneManager.UnloadSceneAsync(main);
-                for (int i=0; i<180 && (SceneManager.GetSceneByName("Frontend").isLoaded ||
-                    SceneManager.GetSceneByName("Battle").isLoaded); i++) yield return null;
-                Assert.IsFalse(SceneManager.GetSceneByName("Frontend").isLoaded);
-                Assert.IsFalse(SceneManager.GetSceneByName("Battle").isLoaded);
-                // Scene.isLoaded becomes false at the start of unloading.
-                // UIDocument detaches on the subsequent destruction pass.
-                for (int i=0; i<120 && (frontend.panel!=null || battle.panel!=null || overlay.panel!=null); i++)
-                    yield return null;
-                Assert.IsNull(frontend.panel);
                 Assert.IsNull(battle.panel);
+                Assert.AreEqual(DisplayStyle.None,overlay.Q("dialog").resolvedStyle.display);
+                Assert.AreSame(frontend,Document("Main","Main"));
+
+                // Unload Main while Settings is still open. A single-mode load
+                // would mask a leaked settings scene.
+                yield return Submit(Visible(overlay,"nav"),"gear");
+                yield return TestScenes.WaitForScenes("Main","Settings");
+                var settings = Visible(Document("Settings","Settings"),"settings");
+                Assert.AreSame(overlay.panel,settings.panel);
+                Assert.IsFalse(home.enabledInHierarchy);
+                yield return TestScenes.UnloadSingle(loaded);
+                Assert.IsNull(settings.panel);
+                Assert.IsNull(frontend.panel);
                 Assert.IsNull(overlay.panel);
                 LogAssert.NoUnexpectedReceived();
             }

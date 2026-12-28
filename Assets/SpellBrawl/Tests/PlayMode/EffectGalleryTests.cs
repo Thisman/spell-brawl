@@ -12,7 +12,7 @@ namespace SpellBrawl.PlayTests
         public IEnumerator PreviewPlaysAndCombinesEffectsWithoutCasting()
         {
             // This inspection scene is deliberately outside the player build.
-            yield return Open("Effects");
+            yield return Open("EffectGallery");
             var gallery = Camera.main.GetComponent<EffectGallery>();
             var frame = Read<MatchState>(gallery,"frame");
             Assert.AreEqual(1,frame.players.Length);

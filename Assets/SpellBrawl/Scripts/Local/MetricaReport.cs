@@ -36,7 +36,7 @@ namespace SpellBrawl
                 send("sb_win",null);
                 return;
             }
-            string mode=report.mode=="teams" ? "5 на 5" : "Каждый за себя";
+            const string mode="Каждый сам за себя";
             if (report.goal=="sb_round_start")
             {
                 var match=new JObject {

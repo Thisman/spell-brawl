@@ -659,6 +659,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1331287356}
+  - {fileID: 1289967073}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1076701339
@@ -888,6 +889,68 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f9efe47dd94144a79a1e2fc8ed116949, type: 3}
   m_Name:
   m_EditorClassIdentifier: SpellBrawl::SpellBrawl.MageModel
+--- !u!1001 &1289967072
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1013562105}
+    m_Modifications:
+    - target: {fileID: 81084751169734434, guid: e4c506476c5184c848db9edbc5f1a89e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 81084751169734434, guid: e4c506476c5184c848db9edbc5f1a89e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 81084751169734434, guid: e4c506476c5184c848db9edbc5f1a89e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 81084751169734434, guid: e4c506476c5184c848db9edbc5f1a89e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 81084751169734434, guid: e4c506476c5184c848db9edbc5f1a89e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 81084751169734434, guid: e4c506476c5184c848db9edbc5f1a89e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 81084751169734434, guid: e4c506476c5184c848db9edbc5f1a89e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 81084751169734434, guid: e4c506476c5184c848db9edbc5f1a89e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 81084751169734434, guid: e4c506476c5184c848db9edbc5f1a89e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 81084751169734434, guid: e4c506476c5184c848db9edbc5f1a89e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 370424703853562248, guid: e4c506476c5184c848db9edbc5f1a89e, type: 3}
+      propertyPath: m_Name
+      value: Overlay
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e4c506476c5184c848db9edbc5f1a89e, type: 3}
+--- !u!4 &1289967073 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 81084751169734434, guid: e4c506476c5184c848db9edbc5f1a89e, type: 3}
+  m_PrefabInstance: {fileID: 1289967072}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1331287355
 GameObject:
   m_ObjectHideFlags: 0
@@ -930,7 +993,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
-  m_BackGroundColor: {r: 0.96862745, g: 0.62352943, b: 0.6509804, a: 1}
+  m_BackGroundColor: {r: 0.09411765, g: 0.18431373, b: 0.19607843, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0

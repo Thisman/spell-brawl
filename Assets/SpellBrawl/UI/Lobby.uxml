@@ -1,0 +1,8 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="lobby" src="Frontend/Lobby.uxml" />
+    <Style src="Game.uss" />
+    <ui:VisualElement name="page-fill" class="screen page-fill" picking-mode="Ignore" />
+    <ui:VisualElement name="lobby-screen" class="game screen" picking-mode="Ignore">
+        <ui:Instance name="lobby" class="screen" template="lobby" />
+    </ui:VisualElement>
+</ui:UXML>

@@ -57,7 +57,8 @@ namespace SpellBrawl.Server
                     ObjectCreationHandling=ObjectCreationHandling.Replace, DateParseHandling=DateParseHandling.None,
                     MaxDepth=48
                 });
-                if (room?.code != code || room.rev < 1 || room.players == null || room.players.Count is <1 or >10 ||
+                if (room?.code != code || room.mode != "ffa" || room.rev < 1 ||
+                    room.players == null || room.players.Count is <1 or >10 ||
                     room.history == null || room.mail == null || room.players.Any(p=>p?.input?.actions==null ||
                         p.picks==null || p.choices==null || p.id==null) || room.Human(room.host)==null) return null;
                 if (room.phase is "countdown" or "play") Checkpoint.Decode(room.checkpoint);

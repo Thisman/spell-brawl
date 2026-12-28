@@ -2,7 +2,6 @@
     <ui:Template name="Button" src="Components/Button.uxml" />
     <ui:Template name="Pause" src="Overlay/Pause.uxml" />
     <ui:Template name="Dialog" src="Overlay/Dialog.uxml" />
-    <ui:Template name="Settings" src="Overlay/Settings.uxml" />
     <Style src="Game.uss" />
     <Style src="Overlay/Overlay.uss" />
     <ui:VisualElement name="overlay" class="game screen" picking-mode="Ignore">
@@ -14,15 +13,17 @@
             <ui:Instance name="gear" class="square" template="Button">
                 <ui:AttributeOverrides element-name="button-slot" caption="" icon="Settings" />
             </ui:Instance>
-            <ui:Instance name="language" template="Button">
-                <ui:AttributeOverrides element-name="button-slot" caption="RU / EN" />
+            <ui:Instance name="language" class="square" template="Button">
+                <ui:AttributeOverrides element-name="button-slot" caption="RU" />
             </ui:Instance>
         </ui:VisualElement>
         <ui:Instance name="pause" style="display: none;" class="screen" template="Pause" />
-        <ui:Instance name="settings" style="display: none;" class="screen" template="Settings" />
         <ui:Label name="notice" style="display: none;" class="toast" picking-mode="Ignore" enable-rich-text="false" text="Сообщение" />
         <ui:VisualElement name="hint-anchor" style="display: none;" picking-mode="Ignore">
             <ui:Label name="hint" class="toast" picking-mode="Ignore" enable-rich-text="false" text="Подсказка" />
+        </ui:VisualElement>
+        <ui:VisualElement name="loading" style="display: none;" class="screen center curtain">
+            <ui:Label name="message" class="heading" text="Загрузка…" />
         </ui:VisualElement>
         <ui:VisualElement name="orientation" style="display: none;" class="screen center curtain">
             <ui:VisualElement name="notice-logo" />

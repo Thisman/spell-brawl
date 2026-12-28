@@ -5,11 +5,9 @@ using System.IO.Compression;
 
 namespace SpellBrawl.Tests
 {
-    // Frozen, independently recorded inputs and results of the pre-migration game.
-    // Cases 216 and 219 keep those inputs with revised results for Ghost Form
-    // plus Mirror, recorded with the intangible body excluded from projectile scans.
-    // Cases 007, 071, 075 and 220–225 keep the original inputs with updated
-    // results for freeze, immediate roots and casting Leap while rooted.
+    // SBR1 inputs from the pre-migration game. The five original free-for-all
+    // cases are unchanged. Other cases were replayed as free-for-all with the
+    // previous simulator (a65b7b6), independently of the current code.
     // SBR1: case count, then (label, compressed length, gzip payload) per match.
     // Every payload starts with a roster and seed. Each tick stores external
     // fixture edits and controller commands followed by the expected snapshot.
@@ -86,7 +84,11 @@ namespace SpellBrawl.Tests
             long seed=data.ReadInt64();
             var roster=new Player[Count()];
             for(int i=0;i<roster.Length;++i)
-                roster[i]=new Player { id=Text(), name=Text(), team=Int(), skin=Int(), outfit=Int(), bot=Flag(), picks=List() };
+            {
+                string id=Text(), name=Text();
+                Size(0,"reserved roster field");
+                roster[i]=new Player { id=id, name=name, skin=Int(), outfit=Int(), bot=Flag(), picks=List() };
+            }
             var match=new Match(roster,mode,()=>.5,map);
             if (seed>=0) match.seed=(uint)seed;
             int steps=Int();
@@ -130,7 +132,7 @@ namespace SpellBrawl.Tests
             if(state.winner!=null)
             {
                 Check(state.winner.id,"winner"); Check(state.winner.name,"name");
-                Size(state.winner.team,"winning team");
+                Size(0,"reserved result field");
             }
             Size(state.players.Length,"players");
             foreach(var p in state.players)
@@ -139,7 +141,7 @@ namespace SpellBrawl.Tests
                 int count=Count();
                 if(count!=p.picks.Length) Fail("loadout length",count,p.picks.Length);
                 foreach(string id in p.picks) Check(id,"pick");
-                Check(p.skin,"skin"); Check(p.outfit,"outfit"); Check(p.team,"team"); Check(p.kills,"kills");
+                Check(p.skin,"skin"); Check(p.outfit,"outfit"); Check(0,"reserved player field"); Check(p.kills,"kills");
                 Check(p.vx,"vx"); Check(p.vz,"vz"); Check(p.ax,"aim X"); Check(p.az,"aim Z");
                 Check(p.hp,"hp"); Check(p.maxHp,"max hp"); Check(p.healed,"healing"); Check(p.shield,"shield"); Cooldowns(p);
                 Check(p.alive,"alive"); Check(p.bot,"bot"); Check(p.outside,"outside"); Check(p.haste,"haste");

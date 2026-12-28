@@ -81,6 +81,7 @@ namespace SpellBrawl.Tests
         [TestCase("signal","error.command")]
         [TestCase("metrics","error.command")]
         [TestCase("ping","error.command")]
+        [TestCase("team","error.command")]
         [TestCase("unknown","error.command")]
         public void GuestCommandsAreExplicitlyLimited(string action,string expected)
         {
@@ -99,7 +100,7 @@ namespace SpellBrawl.Tests
             using var server=new UnityArenaServer(()=>now,"",Code);
             var host=Local(server,"create");
             Remote(server,"join");
-            foreach (string command in new[] {"join","resume","sync","leave","team","direct","pick"})
+            foreach (string command in new[] {"join","resume","sync","leave","direct","pick"})
                 Assert.AreEqual("error.credentials",JObject.Parse(server.ExchangeGuest(Request(0,command))).Str("messageKey"));
             now+=10;
             Assert.AreEqual(host.Str("id"),Remote(server,"sync").Field("room").Str("host"));
@@ -112,10 +113,15 @@ namespace SpellBrawl.Tests
         {
             double now=100;
             using var server=new UnityArenaServer(()=>now,"",Code);
-            Local(server,"create",new {mode="teams",fill=false});
+            Assert.AreEqual("error.mode",Local(server,"create",new {mode="teams"}).Str("messageKey"));
+            Assert.AreEqual("error.roomMissing",Remote(server,"join").Str("messageKey"));
+            Local(server,"create",new {fill=false});
             var guest=Remote(server,"join");
             Assert.IsNotNull(guest.Str("id"));
-            Assert.IsNull(Remote(server,"team",new {team=1}).Str("error"));
+            Assert.AreEqual("ffa",guest.Field("room").Str("mode"));
+            Assert.AreEqual("error.mode",Local(server,"settings",new {mode="teams",fill=true}).Str("messageKey"));
+            Assert.AreEqual("error.command",Local(server,"team").Str("messageKey"));
+            Assert.AreEqual(guest.Integer("rev"),Local(server,"sync").Integer("rev"));
             Assert.IsNull(Remote(server,"direct",new {direct=true}).Str("error"));
             Assert.IsNull(Local(server,"settings",new {mode="ffa",fill=false}).Str("error"));
             Assert.AreEqual("draft",Local(server,"start").Field("room").Str("phase"));

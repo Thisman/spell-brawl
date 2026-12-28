@@ -30,8 +30,8 @@ public static class Share
         string desc=invite
             ? en ? $"You’re invited to the arena! Open this link on a computer or tablet and select “Join {code}”."
                  : $"Тебя зовут на арену! Открой ссылку на компьютере или планшете и нажми «Войти в {code}»."
-            : en ? "Pick your spells and knock your friends into lava. Play free-for-all or 5v5 with up to 10 players in your browser."
-                 : "Выбирай заклинания и сталкивай друзей в лаву. До 10 игроков в браузере. Каждый за себя или 5 на 5.";
+            : en ? "Pick your spells and knock your friends into lava. Play a free-for-all with up to 10 players in your browser."
+                 : "Выбирай заклинания и сталкивай друзей в лаву. До 10 игроков в браузере. Каждый за себя.";
         string alt=en ? "Two mages clash on floating islands beneath the Spell Brawl logo"
                       : "Два мага скрестили заклинания на парящих островах под логотипом Spell Brawl";
         return string.Join("\n", new []

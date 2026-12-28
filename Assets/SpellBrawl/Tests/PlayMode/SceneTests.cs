@@ -1,31 +1,112 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace SpellBrawl.PlayTests
 {
     internal static class TestScenes
     {
+        const string Scenes = "Assets/SpellBrawl/Scenes/";
+
+        static string Path(string name)
+        {
+            string folder = name switch
+            {
+                "SpellGallery" or "EffectGallery" or "ModelGallery" => "Debug",
+                "DedicatedServer" => "Server",
+                _ => "Game"
+            };
+            return Scenes+folder+"/"+name+".unity";
+        }
+
+        // Include pending loads and unloads. A scene can report isLoaded=false
+        // before its document detaches or while a cancelled request is in flight.
+        internal static IEnumerator WaitForScenes(params string[] names)
+        {
+            string[] expected = System.Array.ConvertAll(names,Path);
+            var actual = new List<string>();
+            int stable = 0;
+            for (int i=0; i<300; ++i)
+            {
+                yield return null;
+                actual.Clear();
+                for (int j=0; j<SceneManager.sceneCount; ++j)
+                {
+                    var scene = SceneManager.GetSceneAt(j);
+                    string path = scene.path;
+                    if (path != null && path.StartsWith(Scenes,System.StringComparison.Ordinal))
+                        actual.Add(path+(scene.isLoaded ? "" : " (pending)"));
+                }
+                if (actual.Count != expected.Length || !System.Array.TrueForAll(expected,actual.Contains))
+                    stable = 0;
+                else if (++stable == 3) yield break; // Let binding and panel layout complete.
+            }
+            Assert.Fail("Unsettled scenes. Expected "+string.Join(", ",expected)+", found "+string.Join(", ",actual));
+        }
+
+        internal static UIDocument Document(string sceneName, string objectName)
+        {
+            var scene = SceneManager.GetSceneByName(sceneName);
+            Assert.IsTrue(scene.isLoaded,sceneName);
+            var go = System.Array.Find(scene.GetRootGameObjects(),item => item.name == objectName);
+            Assert.IsNotNull(go,objectName);
+            var document = go.GetComponent<UIDocument>();
+            Assert.IsNotNull(document,objectName);
+            return document;
+        }
+
+        internal static IEnumerator UnloadSingle(Scene scene)
+        {
+            if (!scene.IsValid() || !scene.isLoaded) yield break;
+            SceneManager.SetActiveScene(SceneManager.CreateScene("After"+scene.name));
+            yield return SceneManager.UnloadSceneAsync(scene);
+            yield return WaitForScenes();
+        }
+
         public static AsyncOperation Load(string name, LoadSceneMode mode)
         {
-            if (name == "Main") return SceneManager.LoadSceneAsync(name,mode);
-            // Inspection scenes are available as assets only in the Editor.
-            string path = "Assets/SpellBrawl/Scenes/"+name+".unity";
-            return EditorSceneManager.LoadSceneAsyncInPlayMode(path,new LoadSceneParameters(mode));
+            string path = Path(name);
+            return path.StartsWith(Scenes+"Game/",System.StringComparison.Ordinal)
+                ? SceneManager.LoadSceneAsync(path,mode)
+                : EditorSceneManager.LoadSceneAsyncInPlayMode(path,new LoadSceneParameters(mode));
         }
     }
 
     public sealed class SceneTests
     {
-        static IEnumerator Open(string scene)
+        Scene loaded;
+        const string Endpoint = "spellbrawl.api";
+        string previousEndpoint;
+
+        [SetUp]
+        public void IsolateRoom()
+        {
+            previousEndpoint = PlayerPrefs.HasKey(Endpoint) ? PlayerPrefs.GetString(Endpoint) : null;
+            RoomClient.Endpoint = "http://127.0.0.1:1/"+System.Guid.NewGuid().ToString("N");
+        }
+
+        [TearDown]
+        public void RestoreRoom()
+        {
+            if (previousEndpoint == null) PlayerPrefs.DeleteKey(Endpoint);
+            else PlayerPrefs.SetString(Endpoint,previousEndpoint);
+            PlayerPrefs.Save();
+        }
+
+        [UnityTearDown]
+        public IEnumerator Unload() => TestScenes.UnloadSingle(loaded);
+
+        IEnumerator Open(string scene)
         {
             yield return TestScenes.Load(scene,LoadSceneMode.Single);
-            yield return null;
-            yield return null;
+            loaded = SceneManager.GetActiveScene();
+            yield return TestScenes.WaitForScenes(scene);
             Assert.AreEqual(scene, SceneManager.GetActiveScene().name);
             Assert.IsNotNull(Camera.main);
         }
@@ -33,20 +114,54 @@ namespace SpellBrawl.PlayTests
         [UnityTest]
         public IEnumerator MovingBetweenScenesReleasesThePreviousWorld()
         {
-            yield return Open("Spells");
+            yield return Open("SpellGallery");
             Assert.IsTrue(Camera.main.GetComponent<SpellGallery>());
             Assert.IsTrue(Object.FindAnyObjectByType<ArenaView>());
             Assert.IsTrue(Object.FindAnyObjectByType<SpellView>());
             Assert.AreEqual(4, Object.FindObjectsByType<MageModel>().Length);
-            yield return Open("Customization");
+            yield return Open("ModelGallery");
             Assert.IsTrue(Camera.main.GetComponent<ModelGallery>());
             Assert.IsNull(Object.FindAnyObjectByType<ArenaView>());
             Assert.IsNull(Object.FindAnyObjectByType<SpellView>());
             var models = Object.FindObjectsByType<MageModel>();
             Assert.AreEqual(1, models.Length);
             Assert.IsTrue(models[0].Detail);
-            yield return Open("Spells");
+            yield return Open("SpellGallery");
             Assert.AreEqual(4, Object.FindObjectsByType<MageModel>().Length);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator ReturningHomeDuringLoadingDiscardsThePendingScreen()
+        {
+            yield return Open("Main");
+            var game = Camera.main.GetComponent<LocalGame>();
+            var curtain = TestScenes.Document("Main","Overlay").rootVisualElement.Q("loading");
+            Assert.AreEqual(DisplayStyle.None,curtain.style.display.value);
+            game.SendMessage("OpenCustomization");
+            yield return null; // Start loading in LateUpdate, then leave immediately.
+            Assert.AreEqual(DisplayStyle.Flex,curtain.style.display.value);
+            game.SendMessage("Home");
+            yield return TestScenes.WaitForScenes("Main");
+            Assert.AreEqual(DisplayStyle.None,curtain.style.display.value);
+            game.SendMessage("OpenCustomization");
+            yield return TestScenes.WaitForScenes("Main","Wardrobe");
+            var first = TestScenes.Document("Wardrobe","Wardrobe").rootVisualElement.Q("outfit");
+            Assert.IsNotNull(first);
+            game.SendMessage("Home");
+            yield return null; // Request the same screen again while it is unloading.
+            game.SendMessage("OpenCustomization");
+            yield return TestScenes.WaitForScenes("Main","Wardrobe");
+            Assert.IsNull(first.panel);
+            var next = TestScenes.Document("Wardrobe","Wardrobe").rootVisualElement.Q("outfit");
+            Assert.IsNotNull(next.panel);
+            Assert.AreEqual(DisplayStyle.None,curtain.style.display.value);
+            game.SendMessage("Home");
+            yield return TestScenes.WaitForScenes("Main");
+            game.SendMessage("StartRound");
+            yield return null;
+            Assert.AreEqual(DisplayStyle.Flex,curtain.style.display.value);
+            yield return TestScenes.UnloadSingle(loaded);
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -60,12 +175,13 @@ namespace SpellBrawl.PlayTests
             Assert.IsTrue(hero.Detail);
             var menuPosition = Camera.main.transform.position;
             game.SendMessage("StartRound");
-            yield return null;
-            for (int i = 0; i < 7; ++i)
+            yield return TestScenes.WaitForScenes("Main","Preparation");
+            for (int i = 0; i < DraftRules.PickCount; ++i)
             {
                 game.SendMessage("Pick", i % 3);
                 yield return null;
             }
+            yield return TestScenes.WaitForScenes("Main","Battle");
             Assert.IsTrue(Object.FindAnyObjectByType<ArenaView>());
             Assert.AreEqual(10, Object.FindObjectsByType<MageModel>().Length);
             yield return new WaitForSecondsRealtime(3.2f);
@@ -74,21 +190,22 @@ namespace SpellBrawl.PlayTests
             var actors = Object.FindObjectsByType<MageModel>();
             Assert.AreEqual(1,Object.FindObjectsByType<Camera>().Length);
             game.SendMessage("Home");
-            yield return null;
-            yield return null;
+            yield return TestScenes.WaitForScenes("Main");
             Assert.IsNull(Object.FindAnyObjectByType<ArenaView>());
             Assert.AreSame(hero,Object.FindAnyObjectByType<MageModel>());
             Assert.AreEqual(menuPosition,Camera.main.transform.position);
-            Assert.IsFalse(spells.gameObject.activeInHierarchy);
+            Assert.IsFalse(spells,"The last battle must release its spell renderer");
+            foreach (var actor in actors) Assert.IsFalse(actor);
             game.SendMessage("StartRound");
-            yield return null;
-            for (int i = 0; i < 7; ++i)
+            yield return TestScenes.WaitForScenes("Main","Preparation");
+            for (int i = 0; i < DraftRules.PickCount; ++i)
             {
                 game.SendMessage("Pick", i % 3);
                 yield return null;
             }
-            Assert.AreSame(spells,Object.FindAnyObjectByType<SpellView>());
-            CollectionAssert.AreEquivalent(actors,Object.FindObjectsByType<MageModel>());
+            yield return TestScenes.WaitForScenes("Main","Battle");
+            Assert.IsTrue(Object.FindAnyObjectByType<SpellView>());
+            Assert.AreEqual(10,Object.FindObjectsByType<MageModel>().Length);
             LogAssert.NoUnexpectedReceived();
         }
     }

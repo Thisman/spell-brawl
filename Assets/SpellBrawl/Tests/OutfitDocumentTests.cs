@@ -9,7 +9,7 @@ namespace SpellBrawl.Tests
     public sealed class OutfitDocumentTests
     {
         [UnityTest]
-        public IEnumerator WardrobeDocumentHasFourChoicesPerSlotAndClonesTheSharedActionPrefab()
+        public IEnumerator WardrobeDocumentHasFourChoicesPerSlotAndUsesSharedTemplates()
         {
             using var preview = new LayoutPreview("Frontend/Outfit",980,720);
             yield return preview.Layout();
@@ -25,12 +25,12 @@ namespace SpellBrawl.Tests
             Assert.Greater(size,0);
             foreach (var button in actions)
             {
-                var slotPrefab = button.GetFirstAncestorOfType<PrefabSlot>();
+                var template = button.GetFirstAncestorOfType<TemplateContainer>().templateSource;
                 bool cell = button.ClassListContains("selection-cell");
-                string prefab = cell ? "SelectionSlot" : "ActionButton";
-                Assert.AreEqual("Assets/SpellBrawl/Prefabs/UI/"+prefab+".prefab",AssetDatabase.GetAssetPath(slotPrefab.Prefab));
-                Assert.AreEqual(size,button.worldBound.height,1,slotPrefab.name);
-                if (cell) Assert.AreEqual(size,button.worldBound.width,1,slotPrefab.name);
+                string source = cell ? "SelectionCell" : "Action";
+                Assert.AreEqual("Assets/SpellBrawl/UI/Components/"+source+".uxml",AssetDatabase.GetAssetPath(template));
+                Assert.AreEqual(size,button.worldBound.height,1,source);
+                if (cell) Assert.AreEqual(size,button.worldBound.width,1,source);
                 Assert.IsNotNull(button.Q<Label>("caption"));
                 Assert.IsNotNull(button.Q("icon"));
             }
@@ -52,6 +52,43 @@ namespace SpellBrawl.Tests
                     Assert.AreEqual(tile.worldBound.size,button.Q("icon").worldBound.size);
                 }
                 slot++;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WardrobeUsesTheStandardCellAndIconSizeForEveryChoice()
+        {
+            foreach (string screen in new[] {"Wardrobe","Galleries/Customization"})
+            {
+                using var preview = new LayoutPreview(screen,980,720);
+                yield return preview.Layout();
+                var root = preview.Root;
+                var reference = root.Q("outfit-close").Q("icon");
+                var art = reference.resolvedStyle.backgroundSize;
+                Assert.AreEqual(new Length(28),art.x);
+                Assert.AreEqual(new Length(28),art.y);
+                var cells = root.Query<Button>(className:"selection-cell").ToList();
+                Assert.AreEqual(18,cells.Count);
+                foreach (var button in cells)
+                {
+                    var bounds = button.worldBound;
+                    Assert.AreEqual(48,bounds.width,1,screen);
+                    Assert.AreEqual(48,bounds.height,1,screen);
+                    var icon = button.Q("icon");
+                    if (icon.resolvedStyle.display != DisplayStyle.None)
+                    {
+                        Assert.AreEqual(bounds,icon.worldBound,screen);
+                        Assert.AreEqual(art,icon.resolvedStyle.backgroundSize,screen);
+                    }
+                }
+                foreach (var swatch in root.Q("palette").Children())
+                {
+                    var sample = swatch.Q(className:"cell-frame").worldBound;
+                    Assert.AreEqual(art.x.value,sample.width,1,swatch.name);
+                    Assert.AreEqual(art.y.value,sample.height,1,swatch.name);
+                    Assert.AreEqual(swatch.worldBound.center.x,sample.center.x,1,swatch.name);
+                    Assert.AreEqual(swatch.worldBound.center.y,sample.center.y,1,swatch.name);
+                }
             }
         }
 

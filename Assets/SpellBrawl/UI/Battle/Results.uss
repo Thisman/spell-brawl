@@ -1,26 +1,34 @@
 #score-panel {
-    width: 580px;
-    max-width: 48%;
+    width: 62%;
+    max-width: 880px;
     padding: 14px 18px 78px;
 }
 #score-panel .score-title { justify-content: center; }
-#score-panel #trophy { background-image: url("../../Art/UI/Resources/Icons/Menu/Trophy.png"); -unity-background-image-tint-color: #ffda64; }
-#score-panel #winner { -unity-text-align: middle-center; font-size: 34px; color: #ffda64; }
+#score-panel #trophy { background-image: url("../../Art/UI/Resources/Icons/Menu/Trophy.png"); -unity-background-image-tint-color: var(--honey); }
+#score-panel #winner { -unity-text-align: middle-center; font-size: 34px; color: var(--honey); }
 #score-panel #summary { min-height: 38px; padding: 4px 0; -unity-text-align: middle-center; }
-#score-panel .table-head { color: #d3bdf7; height: 30px; padding-left: 4px; font-size: 16px; }
+#score-panel .table-head { color: var(--honey); height: 30px; padding-left: 4px; font-size: 16px; }
 #score-panel .stat { width: 22%; -unity-text-align: middle-center; flex-shrink: 0; }
-#score-panel .score { height: var(--slot-size); padding-left: 4px; font-size: 16px; border-radius: 3px; }
+#score-panel .score { height: var(--slot-size); padding-left: 4px; font-size: 16px; }
 #score-panel #player, #score-panel #mage { -unity-text-align: middle-left; }
 #score-panel #mage { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#score-panel .stripe { background-color: rgba(19,12,39,0.5); }
-#score-panel #state { background-image: url("../../Art/UI/Resources/Icons/Menu/Skull.png"); }
-#score-panel .mine #state { background-image: url("../../Art/UI/Resources/Icons/Menu/Crown.png"); }
-#score-panel .team-blue #state { -unity-background-image-tint-color: #72dbff; }
-#score-panel .team-red #state { -unity-background-image-tint-color: #ff7c91; }
-#score-panel .team-blue #mage { color: #72dbff; }
-#score-panel .team-red #mage { color: #ff7c91; }
-#score-panel .mine { background-color: #614297; }
+#score-panel .stripe { background-color: var(--surface); }
+#score-panel #state {
+    background-image: url("../../Art/UI/Resources/Icons/Menu/Skull.png");
+    -unity-background-image-tint-color: var(--parchment);
+}
+#score-panel .mine #state {
+    background-image: url("../../Art/UI/Resources/Icons/Menu/Crown.png");
+    -unity-background-image-tint-color: var(--honey);
+}
+#score-panel .mine {
+    background-color: var(--ink);
+    color: var(--cream);
+    border-left-width: 3px;
+    border-left-color: var(--honey);
+    padding-left: 1px;
+}
 #score-panel .result-action { position: absolute; bottom: 18px; width: 45%; height: var(--control-size); }
 #score-panel #home { left: 18px; }
 #score-panel #again, #score-panel #waiting { right: 18px; }
-#score-panel #waiting { color: #e0d2ff; white-space: normal; -unity-text-align: middle-center; }
+#score-panel #waiting { color: var(--parchment); white-space: normal; -unity-text-align: middle-center; }

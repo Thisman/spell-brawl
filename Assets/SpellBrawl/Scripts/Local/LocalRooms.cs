@@ -87,7 +87,7 @@ namespace SpellBrawl
             online.Error += NetworkError;
             if (action == "resume") online.Resume();
             else if (action == "join") online.Join(roomCode, playerName.Trim(), skin, outfit);
-            else online.Create(playerName.Trim(), skin, outfit, "ffa");
+            else online.Create(playerName.Trim(), skin, outfit);
         }
 
         void RoomChanged(SoloRoom room)
@@ -151,9 +151,8 @@ namespace SpellBrawl
                 "error.roomCode" or "error.roomMissing" => T("Комната не найдена. Проверьте код.", "Room not found. Check the code."),
                 "error.battleStarted" => T("Бой уже начался. Дождитесь следующего раунда.", "The battle has started. Wait for the next round."),
                 "error.roomFull" => T("В комнате уже 10 игроков", "The room already has 10 players."),
-                "error.teamFull" => T("Команда уже полная", "That team is full."),
+                "error.mode" => T("Режим комнаты не поддерживается", "This room uses an unsupported game mode."),
                 "error.needPlayers" => T("Нужен ещё хотя бы один игрок. Можно добавить ботов.", "You need at least one more player. You can add bots."),
-                "error.teamsIncomplete" => T("Для 5 на 5 нужно 10 игроков. Можно добавить ботов.", "5v5 requires ten players. You can add bots."),
                 "error.hostOnly" => T("Управлять комнатой может только хост", "Only the host can manage the room."),
                 "error.pick" => T("Выберите одну из текущих карт", "Choose one of the cards on offer."),
                 "error.nameRequired" => T("Введите имя мага", "Enter your mage’s name."),

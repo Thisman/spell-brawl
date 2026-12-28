@@ -17,10 +17,10 @@
     right: auto;
 }
 .sb-preview.expanded {
-    top: 7%;
-    bottom: 6%;
-    left: 6%;
-    right: 6%;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
     width: auto;
     height: auto;
     max-width: 100%;
@@ -86,13 +86,14 @@
 .sb-preview #hide .sb-tool-icon { background-image: url("../Art/UI/Resources/Icons/Menu/X.png"); }
 .sb-preview #stage-area {
     flex-grow: 1;
-    justify-content: center;
-    align-items: center;
+    overflow: hidden;
+    background-color: #182f32;
 }
 .sb-preview #canvas {
     position: absolute;
-    width: 1280px;
-    height: 720px;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    background-color: #182f32;
     overflow: hidden;
 }
-.sb-preview #canvas, .sb-preview-battle { background-color: #211540; }

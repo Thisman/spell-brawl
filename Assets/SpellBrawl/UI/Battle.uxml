@@ -1,11 +1,10 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <ui:Template name="draft" src="Battle/Draft.uxml" />
     <ui:Template name="hud" src="Battle/Hud.uxml" />
     <ui:Template name="results" src="Battle/Results.uxml" />
     <Style src="Game.uss" />
-    <ui:VisualElement name="battle" class="game screen" picking-mode="Ignore">
-        <ui:Instance name="draft" class="screen" template="draft" />
-        <ui:Instance name="hud" style="display: none;" class="screen" template="hud" />
+    <ui:VisualElement name="page-fill" style="display: none;" class="screen page-fill" picking-mode="Ignore" />
+    <ui:VisualElement name="battle-screen" class="game screen" picking-mode="Ignore">
+        <ui:Instance name="hud" class="screen" template="hud" />
         <ui:Instance name="results" style="display: none;" class="screen" template="results" />
     </ui:VisualElement>
 </ui:UXML>

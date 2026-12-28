@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 
 namespace SpellBrawl.Tests
 {
@@ -15,33 +16,47 @@ namespace SpellBrawl.Tests
         static T[] All<T>(Scene scene) where T : Component =>
             scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<T>(true)).ToArray();
 
-        [TestCase("Main",6,0)]
-        [TestCase("Frontend",6,0)]
-        [TestCase("Customization",6,0)]
-        [TestCase("Battle",10,3)]
-        [TestCase("Spells",4,1)]
-        [TestCase("Effects",1,1)]
-        [TestCase("DedicatedServer",0,0)]
-        public void ScenesContainTheirStageBeforePlay(string name, int slots, int arenas)
+        [TestCase("Game/Main",6,0)]
+        [TestCase("Game/Lobby",0,0)]
+        [TestCase("Game/Wardrobe",6,0)]
+        [TestCase("Game/Preparation",0,0)]
+        [TestCase("Game/Settings",0,0)]
+        [TestCase("Game/Battle",10,3)]
+        [TestCase("Debug/SpellGallery",4,1)]
+        [TestCase("Debug/EffectGallery",1,1)]
+        [TestCase("Debug/ModelGallery",6,0)]
+        [TestCase("Server/DedicatedServer",0,0)]
+        public void ScenesContainTheirStageBeforePlay(string path, int slots, int arenas)
         {
-            var scene = Open(name);
+            var scene = Open(path);
             try
             {
+                string name = scene.name;
                 var mages = All<MageModel>(scene);
                 var terrain = All<ArenaView>(scene);
                 Assert.AreEqual(slots,mages.Length);
                 Assert.AreEqual(arenas,terrain.Length);
-                Assert.AreEqual(slots == 0 ? 0 : 1,All<Camera>(scene).Length);
+                Assert.AreEqual(name == "DedicatedServer" ? 0 : 1,All<Camera>(scene).Length);
                 Assert.AreEqual(arenas == 0 ? 0 : 1,All<WorldView>(scene).Length);
                 Assert.AreEqual(arenas == 0 ? 0 : 1,All<SpellView>(scene).Length);
                 Assert.AreEqual(slots > 0 && arenas == 0 ? 1 : 0,All<DressingRoom>(scene).Length);
-                if (slots == 0) return;
+                if (name == "DedicatedServer")
+                {
+                    Assert.IsEmpty(All<UIDocument>(scene));
+                    return;
+                }
 
                 var eye = All<Camera>(scene).Single();
-                bool preview = name is "Frontend" or "Battle";
+                if (path.StartsWith("Debug/",System.StringComparison.Ordinal))
+                {
+                    Assert.IsTrue(eye.TryGetComponent<Gallery>(out var gallery));
+                    Assert.AreEqual(name,gallery.GetType().Name);
+                }
+                bool preview = name is "Lobby" or "Wardrobe" or "Preparation" or "Settings" or "Battle";
                 Assert.AreEqual(preview,eye.transform.root.CompareTag("EditorOnly"));
                 Assert.AreEqual(preview ? 0 : 2,eye.GetComponents<AudioSource>().Length);
                 Assert.IsTrue(eye.GetComponents<AudioSource>().All(audio => !audio.playOnAwake));
+                if (slots == 0) return;
                 Assert.IsTrue(mages.All(m => PrefabUtility.IsPartOfPrefabInstance(m) && m.Detail == (arenas == 0)));
                 Assert.AreEqual(arenas == 0 ? 1 : slots,mages.Count(m => m.gameObject.activeInHierarchy));
                 if (arenas == 0)
@@ -51,7 +66,9 @@ namespace SpellBrawl.Tests
                     using var data = new SerializedObject(room);
                     Assert.IsNotNull(data.FindProperty("platform").objectReferenceValue);
                     Assert.AreEqual(slots,data.FindProperty("previews").arraySize);
-                    Assert.IsTrue(room.transform.Find("Evening skyline").GetComponent<MeshRenderer>().sharedMaterial.mainTexture);
+                    Assert.IsNull(room.transform.Find("Evening skyline"));
+                    Assert.AreEqual(CameraClearFlags.SolidColor,eye.clearFlags);
+                    Assert.AreEqual(new Color32(24,47,50,255),(Color32)eye.backgroundColor);
                     if (!preview)
                     {
                         using var controller = new SerializedObject(eye.GetComponent<DocumentView>());
@@ -85,10 +102,42 @@ namespace SpellBrawl.Tests
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
 
+        [TestCase("Main","home","connecting")]
+        [TestCase("Lobby","lobby")]
+        [TestCase("Wardrobe","outfit")]
+        [TestCase("Preparation","draft")]
+        [TestCase("Battle","hud","results")]
+        [TestCase("Settings","settings")]
+        public void EachPlayerSceneOwnsItsScreenBeforePlay(string name, params string[] pages)
+        {
+            var scene = Open("Game/"+name);
+            try
+            {
+                var documents = All<UIDocument>(scene);
+                var screen = documents.Single(doc => doc.name == name);
+                var overlay = documents.Single(doc => doc.name == "Overlay");
+                Assert.AreEqual(2,documents.Length);
+                Assert.IsFalse(screen.transform.root.CompareTag("EditorOnly"));
+                Assert.AreEqual(name != "Main",overlay.transform.root.CompareTag("EditorOnly"));
+                Assert.AreSame(overlay.panelSettings,screen.panelSettings);
+                Assert.Less(screen.sortingOrder,overlay.sortingOrder);
+                Assert.AreEqual("Assets/SpellBrawl/UI/"+name+".uxml",AssetDatabase.GetAssetPath(screen.visualTreeAsset));
+                using var preview = new LayoutPreview(name,1280,720);
+                // Inline UXML display rules resolve only on an attached panel.
+                preview.Root.panel.Pick(Vector2.zero);
+                var root = preview.Root.Q(className:"game");
+                CollectionAssert.AreEqual(pages,root.Children().Select(child => child.name));
+                foreach (var page in root.Children())
+                    Assert.AreEqual(page == root[0] ? DisplayStyle.Flex : DisplayStyle.None,
+                        page.resolvedStyle.display,page.name);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
         [Test]
         public void SwitchingMapsReusesTheRosterAndHidesFreeSlots()
         {
-            var scene = Open("Battle");
+            var scene = Open("Game/Battle");
             try
             {
                 var world = All<WorldView>(scene).Single();
@@ -122,7 +171,7 @@ namespace SpellBrawl.Tests
         [TestCase(1216,840,.30408249f)]
         public void PreviewFramesThePlatformAndRetainsEachSkinsPose(int width,int height,float platformY)
         {
-            var scene = Open("Main");
+            var scene = Open("Game/Main");
             try
             {
                 var eye = All<Camera>(scene).Single();

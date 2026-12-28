@@ -53,14 +53,15 @@ namespace SpellBrawl.Tests
         [UnityTest]
         public IEnumerator SettingsAndJoinFitTheSharedViewport()
         {
+            using (var preferences = new LayoutPreview("Settings",980,720))
+            {
+                var settings = preferences.Root.Q("settings");
+                yield return preferences.Layout();
+                Fits(settings,"settings-form","done","master","mute");
+                Assert.LessOrEqual(settings.Q("mute").worldBound.yMax,settings.Q("done").worldBound.yMin);
+            }
             using var preview = new LayoutPreview("Overlay",980,720);
             var root = preview.Root;
-            var settings = root.Q("settings");
-            settings.style.display = DisplayStyle.Flex;
-            yield return preview.Layout();
-            Fits(settings,"settings-form","done","master","mute");
-            Assert.LessOrEqual(settings.Q("mute").worldBound.yMax,settings.Q("done").worldBound.yMin);
-            settings.style.display = DisplayStyle.None;
             root.Q("dialog").style.display = DisplayStyle.Flex;
             var panel = root.Q("dialog-panel");
             panel.AddToClassList("join");

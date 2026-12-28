@@ -1,4 +1,33 @@
 mergeInto(LibraryManager.library, {
+  // Only watch the game canvas while the room field is focused. Native
+  // browser text inputs (including the mobile keyboard) handle their own paste.
+  SpellBrawl_WatchRoomPaste: function (enabled) {
+    var previous = Module.spellBrawlPaste;
+    if (previous) window.removeEventListener('paste', previous.listener, true);
+    Module.spellBrawlPaste = null;
+    if (!enabled) return;
+    var state = Module.spellBrawlPaste = {};
+    state.listener = function (event) {
+      if (!event.isTrusted || !event.clipboardData || event.defaultPrevented) return;
+      if (event.target !== Module.canvas && event.target !== document.body) return;
+      var text = event.clipboardData.getData('text/plain').trim();
+      if (!text) return;
+      event.preventDefault();
+      state.text = text.slice(0, 12);
+    };
+    window.addEventListener('paste', state.listener, true);
+  },
+
+  SpellBrawl_TakeRoomPaste: function () {
+    var state = Module.spellBrawlPaste;
+    if (!state || !state.text) return 0;
+    var size = lengthBytesUTF8(state.text) + 1;
+    var buffer = _malloc(size);
+    stringToUTF8(state.text, buffer, size);
+    state.text = null;
+    return buffer;
+  },
+
   // Unity handles taps on the next repaint. Start the write in the original
   // browser event while user activation is still available (notably in Safari).
   SpellBrawl_WatchCopy: function (codePtr, linkPtr, cx, cy, cw, ch, lx, ly, lw, lh) {

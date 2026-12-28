@@ -26,8 +26,8 @@ namespace SpellBrawl.Tests
             if (target==BuildTarget.Android)
                 StringAssert.StartsWith(output,profile.locationPathName);
             else Assert.AreEqual(output,profile.locationPathName);
-            CollectionAssert.AreEqual(new[]{"Main","Frontend","Battle"},
-                profile.scenes.Select(scene=>Path.GetFileNameWithoutExtension(scene)));
+            CollectionAssert.AreEqual(new[]{"Main","Lobby","Wardrobe","Preparation","Battle","Settings"}
+                .Select(name => "Assets/SpellBrawl/Scenes/Game/"+name+".unity"),profile.scenes);
             foreach (string scene in profile.scenes) Assert.IsTrue(File.Exists(scene),scene);
             Assert.AreEqual(version,ReleaseVersion.Current);
         }

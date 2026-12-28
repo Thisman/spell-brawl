@@ -1,30 +1,60 @@
-.draft { background-color: rgba(24,16,50,0.52); }
 .draft #picks { margin-bottom: 16px; }
 .draft .pick {
     width: var(--slot-size);
     height: var(--slot-size);
     margin: 0 5px;
 }
-.draft #prompt { font-size: 32px; }
-.draft #step { height: 40px; color: #efdeff; }
+.draft #prompt {
+    font-size: 32px;
+    color: var(--cream);
+    text-shadow: 0 2px 0 var(--ink);
+}
+.draft #step { height: 40px; color: var(--parchment); }
 .draft #cards { margin: 18px 0; }
 .choice { width: 281px; height: 392px; margin: 0 9px; }
 .spell.panel-frame {
     flex-direction: column;
     align-items: stretch;
+    background-image: none;
+    background-color: var(--surface);
+    border-width: 2px;
+    border-color: var(--brass);
+    padding: 8px;
 }
-.spell:hover, .spell:focus { translate: 0 -7px; }
-.spell:active { translate: 0 2px; }
-.spell #type { font-size: 16px; }
-.spell #title { font-size: 17px; color: white; white-space: normal; }
+.spell.panel-frame:hover, .spell.panel-frame:focus {
+    translate: 0 -6px;
+    border-color: var(--cream);
+}
+.spell.panel-frame:active { translate: 0 3px; }
+.spell #type { font-size: 16px; color: var(--honey); }
+.spell #title {
+    font-size: 17px;
+    color: var(--cream);
+    white-space: normal;
+}
 .spell #preview {
     margin: 10px 0; width: 128px; height: 128px; align-self: center;
     flex-shrink: 0;
 }
+.spell #rim { background-color: var(--brass); }
 .spell #description { flex-grow: 1; font-size: 16px; }
-.spell #cooldown { -unity-text-align: middle-left; font-size: 15px; }
-.spell .key { background-color: #180e33; border-radius: 4px; color: #f7eaff; width: 30px; height: 30px; }
-.draft #clock { background-image: url("../../Art/UI/Resources/Icons/Menu/Timer.png"); }
-.draft #remaining { width: 68px; }
-.draft #duration { width: 210px; height: 16px; }
-.draft #progress { background-color: #ffc43b; border-top-width: 3px; border-top-color: #ffea96; height: 100%; }
+.spell #kind { -unity-background-image-tint-color: var(--mint); }
+.spell #cooldown { -unity-text-align: middle-left; font-size: 15px; color: var(--mint); }
+.spell .key {
+    background-color: var(--ink);
+    border-bottom-width: 3px;
+    border-bottom-color: var(--brass);
+    color: var(--honey);
+    width: 30px;
+    height: 30px;
+}
+.draft #clock {
+    background-image: url("../../Art/UI/Resources/Icons/Menu/Timer.png");
+    -unity-background-image-tint-color: var(--honey);
+}
+.draft #remaining { width: 68px; text-shadow: 0 2px 0 var(--ink); }
+.draft #duration { width: 210px; height: 16px; border-color: var(--ink); }
+.draft #progress {
+    background-color: var(--mint);
+    height: 100%;
+}

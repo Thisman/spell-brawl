@@ -4,13 +4,13 @@
     right: 38px;
     height: var(--control-size);
 }
+#nav .button-frame { background-color: var(--ground); }
 #nav #gear { margin-right: 12px; margin-left: 12px; }
-#nav #language { width: 114px; }
-#language .action { color: #a38ec2; }
+#nav #language { width: var(--control-size); }
+#language .action { color: var(--honey); }
 #language #caption { white-space: nowrap; }
-#nav.in-room { top: 12px; right: 16px; }
+#nav.in-room { top: var(--room-top); right: 16px; }
 #nav.in-room #gear { margin-right: 8px; margin-left: 8px; }
-#nav.in-room #language { width: 112px; }
 #notice { max-width: 42%; }
 
 #pause-panel { width: 414px; }
@@ -25,6 +25,7 @@
 #dialog-panel.join { width: 450px; min-height: 292px; }
 #dialog-panel.join #confirm { width: 100%; }
 #dialog-panel.join #input .unity-base-text-field__input { font-size: 24px; -unity-text-align: middle-center; }
+#dialog-panel.join #input .unity-base-text-field__input, #dialog-panel.edit #description { color: var(--mint); }
 
 #hint-anchor {
     position: absolute;

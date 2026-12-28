@@ -130,7 +130,7 @@ namespace SpellBrawl
         public bool Hit(Player p, Player q, string spell, double damage, double dx = 0, double dz = 0,
                         double force = 0, double lift = 0)
         {
-            if (!q.alive || (p != null && (!Hostile(p,q) || Protected(q)))) return false;
+            if (!q.alive || (p != null && (p == q || Protected(q)))) return false;
             double blocked = 0;
             if (p != null)
             {
@@ -172,7 +172,7 @@ namespace SpellBrawl
         {
             var targets = new List<Player>();
             foreach (var q in players)
-                if (q.alive && Hostile(p,q) && Gap(at,q) <= r && !Protected(q)) targets.Add(q);
+                if (q.alive && p != q && Gap(at,q) <= r && !Protected(q)) targets.Add(q);
             return targets;
         }
 
@@ -181,7 +181,7 @@ namespace SpellBrawl
             Player closest = null;
             foreach (var q in players)
             {
-                if (!q.alive || !Hostile(p,q) || Protected(q) || exclude?.Contains(q) == true) continue;
+                if (!q.alive || p == q || Protected(q) || exclude?.Contains(q) == true) continue;
                 double d = Gap(q,at);
                 if (d > r || (d == r && closest != null)) continue;
                 closest = q;

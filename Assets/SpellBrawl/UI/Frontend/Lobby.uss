@@ -1,10 +1,12 @@
 .lobby { padding-top: 68px; padding-bottom: 8px; }
 .lobby #room-panel {
-    width: 848px;
+    width: 86%;
+    min-width: 848px;
+    max-width: 1280px;
     flex-shrink: 0;
     padding: 16px 24px 20px;
 }
-.lobby #room-header, .lobby #modes, .lobby #team-actions, .lobby #room-actions,
+.lobby #room-header, .lobby #room-actions,
 .lobby .seat, .lobby .option { height: var(--control-size); }
 .lobby #room-title { flex-shrink: 0; }
 .lobby #occupancy {
@@ -12,44 +14,54 @@
     min-width: 80px;
     height: 32px;
     flex-shrink: 0;
+    color: var(--mint);
 }
 .lobby #code { min-width: 192px; flex-shrink: 0; }
 .lobby #code.long-code { min-width: 260px; }
 .lobby #share { width: 94%; max-width: 288px; }
-.lobby #modes, .lobby #team-actions, .lobby #roster, .lobby #room-actions {
+.lobby #roster, .lobby #room-actions {
     justify-content: space-between;
-    margin-top: 10px;
+    margin-top: 16px;
 }
-.lobby #modes > TemplateContainer, .lobby #team-actions > TemplateContainer,
-.lobby .seat-column { width: 49%; }
-.lobby .seat-column { height: 256px; justify-content: space-between; }
+.lobby #roster { flex-wrap: wrap; }
+.lobby .seat { width: 49%; margin-bottom: 6px; flex-shrink: 0; }
 .lobby #fill { margin-top: 4px; }
 .lobby #direct-note {
     margin-left: 58px;
-    height: 20px;
+    white-space: normal;
     font-size: 14px;
-    color: #d9cef3;
+    color: var(--parchment);
     -unity-text-align: middle-left;
 }
 .lobby #leave { width: 168px; }
 .lobby #start { width: 260px; }
-.lobby #waiting { width: 70%; color: #d3c7ef; -unity-text-align: middle-right; }
-.lobby #blue .action { color: #8ddfff; }
-.lobby #red .action { color: #ff899d; }
+.lobby #waiting { width: 70%; color: var(--mint); -unity-text-align: middle-right; }
 
-.seat-inner { flex-grow: 1; background-color: rgba(17,10,38,0.68); border-radius: 4px; }
+.seat-inner {
+    flex-grow: 1;
+    background-color: var(--ink);
+    border-left-width: 3px;
+    border-left-color: var(--brass);
+}
 .seat-inner #mage { -unity-text-align: middle-left; overflow: hidden; text-overflow: ellipsis; }
-.seat-inner #host { background-image: url("../../Art/UI/Resources/Icons/Menu/Crown.png"); -unity-background-image-tint-color: #ffdc65; }
-.seat-inner #offline { background-image: url("../../Art/UI/Resources/Icons/Menu/WifiOff.png"); }
+.seat-inner #host { background-image: url("../../Art/UI/Resources/Icons/Menu/Crown.png"); -unity-background-image-tint-color: var(--honey); }
+.seat-inner #offline {
+    background-image: url("../../Art/UI/Resources/Icons/Menu/WifiOff.png");
+    -unity-background-image-tint-color: var(--clay);
+}
 .seat-inner #avatar {
     background-image: url("../../Art/UI/Resources/Icons/Outfits/0-0-0.png");
-    -unity-background-image-tint-color: #ffffff;
+    -unity-background-image-tint-color: var(--cream);
 }
-.seat.mine .seat-inner { background-color: #664898; }
-.seat.empty .seat-inner { background-color: rgba(26,19,51,0.42); color: #afa2d1; }
+.seat.mine .seat-inner { background-color: #395751; border-left-color: var(--mint); }
+.seat.empty .seat-inner {
+    background-color: var(--surface);
+    border-left-color: var(--rule);
+    color: var(--mint);
+}
 .seat.empty .seat-inner #host, .seat.empty .seat-inner #you { display: none; }
 .seat.empty .seat-inner #avatar {
     background-image: url("../../Art/UI/Resources/Icons/Menu/Plus.png");
-    -unity-background-image-tint-color: #ffce4d;
+    -unity-background-image-tint-color: var(--brass);
 }
-.seat-inner #you { margin-right: 8px; font-size: 14px; color: #e0d2ff; }
+.seat-inner #you { margin-right: 8px; font-size: 14px; color: var(--mint); }

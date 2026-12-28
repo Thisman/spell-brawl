@@ -2,12 +2,12 @@
     height: var(--control-size);
     flex-shrink: 0;
     justify-content: center;
-    --track-rim: #9187be;
-    --track-face: #160f31;
+    --track-rim: var(--brass);
+    --track-face: var(--ink);
 }
 .checked .toggle-control {
-    --track-rim: #bc91ed;
-    --track-face: #8650c5;
+    --track-rim: var(--mint);
+    --track-face: var(--surface);
 }
 .toggle-control .action #caption {
     margin-left: var(--control-size);
@@ -38,15 +38,15 @@
     left: 1px;
     width: 18px;
     height: 18px;
-    background-color: #e8ddff;
+    background-color: var(--brass);
     border-top-width: 2px;
-    border-top-color: white;
+    border-top-color: var(--parchment);
     border-bottom-width: 3px;
-    border-bottom-color: #baa6de;
+    border-bottom-color: var(--plum);
 }
 .checked .switch-thumb {
     left: 21px;
-    background-color: #ffda61;
-    border-top-color: #fff3ae;
-    border-bottom-color: #dd7323;
+    background-color: var(--mint);
+    border-top-color: var(--cream);
+    border-bottom-color: var(--ground);
 }

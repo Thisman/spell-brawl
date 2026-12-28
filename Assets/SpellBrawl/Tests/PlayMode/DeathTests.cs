@@ -6,6 +6,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+using MouseButton = UnityEngine.InputSystem.LowLevel.MouseButton;
 
 namespace SpellBrawl.PlayTests
 {
@@ -94,7 +96,8 @@ namespace SpellBrawl.PlayTests
             session.Update(now+=.1);
             yield return new WaitForSecondsRealtime(1.05f);
             Assert.IsFalse(mage.gameObject.activeSelf);
-            Assert.AreEqual(battle.mode=="teams" ? 4 : 3,Read<int>(game,"watch"));
+            Assert.AreEqual(3,Read<int>(game,"watch"));
+            Assert.AreEqual("7 / 10",ScreenRoot("Battle").Q<Label>("survivors").text);
             while (other.gameObject.activeSelf && Time.realtimeSinceStartup < otherDeadline)
                 yield return null;
             Assert.IsFalse(other.gameObject.activeSelf);

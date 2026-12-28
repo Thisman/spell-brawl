@@ -27,7 +27,7 @@ namespace SpellBrawl
                 image.style.backgroundImage = texture ? new StyleBackground(texture) : new StyleBackground(StyleKeyword.None);
         }
 
-        // All controls are authored in UXML. Keep bindings on the cloned tree
+        // All controls are authored in UXML. Keep bindings on each button
         // so hiding a layer does not register additional event handlers.
         sealed class Command
         {

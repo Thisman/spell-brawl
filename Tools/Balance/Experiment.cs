@@ -7,7 +7,7 @@ internal static class Experiment
     public static Report Run(Options settings, TextWriter csv = null)
     {
         var report = new Report(settings);
-        csv?.WriteLine("case,variant,battleSeed,focusSeat,focusTeam,focusPicks,winner,focusWin,ticks,firstDeathTick,kills,lavaDamage");
+        csv?.WriteLine("case,variant,battleSeed,focusSeat,focusPicks,winner,focusWin,ticks,firstDeathTick,kills,lavaDamage");
         var parallel = new ParallelOptions { MaxDegreeOfParallelism = settings.Workers };
         int end = settings.Start + settings.Matches;
         var batch = new (Battle A, Battle B)[Math.Min(256, settings.Matches)];
@@ -47,8 +47,7 @@ internal static class Experiment
         for (int i = 0; i < roster.Length; ++i)
         {
             var picks = DraftRules.BotLoadout(random);
-            roster[i] = new Player { id = "bot-" + i, bot = true, team = config.Mode == "teams" ? i % 2 + 1 : 0,
-                                     picks = picks };
+            roster[i] = new Player { id = "bot-" + i, bot = true, picks = picks };
         }
         // A and B have identical loadouts. Condition the rotating focus
         // player on owning the spell. Other seats keep their normal draft.
@@ -94,7 +93,7 @@ internal sealed class Battle
         this.seed = seed;
         this.seat = seat;
         focus = roster[seat];
-        var match = Match.CreateSeeded(roster, seed, settings.Mode, settings.Map, tuning);
+        var match = Match.CreateSeeded(roster, seed, map: settings.Map, tuning: tuning);
         match.CastAccepted += (_, spell) => CardsPlayed[Cards.IndexOf(spell)].Casts++;
         while (match.winner == null && Ticks < settings.MaxTicks)
         {
@@ -120,10 +119,10 @@ internal sealed class Battle
         }
         var winner = match.winner;
         if (winner == null) { Result = "timeout"; return; }
-        Result = winner.team != 0 ? "team-" + winner.team : winner.id ?? "draw";
+        Result = winner.id ?? "draw";
         foreach (var player in match.players)
         {
-            bool won = winner.id == player.id || winner.team != 0 && player.team == winner.team;
+            bool won = winner.id == player.id;
             if (player.id == focus.id) FocusWin = won;
             Kills += player.kills;
             CountOwner(0, won);
@@ -138,6 +137,6 @@ internal sealed class Battle
     }
 
     public void Write(TextWriter writer, int index, string variant) =>
-        writer.WriteLine($"{index},{variant},{seed},{seat},{focus.team},{string.Join('|', focus.picks)},{Result}," +
+        writer.WriteLine($"{index},{variant},{seed},{seat},{string.Join('|', focus.picks)},{Result}," +
                          $"{(FocusWin ? 1 : 0)},{Ticks},{FirstDeathTick},{Kills},{LavaDamage}");
 }

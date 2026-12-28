@@ -80,7 +80,7 @@ namespace SpellBrawl.Tests
         [Test]
         public void WebInputBetweenSlowFramesDoesNotErasePreviousMovement()
         {
-            var solo = new SoloSession("Mage", 0, 0, "ffa", new System.Random(7));
+            var solo = new SoloSession("Mage", 0, 0, new System.Random(7));
             solo.Start(0);
             for (int i = 0; i < 7; ++i) solo.Pick(i, solo.Room.choices[0], 0);
             solo.Update(3);
@@ -94,20 +94,19 @@ namespace SpellBrawl.Tests
             Assert.AreEqual(1, solo.Battle.shots.Count);
         }
 
-        [TestCase("ffa")]
-        [TestCase("teams")]
-        public void SevenDistinctChoicesAndTenSeatsReachBattle(string mode)
+        [Test]
+        public void SevenDistinctChoicesAndTenSeatsReachBattle()
         {
-            var solo = new SoloSession("Аркан", 5, 37, mode, new System.Random(258));
+            var solo = new SoloSession("Аркан", 5, 37, new System.Random(258));
             var room = solo.Room;
             var order = new List<string>();
             solo.RoomChanged += r => order.Add(r.phase);
             solo.Frame += state => order.Add("frame");
             solo.Start(10);
+            Assert.AreEqual("ffa",room.mode);
             Assert.AreEqual(10, room.players.Length);
+            Assert.IsFalse(room.players[0].bot);
             Assert.IsTrue(room.players.Skip(1).All(p => p.bot && p.ready == 7));
-            Assert.AreEqual(mode == "teams" ? 5 : 0, room.players.Count(p => p.team == 1));
-            Assert.AreEqual(mode == "teams" ? 5 : 0, room.players.Count(p => p.team == 2));
             for (int step = 0; step < 7; step++)
             {
                 Assert.AreEqual(step, room.step);
@@ -125,6 +124,7 @@ namespace SpellBrawl.Tests
                 solo.Pick(step, room.choices[2], 11+step);
             }
             Assert.AreEqual("countdown",room.phase);
+            Assert.AreEqual("ffa",solo.Battle.mode);
             Assert.AreEqual(3,room.left);
             Assert.AreEqual("frame",order.Last());
             Assert.AreEqual(37,solo.State.players[0].outfit);
@@ -146,7 +146,7 @@ namespace SpellBrawl.Tests
         [Test]
         public void LatePickAndTimeoutUseFirstCardAndFinishWithWinner()
         {
-            var solo = new SoloSession("Test", 0, -1, "ffa", new System.Random(12));
+            var solo = new SoloSession("Test", 0, -1, new System.Random(12));
             solo.Start(0);
             string first = solo.Room.choices[0];
             solo.Pick(0,solo.Room.choices[2],20);
@@ -193,18 +193,18 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
-        public void MainBootsWithTheTwoAdditivePlayerScenes()
+        public void ClientBuildStartsWithMain()
         {
-            const string main = "Assets/SpellBrawl/Scenes/Main.unity";
-            CollectionAssert.AreEqual(new[] { main,"Assets/SpellBrawl/Scenes/Frontend.unity","Assets/SpellBrawl/Scenes/Battle.unity" },
+            CollectionAssert.AreEqual(SpellBrawl.Editor.ClientBuild.Profile(BuildTarget.WebGL).scenes,
                 EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path));
-            Assert.AreEqual(0, SceneUtility.GetBuildIndexByScenePath(main));
+            Assert.AreEqual(0, SceneUtility.GetBuildIndexByScenePath("Assets/SpellBrawl/Scenes/Game/Main.unity"));
         }
 
-        [TestCase("Spells")]
-        [TestCase("Customization")]
-        [TestCase("Effects")]
-        public void InspectionSceneExistsOutsideThePlayerBuild(string name)
+        [TestCase("Debug/SpellGallery")]
+        [TestCase("Debug/EffectGallery")]
+        [TestCase("Debug/ModelGallery")]
+        [TestCase("Server/DedicatedServer")]
+        public void NonPlayerScenesStayOutOfClientBuild(string name)
         {
             string path = "Assets/SpellBrawl/Scenes/" + name + ".unity";
             Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>(path), path);

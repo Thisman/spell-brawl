@@ -8,10 +8,19 @@
     <Style src="Trials.uss" />
     <Style src="Spells.uss" />
     <ui:VisualElement name="content" class="game screen" picking-mode="Ignore">
-        <ui:VisualElement name="stage" class="screen" picking-mode="Ignore" />
+        <ui:VisualElement name="stage" class="screen" picking-mode="Ignore">
+            <ui:VisualElement name="actors" class="screen" picking-mode="Ignore">
+                <ui:Instance name="actor-0" template="Health" />
+                <ui:Instance name="actor-1" template="Health" />
+                <ui:Instance name="actor-2" template="Health" />
+                <ui:Instance name="actor-3" template="Health" />
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:VisualElement name="trials" class="trials" picking-mode="Ignore">
-            <ui:VisualElement class="screen panel-frame" picking-mode="Ignore" />
-            <ui:Label name="title" text="Испытания магии" picking-mode="Ignore" />
+            <ui:VisualElement class="row trial-header" picking-mode="Ignore">
+                <ui:VisualElement class="glyph trial-sparkles" picking-mode="Ignore" />
+                <ui:Label name="title" class="heading stretch" text="Испытания магии" picking-mode="Ignore" />
+            </ui:VisualElement>
             <ui:VisualElement name="tabs" class="row trial-tabs" picking-mode="Ignore">
                 <ui:Instance name="spells" template="Button" class="primary">
                     <ui:AttributeOverrides element-name="button-slot" caption="Заклинания" />
@@ -140,12 +149,6 @@
                 <ui:VisualElement name="progress" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:Instance name="playback" template="Playback" />
-        </ui:VisualElement>
-        <ui:VisualElement name="actors" class="screen" picking-mode="Ignore">
-            <ui:Instance name="actor-0" template="Health" />
-            <ui:Instance name="actor-1" template="Health" />
-            <ui:Instance name="actor-2" template="Health" />
-            <ui:Instance name="actor-3" template="Health" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

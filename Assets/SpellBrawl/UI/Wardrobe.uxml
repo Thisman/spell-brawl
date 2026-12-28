@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="outfit" src="Frontend/Outfit.uxml" />
+    <Style src="Game.uss" />
+    <ui:VisualElement name="wardrobe-screen" class="game screen" picking-mode="Ignore">
+        <ui:Instance name="outfit" class="screen" template="outfit" />
+    </ui:VisualElement>
+</ui:UXML>

@@ -8,13 +8,11 @@ namespace SpellBrawl.Editor
 {
     public static class ServerBuild
     {
-        const string Path="Assets/SpellBrawl/Scenes/DedicatedServer.unity";
-
         [MenuItem("Spell Brawl/Open dedicated server")]
         public static void Open()
         {
             if(EditorApplication.isPlaying || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
-            EditorSceneManager.OpenScene(Path);
+            EditorSceneManager.OpenScene(ScenePaths.DedicatedServer);
         }
 
         [MenuItem("Spell Brawl/Build/Linux Dedicated Server")]
@@ -26,7 +24,7 @@ namespace SpellBrawl.Editor
         static void Build(BuildTarget target,string output, StandaloneBuildSubtarget subtarget)
         {
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions {
-                target=target, subtarget=(int)subtarget, locationPathName=output, scenes=new[] {Path}, options=BuildOptions.None
+                target=target, subtarget=(int)subtarget, locationPathName=output, scenes=new[] {ScenePaths.DedicatedServer}, options=BuildOptions.None
             });
             if(report.summary.result!=BuildResult.Succeeded)throw new BuildFailedException("Server build failed: "+report.summary.result);
             Debug.Log("Server built in "+output);

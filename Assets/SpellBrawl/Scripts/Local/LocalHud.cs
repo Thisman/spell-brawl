@@ -17,7 +17,7 @@ namespace SpellBrawl
             readonly Dictionary<string,VisualElement> nodes = new();
             public VisualElement this[string name] => nodes[name];
             public Label Text(string name) => (Label)nodes[name];
-            public readonly List<(VisualElement box,VisualElement rim,VisualElement icon,Label cd,Label key)> Slots = new();
+            public readonly List<(VisualElement box,VisualElement icon,Label cd,Label key)> Slots = new();
             public readonly List<(VisualElement box,Label name,VisualElement hp)> Plates = new();
             public readonly List<(VisualElement box,Label from,Label to)> Feed = new();
             public readonly List<Label> Numbers;
@@ -38,7 +38,7 @@ namespace SpellBrawl
                                               "item-one","item-two","item-three" })
                 {
                     var v = this[id];
-                    Slots.Add((v, v.Q("rim"), v.Q("icon"), v.Q<Label>("cooldown"), v.Q<Label>("key")));
+                    Slots.Add((v, v.Q("icon"), v.Q<Label>("cooldown"), v.Q<Label>("key")));
                 }
                 layer.Query(className:"hud-plate").ForEach(v => Plates.Add((v, v.Q<Label>("player-name"), v.Q("hp"))));
                 layer.Query(className:"hud-feed").ForEach(v =>
@@ -147,8 +147,6 @@ namespace SpellBrawl
                 bool skill = i < 5;
                 slot.box.EnableInClassList("engaged",mobile && skill && (touch.Cast==i || i==0 && touch.Firing));
                 double cd = skill ? player.cd[i] : 0;
-                slot.box.EnableInClassList("recharging",cd>0);
-                slot.rim.style.backgroundColor = cd > 0 || i == 4 ? new StyleColor(StyleKeyword.Null) : Hex(card.color);
                 slot.icon.style.backgroundImage = Icons.Card(card.id);
                 HudVisible(slot.cd,cd > 0);
                 if (cd > 0)
@@ -177,8 +175,6 @@ namespace SpellBrawl
                 HudMove(plate.box,pos);
                 plate.name.text = PlayerName(q);
                 HudFill(plate.hp,q.maxHp > 0 ? q.hp/q.maxHp : 0);
-                plate.hp.EnableInClassList("team-blue",q.team==1);
-                plate.hp.EnableInClassList("team-red",q.team==2);
             }
             for (; n<hud.Plates.Count; ++n) HudVisible(hud.Plates[n].box,false);
 
@@ -202,21 +198,10 @@ namespace SpellBrawl
 
         void Overview()
         {
-            int blue = 0, red = 0, alive = 0;
+            int alive = 0;
             foreach (var q in frame.players)
-            {
-                if (!q.alive) continue;
-                ++alive;
-                if (q.team == 1) ++blue;
-                if (q.team == 2) ++red;
-            }
-            bool teams = Me.team != 0;
-            HudVisible(hud["people"],!teams);
-            HudVisible(hud["red-team"],teams);
-            var survivors = hud.Text("survivors");
-            survivors.EnableInClassList("blue",teams);
-            survivors.text = teams ? T("Синие ","Blue ")+blue : alive+" / "+frame.players.Length;
-            hud.Text("red-team").text = red+T(" Красные"," Red");
+                if (q.alive) ++alive;
+            hud.Text("survivors").text = alive+" / "+frame.players.Length;
             hud["zone-icon"].EnableInClassList("shrinking",frame.time>=90);
             hud.Text("zone-time").text = frame.time<90 ? T("До сужения ", "Shrinks in ")+Timer(90-frame.time)
                 : T("Круг сужается","Shrinking");

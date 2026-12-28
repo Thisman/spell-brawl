@@ -13,7 +13,7 @@ namespace SpellBrawl.PlayTests
         [UnityTest]
         public IEnumerator DeathPreviewStopsRunningCanReplayAndReturnsToIdle()
         {
-            yield return Open("Customization");
+            yield return Open("ModelGallery");
             var gallery = Camera.main.GetComponent<ModelGallery>();
             var mage = Read<DressingRoom>(gallery,"display").Hero;
             var body = mage.transform.Find("Body");

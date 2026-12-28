@@ -1,0 +1,8 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="settings" src="Overlay/Settings.uxml" />
+    <Style src="Game.uss" />
+    <ui:VisualElement name="page-fill" class="screen page-fill" picking-mode="Ignore" />
+    <ui:VisualElement name="settings-screen" class="game screen" picking-mode="Ignore">
+        <ui:Instance name="settings" class="screen" template="settings" />
+    </ui:VisualElement>
+</ui:UXML>

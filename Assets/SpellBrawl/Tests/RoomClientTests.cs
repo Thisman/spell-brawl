@@ -25,7 +25,7 @@ namespace SpellBrawl.Tests
         [Serializable]
         sealed class Request
         {
-            public string key="", code="", op="", t="", mode="", id="";
+            public string key="", code="", op="", t="", id="";
             public int protocol=0, step=0, since=0;
             public bool fill=false;
             public long cursor=0;
@@ -48,6 +48,8 @@ namespace SpellBrawl.Tests
         RoomClient Client() => new RoomClient((url,body) =>
         {
             Assert.AreEqual("http://127.0.0.1:4174/api",url);
+            StringAssert.DoesNotContain("\"mode\":",body);
+            StringAssert.DoesNotContain("\"team\":",body);
             ++requests;
             last=JsonUtility.FromJson<Request>(body);
             return response=new Response();
@@ -98,8 +100,9 @@ namespace SpellBrawl.Tests
         {
             client.Update(0);
             Assert.AreEqual(0,requests);
-            client.Create("Mage",2,63,"ffa");
+            client.Create("Mage",2,63);
             client.Update(.01);
+            Assert.AreEqual("create",last.t);
             Assert.AreEqual(2,last.protocol);
             Assert.IsTrue(last.fill);
             StringAssert.IsMatch("^[a-f0-9]{64}$",last.key);
@@ -112,9 +115,9 @@ namespace SpellBrawl.Tests
             client.Update(.51);
             Assert.IsTrue(client.IsHost);
             Assert.IsFalse(client.Reconnecting);
-            client.Settings("teams",false);
+            client.Settings(false);
             client.Update(.52);
-            Assert.AreEqual("teams",last.mode);
+            Assert.AreEqual("settings",last.t);
             Assert.IsFalse(last.fill);
             response.Body=Reply("lobby",2);
             client.Update(.53);
@@ -284,6 +287,23 @@ namespace SpellBrawl.Tests
             client.Update(.46);
             Assert.IsTrue(left);
             Assert.IsFalse(RoomClient.CanResume);
+        }
+
+        [Test]
+        public void OlderServerCannotOpenAnUnsupportedRoom()
+        {
+            client.Join("ABC23","Guest",0,0);
+            client.Update(0);
+            bool left=false;
+            string error=null;
+            client.Left+=()=>left=true;
+            client.Error+=(key,message)=>error=key;
+            client.RoomChanged+=_=>Assert.Fail("Incompatible lobby reached the client");
+            response.Body=Reply("lobby",1).Replace("\"phase\":","\"mode\":\"teams\",\"phase\":");
+            client.Update(.01);
+            Assert.IsTrue(left);
+            Assert.AreEqual("error.mode",error);
+            Assert.IsNull(client.Id);
         }
 
         [Test]

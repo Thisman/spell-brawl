@@ -85,7 +85,9 @@ namespace SpellBrawl.PlayTests
                 .GetComponent<UIDocument>().rootVisualElement;
 
         VisualElement Overlay => Document("Overlay");
-        VisualElement Form => Overlay.Q("settings-form");
+        VisualElement Home => ScreenRoot("Main").Q("home");
+        VisualElement Wardrobe => ScreenRoot("Wardrobe").Q("outfit");
+        VisualElement Form => (controller is LocalGame ? ScreenRoot("Settings") : Document("Settings")).Q("settings-form");
         Rect SettingsWindow => Form.Q("settings-body").worldBound;
         Vector2 Gear => Overlay.Q("nav").Q("gear").worldBound.center;
 
@@ -96,16 +98,22 @@ namespace SpellBrawl.PlayTests
             return new Vector2(range.x+range.width*ratio,range.center.y);
         }
 
-        IEnumerator WaitForSettings()
+        IEnumerator WaitForSettings(string previous=null)
         {
             for (int i=0;i<24 && !ui.SettingsVisible;i++) yield return null;
             Assert.IsTrue(ui.SettingsVisible);
+            if (controller is LocalGame)
+            {
+                if (previous==null) yield return TestScenes.WaitForScenes("Main","Settings");
+                else yield return TestScenes.WaitForScenes("Main",previous,"Settings");
+            }
+            else yield return TestScenes.WaitForScenes(controller.gameObject.scene.name);
             if (Headless) yield break;
             for (int i=0;i<24 && !(SettingsWindow.width>0);i++) yield return null;
             Assert.Greater(SettingsWindow.width,0);
         }
 
-        IEnumerator ClickSettings()
+        IEnumerator ClickSettings(string previous=null)
         {
             var button = Headless ? new Rect(50,50,100,50) : Overlay.Q("preferences").worldBound;
             yield return Move(button.center,true);
@@ -118,13 +126,15 @@ namespace SpellBrawl.PlayTests
                 CheckHit(ui,button,true);
                 ui.OpenSettings();
             }
-            yield return WaitForSettings();
+            yield return WaitForSettings(previous);
         }
 
         IEnumerator Tap(Vector2 point)
         {
             yield return Move(point,true);
             yield return Move(point,false);
+            // Button dispatch ends LateUpdate. Observe the next screen's bindings.
+            yield return null;
         }
 
         IEnumerator OpenTab(string tab, string firstControl)
@@ -217,6 +227,7 @@ namespace SpellBrawl.PlayTests
             yield return DragMaster();
             yield return Press(Key.Escape);
             Assert.IsFalse(ui.SettingsVisible);
+            yield return TestScenes.WaitForScenes("Main");
             yield return Press(Key.RightArrow);
             Assert.AreEqual(skin,Read<int>(controller,"skin"));
         }
@@ -224,16 +235,173 @@ namespace SpellBrawl.PlayTests
         IEnumerator LoadHome()
         {
             yield return Load<LocalGame>("Main");
-            if (!Headless) yield return WaitForLayout("customize");
+            if (!Headless) yield return WaitForLayout("Main","customize");
+        }
+
+        [UnityTest]
+        public IEnumerator NicknamesAndLanguageSurviveReloadWithoutStartingAMatch()
+        {
+            if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
+            const string nickname = "spellbrawl.name", language = "spellbrawl.language";
+            string Saved(string key) => PlayerPrefs.HasKey(key) ? PlayerPrefs.GetString(key) : null;
+            void Restore(string key,string value)
+            {
+                if (value==null) PlayerPrefs.DeleteKey(key);
+                else PlayerPrefs.SetString(key,value);
+            }
+            string oldName = Saved(nickname), oldLanguage = Saved(language);
+            try
+            {
+                PlayerPrefs.DeleteKey(nickname);
+                PlayerPrefs.SetString(language,"ru");
+                yield return LoadHome();
+                var name = Home.Q<TextField>("name");
+                Assert.AreEqual("Создать игру",Home.Q("create").Q<Label>("caption").text);
+                name.value = "   ";
+                yield return Tap(Home.Q("play").worldBound.center);
+                Assert.IsNull(Read<SoloSession>(controller,"session"));
+                Assert.IsFalse(string.IsNullOrEmpty(Overlay.Q<Label>("notice").text));
+                const string typed = "КоТ 42";
+                name.value = typed;
+                yield return CloseMain();
+                yield return LoadHome();
+                name = Home.Q<TextField>("name");
+                Assert.AreEqual(typed,name.value);
+                var toggle = Overlay.Q("nav").Q("language");
+                Assert.AreEqual("RU",toggle.Q<Label>("caption").text);
+                yield return Tap(toggle.worldBound.center);
+                Assert.AreEqual("EN",toggle.Q<Label>("caption").text);
+                Assert.AreEqual("Quick Play",Home.Q("play").Q<Label>("caption").text);
+                Assert.AreEqual(typed,name.value);
+                yield return Tap(Home.Q("dice").worldBound.center);
+                string picked = name.value;
+                CollectionAssert.Contains(LocalGame.Nicknames(true),picked);
+                yield return CloseMain();
+                yield return LoadHome();
+                name = Home.Q<TextField>("name");
+                Assert.AreEqual(picked,name.value);
+                toggle = Overlay.Q("nav").Q("language");
+                Assert.AreEqual("EN",toggle.Q<Label>("caption").text);
+                yield return Tap(toggle.worldBound.center);
+                Assert.AreEqual(picked,name.value);
+                yield return Tap(Home.Q("dice").worldBound.center);
+                CollectionAssert.Contains(LocalGame.Nicknames(false),name.value);
+                Assert.AreEqual(name.value,Saved(nickname));
+            }
+            finally
+            {
+                Restore(nickname,oldName);
+                Restore(language,oldLanguage);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator GuestLobbyLoadsOnlyUntilTheDraft()
+        {
+            if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
+            yield return LoadHome();
+            // Drive the same UI with a guest snapshot without connecting a real
+            // seat or changing the saved session. CrossplayTests cover transport.
+            var client = new RoomClient();
+            typeof(RoomClient).GetProperty(nameof(RoomClient.Id)).SetValue(client,"guest");
+            var room = client.Room;
+            room.code = "AB234";
+            room.host = "host";
+            room.players = new[] { new Seat {id="host",name="Host"}, new Seat {id="guest",name="Guest"} };
+            room.phase = "lobby";
+            typeof(LocalGame).GetField("online",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(controller,client);
+            yield return TestScenes.WaitForScenes("Main","Lobby");
+            var lobby = ScreenRoot("Lobby").Q("lobby");
+            Assert.AreEqual(room.code,lobby.Q("code").Q<Label>("caption").text);
+            Assert.AreEqual("2 / 10",lobby.Q<Label>("occupancy").text);
+            var roster = lobby.Q("roster");
+            Assert.AreEqual(10,roster.childCount);
+            Assert.AreEqual("Host",roster[0].Q<Label>("mage").text);
+            Assert.AreEqual("Guest",roster[1].Q<Label>("mage").text);
+            Assert.IsTrue(roster[1].ClassListContains("mine"));
+            for (int i=2;i<roster.childCount;i++) Assert.IsTrue(roster[i].ClassListContains("empty"));
+            Assert.IsFalse(lobby.Q("fill").Q<Button>().enabledInHierarchy);
+            Assert.AreEqual(DisplayStyle.Flex,lobby.Q("waiting").resolvedStyle.display);
+            Assert.AreEqual(DisplayStyle.None,lobby.Q("start").resolvedStyle.display);
+            Assert.AreEqual(client.CanDirect,lobby.Q("direct-options").resolvedStyle.display!=DisplayStyle.None);
+            if (client.CanDirect)
+            {
+                var language = typeof(DocumentView).GetField("english",BindingFlags.NonPublic|BindingFlags.Instance);
+                bool initial = (bool)language.GetValue(controller);
+                foreach (bool en in new[] { !initial, initial })
+                {
+                    language.SetValue(controller,en);
+                    yield return null;
+                    yield return null;
+                    Assert.AreEqual(en ? "Direct connection" : "Прямое соединение",
+                        lobby.Q("direct").Q<Label>("caption").text);
+                    var note = lobby.Q<Label>("direct-note");
+                    Assert.AreEqual(en ? "You may see opponents' actions sooner." :
+                        "Вы можете раньше увидеть действия соперников.",note.text);
+                    Assert.Less(note.worldBound.yMax,lobby.Q("waiting").worldBound.yMin);
+                }
+            }
+            room.choices = new[] {"fireball","hook","aegis"};
+            room.phase = "draft";
+            yield return TestScenes.WaitForScenes("Main","Preparation");
+            Assert.IsNull(lobby.panel);
+            Assert.IsNotNull(ScreenRoot("Preparation").Q("choice0").Q<Button>().userData);
+            controller.SendMessage("Home");
+            yield return TestScenes.WaitForScenes("Main");
+        }
+
+        [UnityTest]
+        public IEnumerator JoinValidatesIncrementalAndWholeCodeInput()
+        {
+            if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
+            yield return LoadHome();
+            yield return Tap(Home.Q("join").worldBound.center);
+            yield return null;
+            var dialog = Overlay.Q("dialog");
+            var field = dialog.Q<TextField>("input");
+            Assert.AreEqual(DisplayStyle.Flex,dialog.resolvedStyle.display);
+            Assert.IsFalse(Home.enabledInHierarchy);
+            Assert.IsFalse(field.isReadOnly);
+            Assert.IsEmpty(field.value);
+            field.value = "ab";
+            yield return Tap(dialog.Q("confirm").worldBound.center);
+            Assert.IsNull(Read<RoomClient>(controller,"online"));
+            Assert.IsFalse(string.IsNullOrEmpty(Overlay.Q<Label>("notice").text));
+            Assert.AreEqual(DisplayStyle.Flex,dialog.resolvedStyle.display);
+
+            var code = RelayPlay.Enabled ? "ab234c" : "ab234";
+            field.value = "";
+            foreach (char ch in code)
+            {
+                field.value += ch;
+                yield return null;
+            }
+            Assert.AreEqual(code.ToUpperInvariant(),Read<string>(controller,"roomCode"));
+            yield return Tap(dialog.Q("close").worldBound.center);
+            yield return Tap(Home.Q("join").worldBound.center);
+            yield return null;
+            Assert.IsEmpty(field.value);
+            // Simulate a paste as one field change, without altering the OS clipboard.
+            field.value = code;
+            yield return null;
+            Assert.AreEqual(code.ToUpperInvariant(),field.value);
+            Assert.AreEqual(field.value,Read<string>(controller,"roomCode"));
+            yield return Tap(dialog.Q("close").worldBound.center);
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None,dialog.resolvedStyle.display);
+            Assert.IsTrue(Home.enabledInHierarchy);
+            Assert.IsNull(Read<RoomClient>(controller,"online"));
         }
 
         IEnumerator OpenMainCustomization()
         {
             yield return LoadHome();
             if (Headless) controller.SendMessage("OpenCustomization");
-            else yield return Tap(Frontend.Q("customize").worldBound.center);
+            else yield return Tap(Home.Q("customize").worldBound.center);
             Assert.IsNotNull(Read<object>(controller,"customization"));
-            if (!Headless) yield return WaitForLayout("color0");
+            yield return TestScenes.WaitForScenes("Main","Wardrobe");
+            if (!Headless) yield return WaitForLayout("Wardrobe","color0");
             Assert.IsFalse(ui.SettingsVisible);
         }
 
@@ -242,7 +410,7 @@ namespace SpellBrawl.PlayTests
         {
             if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
             yield return LoadHome();
-            var home = Frontend.Q("home");
+            var home = Home;
             Assert.IsNull(home.Q("palette"));
             Assert.IsNull(home.Q("prev"));
             Assert.IsNull(home.Q("next"));
@@ -263,6 +431,7 @@ namespace SpellBrawl.PlayTests
                 Assert.IsNotNull(Read<object>(controller,"customization"),"First click at "+point);
                 yield return Press(Key.Escape);
                 Assert.IsNull(Read<object>(controller,"customization"));
+                yield return TestScenes.WaitForScenes("Main");
             }
         }
 
@@ -272,7 +441,7 @@ namespace SpellBrawl.PlayTests
             yield return OpenMainCustomization();
             var display = Read<DressingRoom>(controller,"display");
             int original = display.Hero.Skin;
-            if (!Headless) yield return Tap(Frontend.Q("color"+((original+1)%6)).worldBound.center);
+            if (!Headless) yield return Tap(Wardrobe.Q("color"+((original+1)%6)).worldBound.center);
             yield return Press(Key.RightArrow);
             Assert.AreEqual(1,display.Hero.Outfit);
             InputSystem.QueueStateEvent(keys,new KeyboardState(Key.Escape));
@@ -297,19 +466,25 @@ namespace SpellBrawl.PlayTests
             if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
             PlayerPrefs.SetInt(Skin,0);
             yield return OpenMainCustomization();
-            yield return Tap(Frontend.Q("color3").worldBound.center);
+            yield return Tap(Wardrobe.Q("color3").worldBound.center);
             yield return Press(Key.RightArrow);
+            var pending = Wardrobe;
             yield return Tap(Gear);
-            Assert.IsTrue(ui.SettingsVisible);
+            yield return WaitForSettings("Wardrobe");
+            Assert.IsFalse(pending.enabledInHierarchy);
             yield return Press(Key.RightArrow);
             yield return Press(Key.Escape);
+            yield return TestScenes.WaitForScenes("Main","Wardrobe");
+            Assert.AreSame(pending,Wardrobe);
+            Assert.IsTrue(pending.enabledInHierarchy);
             Assert.IsFalse(ui.SettingsVisible);
             Assert.IsNotNull(Read<object>(controller,"customization"));
             Assert.AreEqual(1,Read<DressingRoom>(controller,"display").Hero.Outfit);
             Assert.IsFalse(PlayerPrefs.HasKey("spellbrawl.outfit"));
             Assert.AreEqual(3,Read<DressingRoom>(controller,"display").Hero.Skin);
             Assert.AreEqual(0,PlayerPrefs.GetInt(Skin));
-            yield return Tap(Frontend.Q("outfit-save").worldBound.center);
+            yield return Tap(Wardrobe.Q("outfit-save").worldBound.center);
+            yield return TestScenes.WaitForScenes("Main");
             Assert.AreEqual(3,PlayerPrefs.GetInt(Skin));
             Assert.AreEqual(3,Read<int>(controller,"skin"));
             Assert.IsNull(Read<object>(controller,"customization"));
@@ -335,7 +510,7 @@ namespace SpellBrawl.PlayTests
                 AssertIdle();
             }
             if (Headless) yield break;
-            Assert.IsNull(Frontend.Q("animations"));
+            Assert.IsNull(Wardrobe.Q("animations"));
             // Clicking where gallery controls used to appear cannot start an animation.
             for (int i=-1; i<=1; ++i)
             {
@@ -348,7 +523,7 @@ namespace SpellBrawl.PlayTests
         public IEnumerator ModelInspectionKeepsTheAnimationButtons()
         {
             if (Headless) Assert.Ignore("Requires UI Toolkit panel layout");
-            yield return Load<ModelGallery>("Customization");
+            yield return Load<ModelGallery>("ModelGallery");
             var mage = Read<DressingRoom>(controller,"display").Hero;
             var animations = Document("Gallery").Q("animations");
             yield return Tap(animations.Q("run").worldBound.center);
@@ -415,6 +590,17 @@ namespace SpellBrawl.PlayTests
             Assert.IsFalse(saved.Muted);
             yield return Tap(Form.Q("done").worldBound.center);
             Assert.IsFalse(ui.SettingsVisible);
+            yield return TestScenes.WaitForScenes("Main");
+            var sound = Overlay.Q("nav").Q("sound");
+            yield return Tap(sound.worldBound.center);
+            Assert.IsTrue(channels[0].mute && channels[1].mute);
+            Assert.IsTrue(new GameSettings().Muted);
+            yield return Tap(sound.worldBound.center);
+            Assert.IsFalse(channels[0].mute || channels[1].mute);
+            saved = new GameSettings();
+            Assert.AreEqual(.75f,saved.MasterVolume);
+            Assert.AreEqual(.5f,saved.UiVolume);
+            Assert.AreEqual(.25f,saved.BattleVolume);
         }
 
         [UnityTest]
@@ -460,11 +646,14 @@ namespace SpellBrawl.PlayTests
         {
             yield return Load<LocalGame>("Main");
             controller.SendMessage("StartRound");
-            yield return null;
+            yield return TestScenes.WaitForScenes("Main","Preparation");
+            var draft = ScreenRoot("Preparation");
             yield return Press(Key.Escape);
             Assert.IsTrue(Read<bool>(controller,"overlay"));
-            yield return ClickSettings();
+            yield return ClickSettings("Preparation");
             yield return Press(Key.Escape);
+            yield return TestScenes.WaitForScenes("Main","Preparation");
+            Assert.AreSame(draft,ScreenRoot("Preparation"));
             Assert.IsFalse(ui.SettingsVisible);
             Assert.IsTrue(Read<bool>(controller,"overlay"));
             yield return Press(Key.Escape);
@@ -503,10 +692,10 @@ namespace SpellBrawl.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator SpellsSettingsReturnToTheGalleryMenu() => GallerySettings<SpellGallery>("Spells");
+        public IEnumerator SpellsSettingsReturnToTheGalleryMenu() => GallerySettings<SpellGallery>("SpellGallery");
 
         [UnityTest]
-        public IEnumerator CustomizationSettingsReturnToTheGalleryMenu() => GallerySettings<ModelGallery>("Customization");
+        public IEnumerator CustomizationSettingsReturnToTheGalleryMenu() => GallerySettings<ModelGallery>("ModelGallery");
     }
 }
 #endif

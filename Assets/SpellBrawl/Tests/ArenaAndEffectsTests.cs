@@ -37,7 +37,12 @@ namespace SpellBrawl.Tests
             Assert.AreEqual(grassVertices,Mesh("Meadow").vertexCount);
             Assert.AreEqual(flowers*4,Mesh("Wildflowers").vertexCount);
             Assert.AreEqual(30735,Mesh("Distant islands").vertexCount);
+            Assert.AreEqual(CameraClearFlags.SolidColor,camera.clearFlags);
+            Assert.AreEqual(new Color32(24,47,50,255),(Color32)camera.backgroundColor);
+            Assert.IsFalse(root.Find("Sky").gameObject.activeSelf);
+            Assert.IsFalse(root.Find("Distant islands").gameObject.activeSelf);
             var floor = root.Find("Ground").GetComponent<Renderer>().sharedMaterial;
+            Assert.AreEqual(camera.backgroundColor,floor.GetColor("_Horizon"));
             var turf = floor.GetTexture("_Grass");
             Assert.AreEqual(FilterMode.Point,turf.filterMode);
             Assert.AreEqual(576,turf.width);

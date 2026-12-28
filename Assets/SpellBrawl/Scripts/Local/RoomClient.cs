@@ -91,8 +91,8 @@ namespace SpellBrawl
 
         [Serializable] sealed class Packet
         {
-            public string t,key,code,op,name,mode,id;
-            public int protocol=2,step,team,skin,outfit,since;
+            public string t,key,code,op,name,id;
+            public int protocol=2,step,skin,outfit,since;
             public bool fill=true,direct,relay,priority;
             public long cursor,n;
             public MovementPacket move;
@@ -236,16 +236,16 @@ namespace SpellBrawl
         }
 
         public double Remaining(double at) => Max(0,deadline-at);
-        public void Create(string name,int skin,int outfit,string mode) => Open("create","",name,skin,outfit,mode);
-        public void Join(string code,string name,int skin,int outfit) => Open("join",code.Trim().ToUpperInvariant(),name,skin,outfit,"ffa");
+        public void Create(string name,int skin,int outfit) => Open("create","",name,skin,outfit);
+        public void Join(string code,string name,int skin,int outfit) => Open("join",code.Trim().ToUpperInvariant(),name,skin,outfit);
 
         static long Timestamp => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()*1000;
-        void Open(string action,string code,string name,int skin,int outfit,string mode)
+        void Open(string action,string code,string name,int skin,int outfit)
         {
             if (seat!=null) return;
             seat=new Session { url=localPort==0 ? Endpoint : DefaultEndpoint,code=code,key=BrowserSession.Secret(),cursor=Timestamp };
             n=seat.cursor;
-            Queue(new Packet {t=action,name=name.Trim(),skin=skin,outfit=outfit,mode=mode,direct=Direct});
+            Queue(new Packet {t=action,name=name.Trim(),skin=skin,outfit=outfit,direct=Direct});
             if (relay) ConnectRelay(action=="create");
         }
 
@@ -266,8 +266,7 @@ namespace SpellBrawl
             Queue(new Packet {t="resume"});
             if (relay) ConnectRelay(false);
         }
-        public void Settings(string mode,bool fill) => Queue(new Packet {t="settings",mode=mode,fill=fill});
-        public void Team(int team) => Queue(new Packet {t="team",team=team});
+        public void Settings(bool fill) => Queue(new Packet {t="settings",fill=fill});
         public void Start() => Queue(new Packet {t="start"});
         public void Lobby() => Queue(new Packet {t="lobby"});
         public void Pick(int step,string id,double now) => Queue(new Packet {t="pick",step=step,id=id});
@@ -479,6 +478,11 @@ namespace SpellBrawl
             ServerPing=(int)Round((now-f.start)*1000);
             if (f.live) rtt=.8*rtt+.2*(now-f.start);
             if (reply.rev<since) return;
+            if (!string.IsNullOrEmpty(reply.room.mode) && reply.room.mode!="ffa")
+            {
+                Close("error.mode","Режим комнаты не поддерживается");
+                return;
+            }
             bool initial=Id==null;
             bool advanced=initial || reply.rev>since;
             bool phaseChanged=Room.phase!=reply.room.phase;
@@ -555,7 +559,7 @@ namespace SpellBrawl
                 return true;
             }
             int scale=a.phase=="countdown" ? 10 : 1;
-            if (a.phase!=b.phase || a.mode!=b.mode || a.code!=b.code || a.host!=b.host ||
+            if (a.phase!=b.phase || a.code!=b.code || a.host!=b.host ||
                 a.map!=b.map || a.step!=b.step || a.fill!=b.fill || a.quick!=b.quick ||
                 Ceiling(a.left*scale)!=Ceiling(b.left*scale) ||
                 !SameList(a.picks,b.picks) || !SameList(a.choices,b.choices) ||
@@ -565,7 +569,7 @@ namespace SpellBrawl
                 var p=a.players[i];
                 var q=b.players[i];
                 if (p.id!=q.id || p.name!=q.name || p.skin!=q.skin || p.outfit!=q.outfit ||
-                    p.team!=q.team || p.bot!=q.bot || p.online!=q.online || p.direct!=q.direct ||
+                    p.bot!=q.bot || p.online!=q.online || p.direct!=q.direct ||
                     p.ready!=q.ready) return false;
             }
             return true;

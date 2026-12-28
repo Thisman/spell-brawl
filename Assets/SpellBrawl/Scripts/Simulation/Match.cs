@@ -37,7 +37,6 @@ namespace SpellBrawl
         static double Limit(double x, double lo, double hi) => Min(hi, Max(lo, x));
         static double Clean(double x) => double.IsNaN(x) || double.IsInfinity(x) ? 0 : Limit(x, -100, 100);
         static double Gap(Point a, Point b) => Hypot(a.x - b.x, a.z - b.z);
-        static bool Hostile(Player a, Player b) => a != b && (a.team == 0 || a.team != b.team);
         static (double, double) Direction(double x, double z)
         {
             double len = Hypot(x,z);
@@ -72,6 +71,7 @@ namespace SpellBrawl
         public Match(Player[] players, string mode = "ffa", Func<double> random = null, string map = Default,
                      SpellTuning tuning = null)
         {
+            if (mode != "ffa") throw new ArgumentException("Only free-for-all matches are supported.", nameof(mode));
             this.mode = mode;
             this.map = map;
             this.random = random ?? new Random().NextDouble;
@@ -85,24 +85,16 @@ namespace SpellBrawl
                 {
                     id = row.id, name = row.name, skin = row.skin, bot = row.bot,
                     outfit = row.outfit >= 0 && row.outfit < 64 ? row.outfit : 0,
-                    team = mode == "teams" ? row.team : 0, picks = row.picks
+                    picks = row.picks
                 };
-                double angle = 2*PI*i/players.Length;
-                int seat = i, count = players.Length;
-                if (mode == "teams")
-                {
-                    count = seat = 0;
-                    for (int j = 0; j < players.Length; ++j)
-                    {
-                        if (players[j].team != p.team) continue;
-                        if (j < i) ++seat;
-                        ++count;
-                    }
-                    angle = (p.team == 1 ? 0 : PI) + (seat - (count - 1)/2d)*.46;
-                }
                 p.hp = p.maxHp = p.Has("heart") ? 150 : 120;
-                if (map == "isles") (p.x,p.z) = IslandSpawn(seat,count,p.team);
-                else { p.x = Sin(angle)*17; p.z = Cos(angle)*17; }
+                if (map == "isles") (p.x,p.z) = IslandSpawn(i,players.Length);
+                else
+                {
+                    double angle = 2*PI*i/players.Length;
+                    p.x = Sin(angle)*17;
+                    p.z = Cos(angle)*17;
+                }
                 (p.ax,p.az) = Direction(-p.x,-p.z);
                 p.ai.think = this.random()*.42;
                 p.ai.cast = 1.8 + this.random()*2.4;
@@ -168,14 +160,12 @@ namespace SpellBrawl
             foreach (var p in players)
             {
                 if (!p.alive) continue;
-                if (first == null) first = p;
-                else if (mode != "teams" || first.team != p.team) return;
+                if (first != null) return;
+                first = p;
             }
             // Keep the canonical protocol values. Display labels are localised separately.
             if (first == null) winner = new Winner { name = "Ничья" };
-            else if (mode == "teams")
-                winner = new Winner { team = first.team, name = first.team == 1 ? "Синие" : "Красные" };
-            else if (mode == "ffa") winner = new Winner { id = first.id, name = first.name };
+            else winner = new Winner { id = first.id, name = first.name };
         }
 
         public void Step(double dt = Tick)
@@ -239,7 +229,7 @@ namespace SpellBrawl
                 double? cold = Freeze(p);
                 var state = frame.players[i] = new PlayerState
                 {
-                    id = p.id, name = p.name, skin = p.skin, outfit = p.outfit, team = p.team, bot = p.bot,
+                    id = p.id, name = p.name, skin = p.skin, outfit = p.outfit, bot = p.bot,
                     x = Quantize(p.x), y = Quantize(p.y), z = Quantize(p.z),
                     ax = Quantize(p.ax), az = Quantize(p.az), vx = Quantize(p.vx), vz = Quantize(p.vz),
                     hp = Ceiling(p.hp), maxHp = p.maxHp, alive = p.alive, picks = p.picks, kills = p.kills,

@@ -24,13 +24,12 @@ namespace SpellBrawl
             var players = new Player[4];
             for (int i = 0; i < players.Length; ++i)
             {
-                players[i] = new Player { id = "p" + i, team = i == 0 ? 1 : 2,
+                players[i] = new Player { id = "p" + i,
                     skin = i == 0 ? skin : (skin + i + 1) % 6, outfit = i == 0 ? outfit : i * 23 % 64,
                     picks = i == 0 ? picks : new[] { "ray", "fireball", "hook", "solar" } };
             }
             if (id == "blizzard") players[2].picks[0] = "blink";
-            if (id == "veil") players[2].team = players[0].team;
-            match = new Match(players, "teams", () => .375);
+            match = new Match(players, random: () => .375);
             if (id == "cloak") match.time = 194; // The shrinking rim starts just inside the caster.
             Place(0, 0, 4);
             Place(1, 0, id == "mine" ? -5 : -1.5);
@@ -38,7 +37,7 @@ namespace SpellBrawl
             Place(3, id == "hook" ? -5 : -2.6, -2.6);
             if (id == "veil")
             {
-                // Line the caster up between the attacker and a tangible ally.
+                // Line the caster up between the attacker and a second target.
                 Place(0,0,0);
                 Place(1,5,0);
                 Place(2,-5,0);

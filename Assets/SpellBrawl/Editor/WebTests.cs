@@ -471,7 +471,7 @@ namespace SpellBrawl.Editor
                     if (Attribute("height")==height.ToString() && Attribute("width")==width.ToString())
                     {
                         // Stay inside the pixel frame at fractional canvas scales.
-                        var label=await Region(480,369,320,32);
+                        var label=await Region(480,375,320,32);
                         if (previous==label) return label;
                         previous=label;
                     }
@@ -500,95 +500,94 @@ namespace SpellBrawl.Editor
 
         static async Task CheckSettings(Tab host)
         {
-            // Compare only the opaque header and the control being edited.
-            // The wizard on the menu behind the modal is always moving.
-            Task<string> Header() => host.Region(401,126,183,37);
+            // Full-screen settings. Sample the heading outside the tabs,
+            // then compare each edited control across the full track.
+            Task<string> Header() => host.Region(179,59,228,38);
             string home = await Header();
-            await host.Click(1094,51,400);
+            await host.Click(1158,52,400);
             string title = await Header();
             Check(home!=title,"The settings button did not open its panel");
             async Task Change(int x,int y,string control)
             {
-                string before = await host.Region(400,y-13,480,26);
+                string before = await host.Region(179,y-13,922,26);
                 await host.Click(x,y,300);
                 Check(title==await Header(),control+" dismissed settings");
-                Check(before!=await host.Region(400,y-13,480,26),control+" did not change");
+                Check(before!=await host.Region(179,y-13,922,26),control+" did not change");
             }
             await host.Click(507,266);
             Check(title==await Header(),"Clicking a sound label dismissed settings");
-            await Change(754,299,"Master volume");
-            await Change(640,372,"Interface volume");
-            await Change(526,445,"Battle volume");
-            await Change(422,496,"Mute");
+            await Change(754,304,"Master volume");
+            await Change(640,377,"Interface volume");
+            await Change(526,450,"Battle volume");
+            await Change(203,502,"Mute");
             await host.Screenshot("settings-sound");
-            await Change(422,496,"Unmute");
+            await Change(203,502,"Unmute");
             // UI Toolkit preserves keyboard focus on the last button.
             // Compare only the restored values, excluding focused arrows.
-            Task<string> Levels() => host.Region(400,249,480,218);
+            Task<string> Levels() => host.Region(179,255,922,216);
             string sound = await Levels();
 
-            await host.Click(640,206);
+            await host.Click(640,156);
             Check(sound!=await Levels(),"Graphics tab did not open");
             string graphics = await host.Resolution(720);
             await host.Screenshot("settings-graphics");
-            await host.Click(856,385,700);
+            await host.Click(1077,391,700);
             string at900 = await host.Resolution(900);
             Check(graphics!=at900,"Resolution label did not change to 900p");
             // Both arrows must stay at the same viewport coordinates at 900p and 1080p.
-            await host.Click(856,385,700);
+            await host.Click(1077,391,700);
             string at1080 = await host.Resolution(1080);
             Check(at900!=at1080,"Resolution label did not change to 1080p");
-            await host.Click(424,385,700);
+            await host.Click(203,391,700);
             Check(at900==await host.Resolution(900),"Resolution label did not return to 900p");
-            await host.Click(424,385,700);
+            await host.Click(203,391,700);
             Check(graphics==await host.Resolution(720),"Resolution label did not return to 720p");
 
-            await host.Click(804,206);
-            await Change(738,322,"Camera sensitivity");
-            await Change(575,406,"Scroll speed");
-            await Change(422,468,"Invert Y");
+            await host.Click(954,156);
+            await Change(738,327,"Camera sensitivity");
+            await Change(575,411,"Scroll speed");
+            await Change(203,474,"Invert Y");
             await host.Screenshot("settings-controls");
             await host.Key("Escape","Escape",27);
             Check(title!=await Header(),"Escape did not close settings");
             await host.Key("Escape","Escape",27);
             Check(title!=await Header(),"Escape opened settings on the main menu");
-            await host.Click(1094,51,400);
+            await host.Click(1158,52,400);
             Check(title==await Header(),"The gear did not reopen settings");
             Check(sound==await Levels(),"Master volume changed when reopening settings");
-            await host.Click(640,564);
+            await host.Click(954,642);
             Check(title!=await Header(),"Done did not close settings");
         }
 
         static async Task CheckSolo(Tab host)
         {
-            // Touch emulation starts Chromium in the phone layout, where
-            // (342,349) is Play. Establish mouse mode on the empty gutter
-            // before using desktop field coordinates.
+            // Mouse and touch share the layout. Start on an empty part
+            // of the scene to exercise switching the active input device.
             await host.Click(625,170,400);
-            await host.Click(342,349);
+            await host.Click(410,355);
             await host.TypeLetter();
             await host.Click(584,190,360);
             await host.Screenshot("typed");
-            await host.Click(345,630,750);
-            await host.Tap(355,163);
-            await host.Click(612,180,400); // Return to mouse layout before choosing equipment.
-            await host.Click(286,270);
-            await host.Click(357,395);
-            await host.Click(427,520,450);
+            await host.Click(307,607,750);
+            await host.Tap(354,204);
+            await host.Click(612,180,400);
+            await host.Click(286,306);
+            await host.Click(354,408);
+            await host.Click(423,510,450);
             await host.Screenshot("model");
             var front=await host.Region(740,100,390,430);
             await host.Click(934,651,450);
             await host.Screenshot("model-rotated");
             Check(front!=await host.Region(740,100,390,430),"Model did not rotate");
-            await host.Click(434,597,700);
+            await host.Click(422,580,700);
             await host.Screenshot("saved");
             await CheckSettings(host);
-            await host.Click(340,562,400);
+            await host.Click(307,544,400);
             await host.Screenshot("join");
             await host.Key("Escape","Escape",27);
             await host.CheckLegacySceneLink("spells");
             await host.CheckLegacySceneLink("models");
-            await host.Click(342,420,400);
+            await host.Click(307,418,400);
             await host.Screenshot("solo-draft");
             for (int i=0;i<7;i++) await host.Click(650,377,245);
             await host.Screenshot("countdown");
@@ -608,7 +607,7 @@ namespace SpellBrawl.Editor
 
         static async Task CheckMatch(Tab browser,string url,Tab host,Tab guest,bool shared,bool relay,bool enterCode)
         {
-            await host.Click(342,495,750);
+            await host.Click(307,481,750);
             await host.Wait("create",()=>host.Phase("lobby"),relay ? 55 : 15);
             if (!shared && !relay)
             {
@@ -618,14 +617,14 @@ namespace SpellBrawl.Editor
                 Check((int)saved["outfit"]==57,"The saved outfit did not reach the lobby. Outfit was "+saved["outfit"]);
             }
             string code=(string)host.Room["code"];
-            await host.Click(345,relay ? 547 : 519);
+            await host.Click(138,relay ? 547 : 513);
             await host.Wait("disable bot fill",()=>!(bool)host.Room["fill"]);
             string invitation=url+(relay ? "&" : "?")+"room="+code;
             Check(RoomClient.InviteCode(invitation)==code,"The generated room code is invalid");
             await guest.Open(browser,enterCode ? url : invitation);
             if (enterCode)
             {
-                await guest.Click(340,562,400);
+                await guest.Click(307,544,400);
                 foreach (char c in code) await guest.TypeLetter(c);
                 await guest.Screenshot("typed-code");
                 await guest.Click(640,457);
@@ -633,7 +632,7 @@ namespace SpellBrawl.Editor
             else
             {
                 await guest.Screenshot("invite");
-                await guest.Click(340,420);
+                await guest.Click(307,418);
             }
             await guest.Wait("join",()=>guest.Phase("lobby"),relay ? 55 : 15);
             Check((string)guest.Room["code"]==code && (string)guest.State["id"]!=
@@ -641,7 +640,7 @@ namespace SpellBrawl.Editor
             await host.Wait("two players",()=>host.Room["players"].Count()==2);
             await host.Screenshot("lobby");
             await guest.ReloadAndResume("lobby");
-            await host.Click(831,relay ? 604 : 635);
+            await host.Click(1036,relay ? 605 : 639);
             async Task Battle(Tab tab,string name)
             {
                 await tab.Wait("draft",()=>tab.Phase("draft"));

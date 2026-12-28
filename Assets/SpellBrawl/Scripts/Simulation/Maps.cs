@@ -31,11 +31,11 @@ namespace SpellBrawl
         }
 
         static readonly int[] Banks = { 0, 2, 1, 3 };
-        public static (double x, double z) IslandSpawn(int i, int n, int team)
+        public static (double x, double z) IslandSpawn(int i, int n)
         {
-            int bank = team == 0 ? Banks[i%4] : team == 1 ? 0 : 2;
-            int count = team != 0 ? n : (n-i%4+3)/4;
-            int seat = team != 0 ? i : i/4;
+            int bank = Banks[i%4];
+            int count = (n-i%4+3)/4;
+            int seat = i/4;
             double angle = bank*PI*.5 + PI*2*seat/count, spread = count == 1 ? 0 : 2.75;
             return (Sin(bank*PI*.5)*19.5 - Sin(angle)*spread,
                     Cos(bank*PI*.5)*19.5 - Cos(angle)*spread);

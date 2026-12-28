@@ -126,22 +126,14 @@ namespace SpellBrawl
             }
 
             var c = Cards.All[demo.index];
-            var tint = Hex(c.color);
             var preview = panel.Q("preview");
             Show(preview,tab > 0);
-            if (tab > 0)
-            {
-                preview.EnableInClassList("item",tab == 2);
-                preview.Q("rim").style.backgroundColor = tint;
-                Picture(preview.Q("art"),Icons.Card(c.id));
-            }
-            progress.style.backgroundColor = tint;
+            if (tab > 0) Picture(preview.Q("art"),Icons.Card(c.id));
             var details = panel.Q("details");
-            details.Q("divider").style.backgroundColor = tint;
             Text(details,"card-name",english ? c.nameEn : c.nameRu);
             string value = c.cd.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
             var cd = c.cd > 0 ? "   /   " + (english ? value : value.Replace('.', ',')) + T(" с", " s") : "";
-            Text(details,"cooldown",(english ? c.typeEn : c.typeRu) + cd).style.color = tint;
+            Text(details,"cooldown",(english ? c.typeEn : c.typeRu) + cd);
             Text(details,"description",english ? c.descEn : c.descRu);
         }
 
@@ -149,7 +141,6 @@ namespace SpellBrawl
         {
             var origin = displayed.root.worldBound.position;
             var visibleArea = actors.worldBound;
-            visibleArea.xMin = panel.worldBound.xMax;
             for (int i = 0; i < frame.players.Length; ++i)
             {
                 var p = frame.players[i];
@@ -161,9 +152,9 @@ namespace SpellBrawl
                 if (!visible) continue;
                 bar.style.left = point.x - actors.worldBound.x;
                 bar.style.top = point.y - actors.worldBound.y;
-                bar.EnableInClassList("ally",p.team == 1);
+                bar.EnableInClassList("caster",i == 0);
                 bar.Q("hp").style.width = Length.Percent(100 * (float)(p.hp / p.maxHp));
-                bool showHealth = tab == 2 && p.team == 1;
+                bool showHealth = tab == 2 && i == 0;
                 Show(bar.Q("value"),showHealth);
                 if (showHealth) Text(bar,"value",Mathf.CeilToInt((float)p.hp) + "/" + p.maxHp);
             }
