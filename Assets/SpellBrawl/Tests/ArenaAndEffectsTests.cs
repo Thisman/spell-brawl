@@ -221,7 +221,7 @@ namespace SpellBrawl.Tests
             var marks = new GroundMarks();
             var frame = Empty();
             frame.zones=new[] {
-                new ZoneState {id=1,kind="storm",r=6,duration=7,left=3.75},
+                new ZoneState {id=1,kind="storm",x=-8,z=2,r=6,duration=7,left=3.75},
                 new ZoneState {id=2,kind="heal",r=6,duration=7,left=3.75},
                 new ZoneState {id=3,kind="fire",x=12,z=-5,r=7,duration=5,left=.5,owner="a",spell="meteor"}
             };
@@ -229,12 +229,15 @@ namespace SpellBrawl.Tests
             Assert.IsTrue(marks.Burned(12,-5));
             Assert.IsFalse(marks.Burned(12,5));
             effects.Tick(.03f,frame);
-            CollectionAssert.AreEqual(new[] {3,3},ClipFrames(44,7));
+            Assert.Greater(Read("Decals"),0);
+            Assert.IsTrue(origins.Exists(p=>p.x==-8 && p.z==-2),"The active storm ring must resume");
+            Assert.IsFalse(marks.Burned(-8,2));
+            CollectionAssert.IsEmpty(ClipFrames(44,7),"A zone snapshot cannot replay past lightning strikes");
             CollectionAssert.IsEmpty(ClipFrames(78,16));
             frame.zones[0].left=3.5;
             frame.zones[1].left=6.3;
             effects.Tick(.03f,frame);
-            CollectionAssert.AreEqual(new[] {0,0},ClipFrames(44,7));
+            CollectionAssert.IsEmpty(ClipFrames(44,7));
             CollectionAssert.AreEqual(new[] {10},ClipFrames(78,16));
             effects.Tick(.03f,Empty());
             Assert.AreEqual(0,Read("Decals"));
@@ -263,9 +266,10 @@ namespace SpellBrawl.Tests
             CollectionAssert.AreEqual(new[] {0},ClipFrames(21,13));
             Step(match,90);
             CollectionAssert.IsEmpty(ClipFrames(21,13));
-            CollectionAssert.IsNotEmpty(ClipFrames(122,15));
+            CollectionAssert.IsEmpty(ClipFrames(122,14));
+            Assert.Greater(Read("Decals"),0,"The hazard must remain visible after the eruption");
             Step(match,61);
-            CollectionAssert.IsEmpty(ClipFrames(122,15));
+            CollectionAssert.IsEmpty(ClipFrames(122,14));
             Assert.AreEqual(0,Read("Decals"));
             marks.Apply(Step(match,75));
             Assert.AreEqual(0,Read("Decals"));
@@ -278,11 +282,6 @@ namespace SpellBrawl.Tests
         [TestCase("bomb",5)]
         [TestCase("mine",3.8)]
         [TestCase("blackhole",10)]
-        [TestCase("tempest",6)]
-        [TestCase("quake",8)]
-        [TestCase("leap",4)]
-        [TestCase("repulse",6)]
-        [TestCase("rootfield",3.6)]
         public void AreaDamageScorchesGroundUntilHealed(string spell,double radius)
         {
             var marks = new GroundMarks();
@@ -312,6 +311,61 @@ namespace SpellBrawl.Tests
                 return;
             }
             Assert.Fail("No area impact from "+spell);
+        }
+
+        [TestCase("leap",1)]
+        [TestCase("repulse",1)]
+        [TestCase("rootfield",1)]
+        [TestCase("quake",3)]
+        [TestCase("tempest",14)]
+        public void NonScorchingBurstsLeaveTheGroundIntact(string spell,int expectedBursts)
+        {
+            var marks = new GroundMarks();
+            var match = Cast(spell);
+            int bursts=0;
+            for (int tick=0; tick<220; tick++)
+            {
+                match.Step();
+                var frame = match.Snapshot();
+                foreach (var e in frame.events)
+                    if (e.kind=="burst" && e.spell==spell) bursts++;
+                marks.Apply(frame);
+            }
+            Assert.AreEqual(expectedBursts,bursts);
+            Assert.AreEqual(0,marks.Revision);
+        }
+
+        [Test]
+        public void StormScorchesOnlyConfirmedStrikeLocations()
+        {
+            effects=VisualPrefabTests.SpellInstance(camera);
+            var marks = new GroundMarks();
+            var demo = new SpellDemo(Cards.IndexOf("tempest"));
+            while (demo.Steps<11) demo.Step();
+            var frame = demo.match.Snapshot();
+            effects.Push(frame.events);
+            effects.Tick((float)Match.Tick,frame);
+            CollectionAssert.AreEqual(new[] {0,0,0},ClipFrames(44,7));
+            Assert.IsTrue(origins.Exists(p=>p.x==-3 && p.z==-2));
+            Assert.IsTrue(origins.Exists(p=>p.x==3 && p.z==-2));
+            Assert.IsTrue(origins.Exists(p=>p.x==0 && p.z==0));
+
+            var hits = System.Array.FindAll(frame.events,e=>e.kind=="hit" && e.spell=="tempest");
+            Assert.AreEqual(3,hits.Length);
+            foreach (var e in hits) e.predicted=true;
+            marks.Apply(frame);
+            Assert.AreEqual(0,marks.Revision);
+            foreach (var e in hits) { e.predicted=false; e.seen=true; }
+            marks.Apply(frame);
+            Assert.IsTrue(marks.Burned(-3,2));
+            Assert.IsTrue(marks.Burned(3,2));
+            Assert.IsTrue(marks.Burned(0,0));
+            Assert.IsFalse(marks.Burned(0,2),"The gap between strikes must stay clear");
+            Assert.IsFalse(marks.Burned(0,4),"The caster's position is not a strike");
+            frame.zones=new[] { new ZoneState {kind="heal",x=-3,z=2,r=2} };
+            marks.Apply(frame);
+            Assert.IsFalse(marks.Burned(-3,2));
+            Assert.IsTrue(marks.Burned(3,2));
         }
 
         [TestCase(1.65f)]
@@ -414,6 +468,105 @@ namespace SpellBrawl.Tests
         }
 
         [TestCase("meteor")]
+        [TestCase("geyser")]
+        public void EruptionPlaysOnceWhileTheFloorRemainsDangerous(string spell)
+        {
+            effects=VisualPrefabTests.SpellInstance(camera);
+            var match=Cast(spell);
+            var frames=new List<int>();
+            for (int tick=0; tick<210; tick++)
+            {
+                var state=Step(match,1);
+                var seen=ClipFrames(21,13);
+                Assert.LessOrEqual(seen.Count,1);
+                if (seen.Count>0 && (frames.Count==0 || seen[0]!=frames[frames.Count-1])) frames.Add(seen[0]);
+                CollectionAssert.IsEmpty(ClipFrames(122,14));
+                if (System.Array.Exists(state.zones,z=>z.kind=="fire")) Assert.Greater(Read("Decals"),0);
+            }
+            CollectionAssert.AreEqual(System.Linq.Enumerable.Range(0,13),frames);
+        }
+
+        [Test]
+        public void EachTrailStampPlaysOnceStartingAtItsOwnAge()
+        {
+            effects=VisualPrefabTests.SpellInstance(camera);
+            var frame=Empty();
+            var first=new ZoneState {kind="fire",spell="trail",duration=3,r=1.65};
+            var next=new ZoneState {kind="fire",spell="trail",duration=3,r=1.65,x=2};
+            frame.zones=new[]{first,next};
+            for (int i=0; i<14; ++i)
+            {
+                next.left=3-(i+.5)/14;
+                first.left=next.left-1;
+                effects.Tick(.033f,frame);
+                CollectionAssert.AreEqual(new[]{i},ClipFrames(122,14));
+                Assert.AreEqual(2,origins[0].x);
+            }
+            next.left=2;
+            effects.Clear();
+            effects.Tick(.033f,frame);
+            Assert.AreEqual(0,Read());
+            Assert.AreEqual(4,Read("Decals"));
+        }
+
+        [TestCase("ice",6)]
+        [TestCase("blizzard",11)]
+        public void IceIsAStationarySurfaceWithoutAClip(string spell,double radius)
+        {
+            effects=VisualPrefabTests.SpellInstance(camera);
+            var frame=Empty();
+            var ice=new ZoneState {kind="ice",spell=spell,duration=8,r=radius,color="#91ecff"};
+            frame.zones=new[]{ice};
+            foreach (double left in new[]{8,4,.1})
+            {
+                ice.left=left;
+                effects.Tick(.12f,frame);
+                Assert.AreEqual(0,Read());
+                Assert.AreEqual(2,Read("Decals"));
+                var colors=effects.decals.GetComponent<MeshFilter>().sharedMesh.colors;
+                Assert.AreEqual(1,colors[0].a);
+                Assert.AreEqual(.93f,colors[4].a);
+                Assert.AreEqual(new Vector4((float)(.17/radius),.89f,-1,0),patterns[4]);
+                Assert.AreEqual(radius,sizes[4].z);
+                Assert.AreEqual(radius,sizes[4].w);
+            }
+        }
+
+        [Test]
+        public void WhirlpoolKeepsTheBlueFunnelDistinctFromTheBlackHole()
+        {
+            effects=VisualPrefabTests.SpellInstance(camera);
+            var frame=Empty();
+            var vortex=new ZoneState {kind="vortex",spell="vortex",duration=3,left=2,r=6};
+            frame.zones=new[]{vortex};
+            effects.Tick(.03f,frame);
+            CollectionAssert.AreEqual(new[]{0},ClipFrames(141,1));
+            CollectionAssert.IsEmpty(ClipFrames(200,8));
+            var mesh=effects.sprites.GetComponent<MeshFilter>().sharedMesh;
+            var colors=mesh.colors;
+            Assert.AreEqual(.45f,colors[0].a,.001);
+            int vertices=Read()*4;
+            for (int i=4;i<vertices;i+=4)
+                Assert.That(colors[i].a,Is.InRange(0f,.6f));
+            var mote=origins[4];
+            vortex.left-=.1;
+            effects.Tick(.1f,frame);
+            CollectionAssert.AreEqual(new[]{0},ClipFrames(141,1));
+            Assert.AreNotEqual(mote,origins[4]);
+            vortex.left=.1;
+            effects.Tick(.1f,frame);
+            Assert.AreEqual(.135f,mesh.colors[0].a,.001);
+            vortex.spell="blackhole";
+            vortex.left=2;
+            effects.Tick(.1f,frame);
+            CollectionAssert.IsEmpty(ClipFrames(141,1));
+            Assert.AreEqual(1,ClipFrames(200,8).Count);
+            Assert.AreEqual(1,mesh.colors[0].a);
+            Assert.AreEqual(2,Read("Decals"));
+            Assert.AreEqual(-4,patterns[4].z);
+        }
+
+        [TestCase("meteor")]
         [TestCase("fire")]
         [TestCase("ice")]
         [TestCase("mine")]
@@ -445,13 +598,14 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
-        public void ShieldAndBeamAreQuadsWithAnchorsAndReticleStaysOnGround()
+        public void ShieldUsesTheIconPassAndBeamAndReticleKeepTheirAnchors()
         {
             effects=VisualPrefabTests.SpellInstance(camera);
             var state = Empty();
             state.players=new[] {new PlayerState {id="a",alive=true,shield=8}};
             effects.Tick(.03f,state);
-            Assert.AreEqual(1,Read());
+            Assert.AreEqual(0,Read());
+            Assert.AreEqual(1,Read("Conditions"));
             Assert.AreEqual(0,Read("Decals"));
             effects.Reticle(true,new Vector3(3,2,-5),true);
             effects.Push(new[] {new BattleEvent {kind="beam",spell="ray",x=-1,z=1,x2=2,z2=-4}});

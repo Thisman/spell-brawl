@@ -86,9 +86,9 @@ namespace SpellBrawl
                     double d = Gap(p,q), scale = Max(0,d-1.6)*3.45/Max(d,.01);
                     q.pushX = q.pushZ = 0;
                     Shove(p,q,"pull",(p.x-q.x)*scale,(p.z-q.z)*scale,3);
-                    Buff(q,"root",.48);
-                    if (scale > 0) Buff(q,"hookPull",.48);
-                    else q.buffs.Remove("hookPull");
+                    ReleaseHook(q);
+                    Buff(q,"hook",.48);
+                    Buff(q,p.HookKey,.48);
                 }
                 // Apply the cold before the hit can trigger an emergency potion.
                 if (kind == "frost") Buff(q,"slow",3);

@@ -20,11 +20,21 @@ namespace SpellBrawl
         public MageAnimationSettings MageAnimation { get => mageAnimation; set => mageAnimation = value; }
         public static Vector3 Position(Point p) => new Vector3((float)p.x,(float)p.y,(float)-p.z);
 
+        // Berserk includes its own shield. The red rim already identifies it.
+        internal static bool ShowShield(PlayerState p) => p.shield > 0 && !p.rage;
+        internal static bool ShieldCoating(PlayerState p) => p.shield > 0 || p.sanctuary;
+        internal static int IconCount(PlayerState p) =>
+            (p.silence ? 1 : 0) + (p.disarmed ? 1 : 0) + (ShowShield(p) ? 1 : 0) + (p.reflect ? 1 : 0);
+
         // Keep the health bar clear of this mage's overhead effects.
         // Nearby mages never change the placement of the label or the effect.
-        internal static Vector3 LabelPosition(PlayerState p) =>
-            Position(p)+Vector3.up*(p.disarmed ? 3.38f : p.stun || p.poisoned || p.silence ? 3.18f : 2.25f)
-                *MageModel.VisualScale(p.rage);
+        internal static Vector3 LabelPosition(PlayerState p)
+        {
+            bool icons = IconCount(p)>0;
+            float height = p.stun && icons ? 3.6f : p.disarmed ? 3.38f :
+                p.stun || p.poisoned || icons ? 3.18f : 2.25f;
+            return Position(p)+Vector3.up*height*MageModel.VisualScale(p.rage);
+        }
 
         internal void Bind(Camera camera, string map, GroundMarks confirmed = null)
         {
@@ -97,13 +107,14 @@ namespace SpellBrawl
                     casting.Cast();
             foreach (var p in state.players)
                 if (p.alive) models[p.id].Tick(clock, dt, (float)Maps.Hypot(p.vx, p.vz), Mathf.Clamp01((float)p.y),
-                    accelerated: p.haste || p.boost, veiled: p.veil, rage: p.rage);
+                    accelerated: p.haste || p.boost, veiled: p.veil, rage: p.rage,
+                    shielded: ShieldCoating(p), reflecting: p.reflect, freeze: p.frozen ? (float)p.freeze : -1);
             if (preview) ground.Apply(state);
             arena.Paint(ground);
             arena.Tick(clock, (float)state.radius, actor);
             spells.Reticle(aiming, aim, locked);
             spells.Push(state.events);
-            spells.Tick(dt, state);
+            spells.Tick(dt, state, models);
         }
 
         public void Clear()

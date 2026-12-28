@@ -9,6 +9,43 @@ namespace SpellBrawl.PlayTests
     public sealed class EffectGalleryTests : SceneInputTest
     {
         [UnityTest]
+        public IEnumerator PreviewAppliesModelEffectsAndFollowsTheSelectedHero()
+        {
+            yield return Open("EffectGallery");
+            var gallery = Camera.main.GetComponent<EffectGallery>();
+            var actor = Object.FindAnyObjectByType<MageModel>();
+            var spells = Object.FindAnyObjectByType<SpellView>();
+            var surface = actor.Current.surface;
+            var solid = surface.sharedMaterial;
+            var properties = new MaterialPropertyBlock();
+            var mesh = spells.statusSprites.GetComponent<MeshFilter>().sharedMesh;
+            var height = surface.sharedMesh.bounds.size.y*actor.transform.lossyScale.y;
+            foreach (int i in new[]{0,4,5,10,11})
+            {
+                gallery.SendMessage("Select",i);
+                yield return null;
+                Assert.IsTrue(spells.statusSprites.enabled);
+                Assert.That(mesh.vertices[0].y-height,Is.InRange(.23f,.4f));
+            }
+            foreach (int i in new[]{1,8,9,10,11})
+            {
+                gallery.SendMessage("Select",i);
+                yield return null;
+                surface.GetPropertyBlock(properties);
+                var glow = properties.GetVector("_StatusGlow");
+                Assert.AreEqual(i==1,glow.z>0);
+                Assert.AreEqual(i==8 ? .2f : 1,properties.GetFloat("_Opacity"));
+                Assert.AreEqual(i==8,surface.sharedMaterial!=solid);
+                Assert.AreEqual(i==9,properties.GetFloat("_Rage")>0);
+                Assert.AreEqual(i==10,glow.x>0);
+                Assert.AreEqual(i==11,glow.y>0);
+                Assert.AreEqual(i==10 || i==11,spells.statusSprites.enabled);
+                Assert.IsFalse(spells.sprites.enabled || spells.halos.enabled);
+            }
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
         public IEnumerator PreviewPlaysAndCombinesEffectsWithoutCasting()
         {
             // This inspection scene is deliberately outside the player build.

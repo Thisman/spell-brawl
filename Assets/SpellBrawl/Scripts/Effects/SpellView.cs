@@ -11,8 +11,8 @@ namespace SpellBrawl
     // ground projection in the shader. No GameObject or material per particle.
     public sealed partial class SpellView : MonoBehaviour
     {
-        const int Horizon = 0, Meteor = 1, Fire = 2, Star = 3, Flash = 4, Heal = 5, Shape = 6, Boulder = 7;
-        const int Block = 0, Ball = 1, Bubble = 2, Ring = 3, Arc = 4, Shard = 5;
+        const int Horizon = 0, Meteor = 1, Shots = 2, Star = 3, Flash = 4, Heal = 5, Shape = 6, Portal = 7;
+        const int Block = 0, Ball = 1, Bubble = 2, Ring = 3, Arc = 4, RootRing = 5;
         const double Fps = 15;
         const string White = "#fffce1", Dark = "#251442", Cyan = "#94faff";
         readonly Dictionary<string,Color> colors = new Dictionary<string,Color>();
@@ -59,12 +59,13 @@ namespace SpellBrawl
         {
             clock = time;
             projectileTint = style.tint;
-            DrawShot(shot,style);
+            DrawShot(shot,style,preview:true);
             projectileTint = Color.white;
             patch.Flush();
             ribbon.Flush();
             halo.Flush();
             pixel.Flush();
+            FlushModels();
         }
 #endif
 
@@ -83,6 +84,7 @@ namespace SpellBrawl
 
         void OnDestroy()
         {
+            DisposeModels();
             conditions?.Dispose();
             patch?.Dispose();
             ribbon?.Dispose();

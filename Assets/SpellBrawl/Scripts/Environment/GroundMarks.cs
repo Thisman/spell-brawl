@@ -28,12 +28,16 @@ namespace SpellBrawl
 
         internal void Apply(MatchState state)
         {
-            // Use damage bursts, not casts, warnings, projectile bounces or
-            // shield reflections. Cold spells deliberately leave the soil alone.
             foreach (var e in state.events ?? Array.Empty<BattleEvent>())
-                if (!e.predicted && e.kind == "burst" && e.spell is "fireball" or "mine" or "bomb" or
-                    "meteor" or "geyser" or "blackhole" or "quake" or "tempest" or "leap" or "repulse" or "rootfield")
+            {
+                if (e.predicted) continue;
+                // The storm burst is centered on its caster. Each confirmed
+                // hit records the bolt's position before knockback.
+                if (e.kind == "hit" && e.spell == "tempest")
+                    Stamp(e,1,false);
+                else if (e.kind == "burst" && e.spell is "fireball" or "mine" or "bomb" or "meteor" or "geyser" or "blackhole")
                     Stamp(e,e.r,false);
+            }
 
             if (state.zones == null) return;
             foreach (var zone in state.zones)

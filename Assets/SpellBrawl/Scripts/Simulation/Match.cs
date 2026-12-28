@@ -242,7 +242,10 @@ namespace SpellBrawl
                     poisonAge = p.poison == null ? 0 : Max(0,1+time-p.poison.next),
                     disarmed = Active(p,"disarm")
                 };
-                state.pulled = PullDirection(p,out state.pullX,out state.pullZ);
+                state.hookOwner = HookOwner(p);
+                if (state.hookOwner == null)
+                    state.pulled = PullDirection(p,out state.pullX,out state.pullZ);
+                else state.root = false; // Preserve any independent snare in the simulation.
                 for (int j = 0; j < 5; ++j) state.cd[j] = Quantize(p.cd[j]);
             }
             for (int i = 0; i < shots.Count; ++i)

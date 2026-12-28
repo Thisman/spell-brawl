@@ -25,7 +25,7 @@ namespace SpellBrawl
         public static readonly string[] BotNames = { "Гречка", "Чародед", "Магистр Жмых", "Пончик", "Пельмень", "Кусь", "Фокусник", "Мангал", "Шлёп" };
         public static readonly Card[] All =
         {
-            new Card(0.82, "bolt", "#ffe875", "damage", "Искра", "Магический выстрел. Наносит 6 урона и слегка отталкивает.", "Урон", "Spark", "Fire a magic bolt that deals 6 damage and knocks enemies back slightly.", "Damage"),
+            new Card(0.82, "bolt", "#ffe875", "damage", "Искра", "Магический выстрел наносит 6 урона и отталкивает врага.", "Урон", "Spark", "Fire a magic bolt that deals 6 damage and knocks the enemy back.", "Damage"),
             new Card(5, "dash", "#45e1cf", "mobility", "Локтями!", "Рывок на 8 м. Расталкивает всех на пути и наносит 10 урона.", "Манёвр", "Elbows Out!", "Dash 8 m, knocking enemies aside and dealing 10 damage.", "Mobility"),
             new Card(8, "blink", "#72caff", "mobility", "Скачок", "Мгновенный телепорт в точку прицела на расстояние до 11 м.", "Манёвр", "Blink", "Instantly teleport up to 11 m to where you aim.", "Mobility"),
             new Card(17, "rewind", "#c785ff", "mobility", "Резинка", "Оставляет метку. Через 4 с возвращает вас к ней и лечит на 12.", "Манёвр", "Snapback", "Leave a mark. After 4 s, return to it and regain 12 health.", "Mobility"),

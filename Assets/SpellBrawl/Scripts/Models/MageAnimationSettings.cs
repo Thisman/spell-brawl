@@ -18,7 +18,7 @@ namespace SpellBrawl
             Resources.Load<MageAnimationSettings>(nameof(MageAnimationSettings));
 
 #if !UNITY_SERVER
-        // PixelHero alone uses this uniform. Material reimports and equipment
+        // Both hero shaders share this uniform. Material reimports and equipment
         // effects cannot overwrite the art direction for individual characters.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         internal static void ApplyPixelation()

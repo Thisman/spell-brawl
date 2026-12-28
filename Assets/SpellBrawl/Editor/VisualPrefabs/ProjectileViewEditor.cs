@@ -64,7 +64,7 @@ namespace SpellBrawl.Editor
             effects = Instantiate(prefab).GetComponent<SpellView>();
             preview.AddSingleGO(effects.gameObject);
             effects.Bind(camera);
-            renderers = effects.GetComponentsInChildren<MeshRenderer>();
+            renderers = null;
             return true;
         }
 
@@ -97,7 +97,9 @@ namespace SpellBrawl.Editor
             }
             EditorGUILayout.HelpBox("Visuals only. The simulation owns motion, collision radius, damage and impact.",MessageType.Info);
             serializedObject.Update();
-            if (style.shape == ProjectileView.Shape.Boulder)
+            if (style.shape == ProjectileView.Shape.Hook)
+                DrawPropertiesExcluding(serializedObject,"m_Script","trailLength","trailSteps","sparks","glowSize","glowIntensity");
+            else if (style.shape is ProjectileView.Shape.Boulder or ProjectileView.Shape.Fireball)
                 DrawPropertiesExcluding(serializedObject,"m_Script","trailLength","trailSteps","sparks");
             else DrawPropertiesExcluding(serializedObject,"m_Script");
             if (serializedObject.ApplyModifiedProperties()) SceneView.RepaintAll();
@@ -107,6 +109,8 @@ namespace SpellBrawl.Editor
         {
             if (Event.current.type != EventType.Repaint || !Prepare()) return;
             Advance();
+            if (renderers == null || renderers.Length != effects.transform.childCount)
+                renderers = effects.GetComponentsInChildren<MeshRenderer>();
             var model = ((ProjectileView)target).transform.localToWorldMatrix;
             foreach (var renderer in renderers)
                 if (renderer.enabled && renderer.sharedMaterial.SetPass(0))

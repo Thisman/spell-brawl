@@ -117,6 +117,10 @@ namespace SpellBrawl
         public string leap, creditSpell;
         public Player lastHit;
         public Poison poison;
+        // Hook timers live in the regular checkpointed buff map. The owner's
+        // key is independent of the last hit, which another attacker can replace.
+        string hookKey;
+        internal string HookKey => hookKey ??= "hook:" + id;
         public readonly Ai ai = new Ai();
         public readonly Dictionary<string, double> buffs = new Dictionary<string, double>();
         // Preserve insertion order on repeated casts of the same slot.
@@ -164,6 +168,7 @@ namespace SpellBrawl
     {
         public bool haste, slow, phase, ice, stun, silence, root, reflect, rage;
         public bool boost, sanctuary, veil, frozen, poisoned, disarmed, pulled;
+        public string hookOwner;
         public double freeze, pullX, pullZ, poisonAge;
         public double vy, pushX, pushZ; // Present on extrapolated frames only.
     }

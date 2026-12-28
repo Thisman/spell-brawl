@@ -36,6 +36,12 @@ namespace SpellBrawl
             Place(1, 0, id == "mine" ? -5 : -1.5);
             Place(2, 2.6, -2.6);
             Place(3, id == "hook" ? -5 : -2.6, -2.6);
+            if (id == "tempest")
+            {
+                Place(1,0,0);
+                Place(2,3,2);
+                Place(3,-3,2);
+            }
             if (id == "veil")
             {
                 // Line the caster up between the attacker and a second target.

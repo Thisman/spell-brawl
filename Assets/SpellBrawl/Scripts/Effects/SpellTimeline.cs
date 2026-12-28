@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using static System.Math;
+using UnityEngine;
 using ShotShape = SpellBrawl.ProjectileView.Shape;
 
 namespace SpellBrawl
@@ -42,13 +43,15 @@ namespace SpellBrawl
             {
                 case "cast": return .23;
                 case "jump": return .32;
-                case "hit": return Impact(e.spell)==null ? .32 : e.spell=="dart" ? .85 : .46;
+                case "hit":
+                    if (e.spell=="tempest") return .48;
+                    return Impact(e.spell)==null ? .32 : e.spell=="dart" ? .85 : .46;
                 case "blink": return .55;
-                case "beam": return .26;
+                case "beam": return e.spell=="hook" ? 0 : .26;
                 case "heal": return e.amount<2 ? 0 : .48;
                 case "burst":
                     if (e.spell=="blackhole") return .78;
-                    if (e.spell=="tempest") return .48;
+                    if (e.spell=="tempest") return 0; // Each actual hit carries a bolt.
                     return Explosion(e.spell)?.count/Fps ?? .59;
                 default: return 0;
             }
@@ -65,7 +68,7 @@ namespace SpellBrawl
             if (cues.Count>100) cues.RemoveRange(0,cues.Count-100);
         }
 
-        public void Tick(float dt, MatchState state)
+        public void Tick(float dt, MatchState state, IReadOnlyDictionary<string,MageModel> models = null)
         {
             clock += Min(.15,dt);
             if (aimVisible) patch.material.SetVector("_AimFog", Tint(state.map=="arena" ? "#559da9" : "#b2b9cd"));
@@ -81,7 +84,7 @@ namespace SpellBrawl
                 DrawShot(s,template);
             }
             projectileTint = UnityEngine.Color.white;
-            DrawConditions(state.players,Min(.15,dt));
+            DrawConditions(state.players,Min(.15,dt),models);
             int count=0;
             for (int i=0; i<cues.Count; i++)
             {
@@ -97,48 +100,67 @@ namespace SpellBrawl
             halo.Flush();
             pixel.Flush();
             conditions.Flush();
+            FlushModels();
         }
 
-        void DrawShot(ShotState shot, ProjectileView style)
+        static Vector3 ChainAnchor(PlayerState mage) =>
+            WorldView.Position(mage)+Vector3.up*(float)MageModel.VisualScale(mage.rage);
+
+        void DrawShot(ShotState shot, ProjectileView style, bool preview=false)
         {
             double x=shot.x, y=shot.y, z=shot.z;
             var kind = style.shape;
             string c = shot.color;
             double size = style.scale, r=Max(.175,Min(1.28,shot.r))*size;
+            if (kind==ShotShape.Frost) r*=.7;
             double speed=Sqrt(shot.vx*shot.vx+shot.vz*shot.vz);
             double u=shot.vx/Max(.001,speed), v=shot.vz/Max(.001,speed);
             double t=clock*style.animationSpeed+shot.id;
             int frame=(int)Floor(t*12)%Frames;
+            var at = WorldView.Position(shot);
+            var heading = new Vector3((float)u,0,(float)-v);
             Ground(x,.055,z,r*1.17,Dark,style.shadowOpacity,Ball);
             switch (kind)
             {
                 case ShotShape.Hook:
-                    if (shot.owner!=null && players.TryGetValue(shot.owner,out var owner))
-                        Line(x,y,z,owner.x,owner.y+.91,owner.z,.48,c);
-                    Sprite(Shape,Arc,x,y,z,size,size,1,c);
-                    break;
+                    Vector3? source = shot.owner!=null && players.TryGetValue(shot.owner,out var owner)
+                        ? ChainAnchor(owner) : preview ? at-heading*3 : null;
+                    Hook(at,heading,(float)r,source);
+                    return;
                 case ShotShape.Boomerang:
-                    Sprite(Horizon,frame,x,y,z,1.52*size,1.04*size,1,c);
+                    Sprite(Shots,7-Abs(frame%4-2),x,y,z,1.52*size,1.04*size,1,c);
                     break;
                 case ShotShape.Boulder:
-                    Sprite(Boulder,frame,x,y,z,2*r,2*r,1,c);
-                    Glow(x-u*r,y,z-v*r,r*1.21*style.glowSize,c,.25*style.glowIntensity);
+                    // Project world position onto the rolling axis of travel.
+                    // This reconstructs the same pose from a mid-flight snapshot.
+                    double distance = preview ? clock*speed : x*u+z*v;
+                    at.y = (float)r;
+                    RollingRock(at,heading,(float)r,(float)distance*style.animationSpeed);
+                    Glow(x-u*r,r,z-v*r,r*1.21*style.glowSize,c,.25*style.glowIntensity);
                     return;
+                case ShotShape.Frost:
+                    Icicle(at,heading,(float)(r*5.2));
+                    break;
                 case ShotShape.Rocket:
                 case ShotShape.Dart:
-                case ShotShape.Frost:
                     Line(x-u*r*2,y,z-v*r*2,x+u*r*2,y,z+v*r*2,r*2.7,c);
                     Sprite(Shape,kind==ShotShape.Rocket ? Ball : Block,x,y,z,2*r,2*r,1,c);
                     break;
-                case ShotShape.Bolt:
                 case ShotShape.Swarm:
+                    GoldStar(at,(float)(r*2.25),(float)(t*3));
+                    break;
+                case ShotShape.Bolt:
                 case ShotShape.Scatter:
-                    double diameter=r*(kind==ShotShape.Swarm ? 4.4 : 3.47);
-                    Sprite(Star,frame,x,y,z,diameter,diameter,1,c);
+                    Sprite(Star,frame,x,y,z,r*3.47,r*3.47,1,c);
                     break;
                 case ShotShape.Fireball:
-                    Sprite(Fire,frame,x,y+.16,z,r*3.4,r*3.8,1);
-                    break;
+                    // The loop points up from its bright core. Aim the lower
+                    // end along the shot, including after a reflection.
+                    var direction = view.transform.InverseTransformDirection(heading);
+                    double angle = Atan2(direction.x,-direction.y);
+                    pixel.Add(x,y,z,r*1.8,r*1.8,projectileTint,1,Floor(t*Fps)%5,Shots,2,angle);
+                    Glow(x,y,z,r*2.1*style.glowSize,c,.32*style.glowIntensity);
+                    return;
                 default:
                     Sprite(Shape,kind==ShotShape.Ball ? Ball : Bubble,x,y,z,2.4*r,2.4*r,1,c);
                     break;
@@ -171,7 +193,7 @@ namespace SpellBrawl
             {
                 if (z.owner!=null && z.target!=null && players.TryGetValue(z.owner,out var owner)
                     && players.TryGetValue(z.target,out var target) && !target.veil)
-                    Line(target.x,target.y+1,target.z,owner.x,owner.y+1,owner.z,.41,c);
+                    Chain(ChainAnchor(owner),ChainAnchor(target),tether:true);
                 return;
             }
             if (kind is "geyser" or "meteor" or "bomb" or "quake")
@@ -180,23 +202,22 @@ namespace SpellBrawl
                 Ground(x,y,b,r,"#ff334d",.99);
                 Ground(x,y,b,r*k,c,.83);
                 Ground(x,y,b,r,c,.12+.17*k,Ball);
-                if (kind=="meteor")
-                {
-                    double h=1-k;
-                    double diameter=Min(4.6,r*1.12);
-                    Sprite(Meteor,frame,x+4*h,.45*diameter+21*h*(1.38-.38*h),b,diameter,diameter,1);
-                }
+                if (kind=="meteor") FallingRock(x,b,1-k,age);
                 else Sprite(Star,frame,x,.56,b,1.4,1.4,1,c);
                 return;
             }
             if (kind=="portal")
             {
+                // Open once, keep the aperture intact, then dissolve the rim.
+                // Derive the frame from zone age so joining won't reopen it.
+                int gate = left<2/Fps ? (left<1/Fps ? 7 : 6)
+                    : age<3/Fps ? (int)(age*Fps) : 5-Abs((int)((age-3/Fps)*6)%4-2);
                 for (int i=0; i<2; i++)
                 {
                     double a=i==1 ? z.x2 : x, d=i==1 ? z.z2 : b;
-                    Ground(a,y,d,r,c,fade);
-                    Sprite(Horizon,frame,a,1.14,d,1.8*r,2.75,fade,c);
-                    Clip(warp,age*Fps%warp.count,a,1.18,d,2.7,fade);
+                    string tint=i==0 ? "#ff64b7" : "#b276ff";
+                    Ground(a,y,d,r,tint,fade);
+                    Sprite(Portal,gate,a,1.34,d,1.75*r,3.55,Min(1,left*Fps),tint);
                 }
                 return;
             }
@@ -210,30 +231,21 @@ namespace SpellBrawl
 
             // The ring always marks the authoritative radius. Fill and warning
             // stamps may animate independently without changing that footprint.
-            Ground(x,y,b,r,c,fade);
+            Ground(x,y,b,r,c,kind=="ice" ? 1 : fade);
             switch (kind)
             {
                 case "ice":
-                    Ground(x,y,b,r,c,.38*fade,Arc);
-                    Clip(frost,age*Fps%frost.count,x,.34,b,Min(r*1.6,4),fade);
+                    if (r>0) patch.Add(x,y,b,r,r,Tint(c),.93,.17/r,.89,-1);
                     break;
                 case "fire":
+                    // The initial burst already plays the geyser or meteor eruption.
+                    // Each trail stamp has its own one-second sequence and age.
                     Ground(x,y,b,r,c,.28*fade,Ball);
-                    Clip(flame,age*Fps%flame.count,x,.35*r,b,1.8*r,fade);
+                    if (z.spell=="trail" && age<1)
+                        Clip(flame,age*flame.count,x,.63*r,b,1.8*r,fade);
                     break;
                 case "vortex":
-                    bool singularity=z.spell=="blackhole";
-                    double s=singularity ? r*.78*(.58+.42*Min(1,age*4))*Min(1,.34+left*3.1) : 2.7;
-                    Ground(x,y,b,r,c,.36*fade,frame,Horizon);
-                    Sprite(Horizon,frame,x,singularity ? 1.8 : .9,b,s,s,fade);
-                    break;
-                case "storm":
-                    double pulse=age*2;
-                    for (int i=0; i<2; i++)
-                    {
-                        double a=(Floor(pulse)+z.id)*19.89+i*PI;
-                        Clip(strike,Fract(pulse)*strike.count,x+Cos(a)*r*.82,2.12,b+Sin(a)*r*.82,4.7,fade);
-                    }
+                    DrawVortex(z,age,fade);
                     break;
                 case "heal":
                     if (age*Fps<heal.count) Clip(heal,age*Fps,x,1.58,b,3.1,fade);
@@ -242,6 +254,50 @@ namespace SpellBrawl
                 case "shield":
                     Sprite(Shape,Bubble,x,.15,b,2*r,1.5*r,fade*.56,c);
                     break;
+            }
+        }
+
+        void DrawVortex(ZoneState zone, double age, double fade)
+        {
+            double x=zone.x,z=zone.z,r=zone.r;
+            bool hole=zone.spell=="blackhole";
+            if (hole)
+            {
+                double grow=.58+.42*Min(1,age*4);
+                double s=r*.78*grow*(.95+.035*Sin(8*age))*Min(1,.34+zone.left*3.1);
+                patch.Add(x,.063,z,r,r,Tint(zone.color),fade,.02,.96,-4,age*.31);
+                Sprite(Horizon,Floor(age*12),x,1.8,z,s,s,1);
+            }
+            else
+            {
+                const int funnel=141;
+                double side=3.25+.12*Sin(age*9);
+                Sprite(Rows-1-funnel/Frames,funnel%Frames,x,1.38,z,side,side,.45*fade);
+            }
+            // Draw the inward spiral as particles that rise towards the eye.
+            int count=hole ? 56 : 32;
+            double opacity=hole ? 1 : .6;
+            for (int i=0; i<count; i++)
+            {
+                double p=Fract(age*.73+i*.618),a=i*2.4+3.1*p+2.6*p*p+age*1.5;
+                double d=r*(.95-p*.83), y=.21+1.8*p*p+Sin(i*7+p*4)*p*.38;
+                double size=.08+.123*(i%4)/4;
+                string tint=hole ? i%5==0 ? "#ffe5ab" : i%3!=0 ? "#d190ff" : "#7023d2"
+                    : i%3==0 ? "#548dff" : Cyan;
+                Sprite(Shape,Block,x+Cos(a)*d,y,z+Sin(a)*d,size,size,opacity*Min(fade,p*7),tint);
+            }
+        }
+
+        void FallingRock(double x,double z,double remaining,double age)
+        {
+            x+=4*remaining;
+            double y=3.35+21*remaining*(1.38-.38*remaining);
+            Sprite(Meteor,Floor(age*14),x,y,z,6.18,7.3,1);
+            for (int i=0; i<21; i++)
+            {
+                double p=Fract(age*2.35+i/21.0),a=i*2.4,size=.21*(1-p)+.05;
+                Sprite(Shape,Block,x+Cos(a)*2+p*.9,y+p*6,z+Sin(a)*1.7,size,size,1-p,
+                    i%2!=0 ? "#ff8b38" : "#ffce45");
             }
         }
 
@@ -257,24 +313,31 @@ namespace SpellBrawl
             halo?.Clear();
             pixel?.Clear();
             conditions?.Clear();
+            ClearModels();
             rootStart.Clear();
         }
 
         void Status(PlayerState p, double dt)
         {
-            double x=p.x,y=p.y,z=p.z,t=clock;
+            double x=p.x,y=p.y,z=p.z;
             double size = MageModel.VisualScale(p.rage);
-            if (p.shield>0 || p.reflect || p.sanctuary)
-            {
-                string c=p.sanctuary ? Cards.Get("sanctuary").color :
-                    p.reflect ? "#6ecaff" : p.rage ? "#ff3745" : "#65ffa1";
-                Sprite(Shape,Bubble,x,y+.99*size,z,2.26*size,2.7*size,.98,c);
-                if (p.reflect) Sprite(Shape,Arc,x,y+.99*size,z,2.52*size,2.92*size,.8+.18*Sin(t*9),White);
-            }
-            if (p.stun) Clip(stun,(t*Fps)%stun.count,x,y+2.21*size,z,1.54*size);
+            if (p.hookOwner!=null && players.TryGetValue(p.hookOwner,out var caster))
+                Chain(ChainAnchor(caster),ChainAnchor(p));
             // Use the same end-of-frame sample as the original hit animation.
             if (p.poisoned && p.poisonAge+dt < .85)
-                Clip(poison,(p.poisonAge+dt)*poison.count/.85,x,y+1.35*size,z,2.75*size);
+                PoisonClip((p.poisonAge+dt)/.85,x,y,z,size);
+        }
+
+        void PoisonClip(double progress, double x, double y, double z, double scale)
+        {
+            int frame = Min(poison.count-1,(int)(Clamp01(progress)*poison.count));
+            int cell = poison.start+frame;
+            double radius = 2.75*scale*.5;
+            // The ring occupies the bottom 16 rows of the first seven frames.
+            // Anchor both parts at the feet, including on the last poison hit.
+            if (frame<7)
+                pixel.Add(x,y+.04,z,radius,radius,UnityEngine.Color.white,1,cell%Frames,Rows-1-cell/Frames,-1);
+            pixel.Add(x,y+.04,z,radius,radius,UnityEngine.Color.white,1,cell%Frames,Rows-1-cell/Frames,1);
         }
 
         void DrawEvent(BattleEvent e,double t)
@@ -316,7 +379,16 @@ namespace SpellBrawl
                         Clip(art,t*art.count,x,center,z,size);
                     }
                     else if (spell=="blackhole")
-                        Sprite(Horizon,Floor(t*Frames),x,1.8,z,r*fade,r*fade,fade);
+                    {
+                        Sprite(Horizon,0,x,1.8,z,3.5*fade,3.5*fade,Max(0,1-t*6));
+                        Sprite(Star,Floor(8*t),x,1.8,z,7*fade,5*fade,Max(0,1-t*2));
+                        for (int i=0; i<8; i++)
+                        {
+                            double angle=i*PI/4,d=r*wave*.86,size=1.36*fade;
+                            Sprite(Star,Floor(9*t)+i,x+Cos(angle)*d,1.5+Sin(3*angle)*wave,
+                                z+Sin(angle)*d,size,size,fade);
+                        }
+                    }
                     else
                         Sprite(Flash,Floor(t*Frames),x,a+.3,z,r*1.6,r*1.6,fade,c);
                     break;
@@ -326,16 +398,18 @@ namespace SpellBrawl
                     bool big=e.damage>=14;
                     double s=big ? 1.34 : .82;
                     var art=Impact(spell);
-                    // The same poison clip follows the mage between pulses. The
-                    // last hit clears the status, so play its final puff here.
-                    if (art==poison)
+                    if (spell=="tempest") Clip(strike,t*strike.count,x,2.12,z,4.7);
+                    else if (art==poison)
                     {
+                        // The same poison clip follows the mage between pulses. The
+                        // last hit clears the status, so play its final puff here.
                         PlayerState victim = null;
                         if (e.target!=null) players.TryGetValue(e.target,out victim);
                         if (victim?.poisoned!=true)
                         {
                             double size = MageModel.VisualScale(victim?.rage==true);
-                            Clip(art,t*art.count,x,y+1.35*size,z,2.75*size);
+                            if (victim?.alive==true) PoisonClip(t,victim.x,victim.y,victim.z,size);
+                            else PoisonClip(t,x,y,z,size);
                         }
                     }
                     else if (art!=null) Clip(art,t*art.count,x,y+1,z,2.65);

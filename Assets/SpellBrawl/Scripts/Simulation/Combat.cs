@@ -221,7 +221,7 @@ namespace SpellBrawl
             if (spell != "portal")
             {
                 p.pushX = p.pushZ = 0;
-                p.buffs.Remove("hookPull");
+                ReleaseHook(p);
             }
             UpdateFields(p);
         }

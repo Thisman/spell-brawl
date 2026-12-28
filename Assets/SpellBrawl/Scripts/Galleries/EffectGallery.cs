@@ -134,8 +134,10 @@ namespace SpellBrawl
             mage.ax = mage.haste ? mage.vx : .28;
             mage.az = 1;
             var rotation = Quaternion.Euler(pitch*Mathf.Rad2Deg, yaw*Mathf.Rad2Deg, 0);
-            bool overhead = mage.silence || mage.disarmed || mage.stun || mage.poisoned;
+            bool icons = WorldView.IconCount(mage)>0;
+            bool overhead = icons || mage.stun || mage.poisoned;
             float lift = mage.rage ? (overhead ? 1.56f : .87f) : 0;
+            if (mage.stun && icons) lift += mage.rage ? .55f : .35f;
             float framing = mage.rage ? (overhead ? 11.6f : 8.3f) : orbitDistance;
             var focus = WorldView.Position(mage) + pivot + Vector3.up*lift;
             float distance = Mathf.Max(framing,mage.haste ? 8.3f : 0) * zoom / Mathf.Min(1,view.aspect/1.55f);

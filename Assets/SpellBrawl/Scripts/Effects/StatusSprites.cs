@@ -1,4 +1,5 @@
 using UnityEngine;
+using static System.Math;
 
 namespace SpellBrawl
 {
@@ -6,19 +7,28 @@ namespace SpellBrawl
     {
         // Clips are numbered from the top of SpellSheet. The shader addresses
         // rows from the bottom, including the shared row of single-frame motifs.
-        const int WarningSign = 139, FailureSign = 140;
+        const int ShieldIcon = 137, MirrorIcon = 138, SilenceIcon = 139, DisarmIcon = 140, Arrow = 143;
         static int StatusShape(int column) => (Rows-1-Shape)*Frames+column;
 
-        void Mark(PlayerState p, int cell, double x, double y, double width, double height,
-            string tint=null, double alpha=1, double angle=0, double lift=0)
+        void Sign(PlayerState p, int cell, double offset, double lift, double side)
         {
-            // Lift is world vertical. Sideways drift and pull direction live in
-            // the camera plane so they stay readable when the camera orbits.
             double scale = MageModel.VisualScale(p.rage);
             Vector3 at = WorldView.Position(p) + Vector3.up*(float)(lift*scale)
-                + right*(float)(x*scale) + up*(float)(y*scale);
-            conditions.Add(at.x,at.y,-at.z,width*scale*.5,height*scale*.5,Tint(tint),alpha,
-                cell%Frames,Rows-1-cell/Frames,.6,angle);
+                + view.transform.right*(float)(offset*scale);
+            double radius = side*scale*.5;
+            conditions.Add(at.x,at.y,-at.z,radius,radius,Color.white,1,
+                cell%Frames,Rows-1-cell/Frames,.6);
+        }
+
+        // A negative depth bias selects the XZ plane in the status pass.
+        // Ground markers retain their own capacity even if decals are full.
+        void FloorMark(PlayerState p, int cell, double side, string tint, double alpha,
+            double distance=0, double angle=0)
+        {
+            double scale = MageModel.VisualScale(p.rage);
+            double radius = side*scale*.5;
+            conditions.Add(p.x+Cos(angle)*distance*scale,.04,p.z-Sin(angle)*distance*scale,
+                radius,radius,Tint(tint),alpha,cell%Frames,Rows-1-cell/Frames,-1,angle);
         }
     }
 }

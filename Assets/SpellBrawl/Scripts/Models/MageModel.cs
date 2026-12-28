@@ -21,14 +21,17 @@ namespace SpellBrawl
         public int Character => OutfitCode.Character(Outfit);
         internal int Stage { get; private set; }
         internal const int PoseRate = 12;
-        const float Frame = 1f/PoseRate, VeilBrightness = .46f;
+        const float Frame = 1f/PoseRate, VeilOpacity = .2f;
         static readonly System.Random idle = new();
         MageCharacter hero;
         internal MageCharacter Current => hero;
+        internal float StandingHeight { get; private set; }
         Vector3 normalScale;
         float remainder, lastAir;
         int stride, attack = -1;
-        bool running, jumping, dying, poseDirty, dimmed, enlarged;
+        bool running, jumping, dying, poseDirty, transparent, enlarged;
+        Vector3 glow;
+        Material solid, ghost;
         MageAfterimages afterimages;
         MaterialPropertyBlock appearance;
 
@@ -99,6 +102,8 @@ namespace SpellBrawl
             else if (hero.transform != cached) hero.gameObject.SetActive(false);
             hero = cached.GetComponent<MageCharacter>();
             hero.gameObject.SetActive(true);
+            solid = hero.surface.sharedMaterial;
+            StandingHeight = hero.surface.sharedMesh.bounds.size.y * transform.localScale.y;
             SetAppearance(false,false,1);
             if (shadow)
             {
@@ -108,17 +113,28 @@ namespace SpellBrawl
             }
         }
 
-        void SetAppearance(bool veil, bool rage, float opacity)
+        void SetAppearance(bool veil, bool rage, float opacity, Vector3 effects = default)
         {
             if (enlarged != rage) transform.localScale = normalScale * VisualScale(rage);
             enlarged = rage;
-            dimmed = veil;
+            glow = effects;
+            if (transparent != veil)
+            {
+                transparent = veil;
+                if (veil)
+                {
+                    if (!ghost) ghost = new Material(Resources.Load<Shader>("VeiledHero"));
+                    ghost.CopyPropertiesFromMaterial(solid);
+                    ghost.renderQueue = 3007; // After ground marks and echoes, before spell flashes.
+                }
+                hero.surface.sharedMaterial = veil ? ghost : solid;
+            }
             appearance ??= new MaterialPropertyBlock();
             appearance.Clear();
             appearance.SetFloat("_Stage",Stage);
-            appearance.SetFloat("_Brightness",veil ? VeilBrightness : 1);
             appearance.SetFloat("_Rage",rage ? 1 : 0);
-            appearance.SetFloat("_Opacity",opacity);
+            appearance.SetVector("_StatusGlow",glow);
+            appearance.SetFloat("_Opacity",veil ? VeilOpacity : opacity);
             hero.surface.SetPropertyBlock(appearance);
         }
 
@@ -129,7 +145,8 @@ namespace SpellBrawl
         }
 
         public void Tick(float t, float dt, float speed = 0, float air = 0, float death = -1f,
-            bool accelerated = false, bool veiled = false, bool rage = false, float deathDuration = 3)
+            bool accelerated = false, bool veiled = false, bool rage = false, float deathDuration = 3,
+            bool shielded = false, bool reflecting = false, float freeze = -1)
         {
             if (death >= 0)
             {
@@ -155,20 +172,25 @@ namespace SpellBrawl
             }
             else
             {
+                // Berserk grants its own shield. Only the red rim represents that pair.
+                // Zero chill is already an active freeze when entering a blizzard.
+                var effects = new Vector3(shielded && !rage ? 1 : 0, reflecting ? 1 : 0,
+                    freeze < 0 ? 0 : Lerp(.65f,1,freeze));
                 if (dying)
                 {
                     dying = false;
                     body.localPosition = Vector3.zero;
                     body.gameObject.SetActive(true);
                     poseDirty = true;
-                    SetAppearance(veiled,rage,1);
+                    SetAppearance(veiled,rage,1,effects);
                 }
-                else if (veiled != dimmed || rage != enlarged) SetAppearance(veiled,rage,1);
+                else if (veiled != transparent || rage != enlarged || effects != glow)
+                    SetAppearance(veiled,rage,1,effects);
                 Animate(t,dt,speed,air);
                 if (!detail)
                 {
                     if (accelerated) afterimages ??= new MageAfterimages(this);
-                    afterimages?.Tick(dt,accelerated,veiled ? VeilBrightness : 1);
+                    afterimages?.Tick(dt,accelerated,veiled ? VeilOpacity : 1);
                 }
             }
             if (shadow) shadow.localPosition = Vector3.up * ((.032f-transform.position.y)/transform.localScale.y);
@@ -227,6 +249,12 @@ namespace SpellBrawl
         }
 
         void OnDisable() => afterimages?.Clear();
-        void OnDestroy() => afterimages?.Dispose();
+        void OnDestroy()
+        {
+            afterimages?.Dispose();
+            if (!ghost) return;
+            if (Application.isPlaying) Destroy(ghost);
+            else DestroyImmediate(ghost);
+        }
     }
 }

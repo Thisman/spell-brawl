@@ -209,7 +209,7 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
-        public void EveryProjectileKindUsesAPrefabAndHundredsOfShotsShareFiveBatches()
+        public void HundredsOfShotsShareFiveSpriteBatchesAndOneModelBatch()
         {
             var camera = new GameObject("Test eye").AddComponent<Camera>();
             var fx = SpellInstance(camera);
@@ -226,7 +226,17 @@ namespace SpellBrawl.Tests
                         new ShotState { id=i,kind=kinds[i%kinds.Length],r=.5,vx=18 }).ToArray()
                 };
                 fx.Tick(.05f,state);
-                Assert.AreEqual(5,fx.GetComponentsInChildren<MeshRenderer>().Length);
+                var renderers = fx.GetComponentsInChildren<MeshRenderer>();
+                Assert.AreEqual(6,renderers.Length);
+                var solid = renderers.Single(m=>m.name=="Spell models");
+                Assert.IsTrue(solid.enabled);
+                var mesh = solid.GetComponent<MeshFilter>().sharedMesh;
+                Assert.Greater(mesh.vertexCount,1000);
+                fx.Bind(camera);
+                Assert.IsFalse(solid.enabled);
+                fx.Tick(.05f,state);
+                Assert.AreSame(mesh,solid.GetComponent<MeshFilter>().sharedMesh);
+                CollectionAssert.AreEqual(renderers,fx.GetComponentsInChildren<MeshRenderer>());
                 Assert.IsEmpty(fx.GetComponentsInChildren<ProjectileView>());
             }
             finally { Object.DestroyImmediate(fx.gameObject); Object.DestroyImmediate(camera.gameObject); }

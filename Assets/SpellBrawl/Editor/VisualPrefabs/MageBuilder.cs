@@ -75,7 +75,6 @@ namespace SpellBrawl.Editor
         static void AddAfterimages(MageModel mage)
         {
             var echo = new Material(Resources.Load<Shader>("MageEcho"));
-            echo.SetTexture("_Sheet",EffectSheet());
             var material = SaveMaterial(echo,"Models/Echo");
             mage.trailRenderers = new MeshRenderer[MageAfterimages.Count];
             for (int i=0;i<mage.trailRenderers.Length;i++)

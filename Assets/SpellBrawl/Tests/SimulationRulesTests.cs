@@ -103,6 +103,28 @@ namespace SpellBrawl.Tests
             Assert.AreEqual(Checkpoint.Encode(first), Checkpoint.Encode(second));
         }
 
+        [TestCase(false,6,6)]
+        [TestCase(true,12,12)]
+        public void BasicBoltPreservesDamageAndRangeWithStrongerKnockback(bool matchstick,int damage,int force)
+        {
+            var match = new Match(new[] {
+                new Player {id="a",picks=matchstick ? new[] {"spark"} : Array.Empty<string>()},
+                new Player {id="b",picks=Array.Empty<string>()}
+            });
+            var attacker = match.players[0];
+            var target = match.players[1];
+            target.z = attacker.z-4;
+            attacker.shotCount = 2;
+            match.Cast(attacker,0,new MatchInput {az=-1});
+            var shot = match.shots.Single();
+            Assert.AreEqual(23,shot.speed);
+            Assert.AreEqual(28,shot.left*shot.speed,1e-8);
+            Assert.AreEqual(.82,attacker.cd[0]);
+            for (int i=0; i<40 && match.shots.Count>0; i++) match.Step();
+            Assert.AreEqual(target.maxHp-damage,target.hp);
+            Assert.AreEqual(-force,target.vz,1e-8);
+        }
+
         [Test]
         public void TuningIsLocalAndCountsSuccessfulBotShotsOnly()
         {

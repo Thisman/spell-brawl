@@ -66,7 +66,7 @@ namespace SpellBrawl
                 {
                     if (!p.bot) Emit("shoot",p,card.color,p,id);
                     int bonus = ++p.shotCount % 3 == 0 && p.Has("spark") ? 2 : 1;
-                    Shoot(p,id,"bolt",ax,az,23,28,.26*bonus,6*bonus,3.8*bonus);
+                    Shoot(p,id,"bolt",ax,az,23,28,.26*bonus,6*bonus,6*bonus);
                     break;
                 }
                 case "dash":
@@ -79,7 +79,7 @@ namespace SpellBrawl
                     p.z = dest.z;
                     LeaveTrail(p);
                     p.pushX = p.pushZ = 0;
-                    p.buffs.Remove("hookPull");
+                    ReleaseHook(p);
                     UpdateFields(p);
                     break;
                 }
@@ -90,7 +90,7 @@ namespace SpellBrawl
                     p.walkX = ax*Min(d,10);
                     p.walkZ = az*Min(d,10);
                     p.pushX = p.pushZ = 0;
-                    p.buffs.Remove("hookPull");
+                    ReleaseHook(p);
                     break;
                 case "rush": Buff(p,"haste",3); break;
                 case "veil": Buff(p,"phase",1.8); break;

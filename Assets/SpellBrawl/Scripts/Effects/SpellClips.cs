@@ -15,6 +15,6 @@ namespace SpellBrawl
         static readonly Art heal = new Art(78, 16, 64);
         static readonly Art warp = new Art(94, 12, 64);
         static readonly Art stun = new Art(106, 16, 24);
-        static readonly Art flame = new Art(122, 15, 64);
+        static readonly Art flame = new Art(122, 14, 64);
     }
 }

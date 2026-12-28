@@ -229,6 +229,7 @@ namespace SpellBrawl
             if (p.stun) Add(T("Оглушение","Stunned"));
             if (p.frozen) Add(T("Заморозка","Frozen"));
             if (p.poisoned) Add(T("Отравление","Poisoned"));
+            if (p.hookOwner != null) Add(T("Крюк","Hooked"));
             if (p.root) Add(T("Обездвиживание","Rooted"));
             if (p.silence) Add(T("Молчание","Silenced"));
             if (p.disarmed) Add(T("Обезоруживание","Disarmed"));

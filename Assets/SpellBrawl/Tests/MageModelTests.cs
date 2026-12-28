@@ -114,7 +114,7 @@ namespace SpellBrawl.Tests
                 CollectionAssert.AreEqual(originals,renderers.Select(r => r.sharedMaterial));
                 Assert.Greater(Vector3.Distance(fallen,Bone(first,"Head").position),.1f);
                 Assert.AreEqual(1,Property(first.surface,"_Opacity"));
-                Assert.AreEqual(1,Property(first.surface,"_Brightness"));
+                Assert.AreEqual(Vector4.zero,Glow(first.surface));
                 Assert.AreEqual(0,Property(first.surface,"_Rage"));
                 Assert.AreEqual(preview ? 2 : 0,Property(first.surface,"_Stage"));
             }
@@ -123,7 +123,7 @@ namespace SpellBrawl.Tests
 
         [TestCase(false)]
         [TestCase(true)]
-        public void TrailUsesTheSpellSheet(bool preview)
+        public void BattlePrefabHasFourHeroEchoSlots(bool preview)
         {
             var mage = Prefab(preview);
             if (preview)
@@ -131,22 +131,18 @@ namespace SpellBrawl.Tests
                 Assert.IsEmpty(mage.trailRenderers);
                 return;
             }
-            var sheet = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/SpellBrawl/Art/Textures/Effects/SpellSheet.png");
-            Assert.IsNotNull(sheet);
-            Assert.AreEqual(FilterMode.Point,sheet.filterMode);
-            Assert.AreEqual(8*64,sheet.width);
-            Assert.AreEqual(26*64,sheet.height);
             Assert.IsNotNull(mage.shadow.GetComponent<MeshRenderer>().sharedMaterial);
             Assert.AreEqual(4,mage.trailRenderers.Length);
             foreach (var renderer in mage.trailRenderers)
             {
                 Assert.AreEqual("SpellBrawl/MageEcho",renderer.sharedMaterial.shader.name);
-                Assert.AreSame(sheet,renderer.sharedMaterial.GetTexture("_Sheet"));
+                Assert.IsTrue(renderer.sharedMaterial.HasProperty("_MainTex"));
+                Assert.IsFalse(renderer.sharedMaterial.HasProperty("_Sheet"));
             }
         }
 
         [Test]
-        public void ReconfigureClearsAndReusesTheSpriteTrail()
+        public void ReconfigureClearsAndReusesTheHeroTrail()
         {
             var mage = Create(220,false);
             try
@@ -169,25 +165,26 @@ namespace SpellBrawl.Tests
                 }
                 Move();
                 var original = Images(mage).Single();
-                var quad = original.GetComponent<MeshFilter>().sharedMesh;
-                Assert.AreEqual(4,quad.vertexCount);
-                Assert.IsTrue(AssetDatabase.Contains(quad));
-                foreach (var slot in mage.trailRenderers)
-                    Assert.AreSame(quad,slot.GetComponent<MeshFilter>().sharedMesh);
+                var poses = renderers.Select(r => r.GetComponent<MeshFilter>().sharedMesh).ToArray();
+                Assert.AreEqual(4,poses.Distinct().Count());
+                Assert.IsTrue(poses.All(mesh => mesh && !AssetDatabase.Contains(mesh)));
+                Assert.AreEqual(mage.Current.surface.sharedMesh.vertexCount,poses[0].vertexCount);
                 mage.Configure(3,170,true);
+                Assert.IsTrue(poses.All(mesh => !mesh));
                 Assert.IsFalse(original.enabled);
                 Assert.IsFalse(original.HasPropertyBlock());
                 Assert.IsNull(original.GetComponent<MeshFilter>().sharedMesh);
                 Move();
                 var image = Images(mage).Single();
                 Assert.AreSame(original,image);
-                Assert.AreSame(quad,image.GetComponent<MeshFilter>().sharedMesh);
+                Assert.AreEqual(mage.Current.surface.sharedMesh.vertexCount,image.GetComponent<MeshFilter>().sharedMesh.vertexCount);
                 Assert.AreEqual(children,mage.transform.childCount);
                 CollectionAssert.AreEqual(renderers,mage.trailRenderers);
                 Assert.AreEqual(2,mage.body.childCount);
                 var block = new MaterialPropertyBlock();
                 image.GetPropertyBlock(block);
                 Assert.AreEqual(1,block.GetFloat("_Stage"));
+                Assert.AreSame(mage.Current.surface.sharedMaterial.mainTexture,block.GetTexture("_MainTex"));
             }
             finally { Object.DestroyImmediate(mage.gameObject); }
         }
@@ -216,39 +213,65 @@ namespace SpellBrawl.Tests
         }
 
         [TestCaseSource(nameof(Outfits))]
-        public void SpeedTrailAnimatesWarpSpritesAtPreviousPositions(int outfit)
+        public void SpeedTrailPreservesTheHeroPoseInWorldSpace(int outfit)
         {
             var mage = Create(outfit,false);
             try
             {
                 var origin = new Vector3(3, 0, -6);
-                mage.transform.position = origin;
+                var facing = Quaternion.Euler(0,37,0);
+                mage.transform.SetPositionAndRotation(origin,facing);
+                var surface = mage.Current.surface;
+                surface.quality = SkinQuality.Bone4;
                 mage.Tick(0,0,9,accelerated:true,veiled:true);
                 Assert.IsEmpty(Images(mage));
+                var image = mage.trailRenderers[0];
+                var mesh = image.GetComponent<MeshFilter>().sharedMesh;
+                var pose = mesh.vertices;
+                var source = surface.sharedMesh;
+                Assert.AreEqual(source.vertexCount,pose.Length);
+                Assert.IsTrue(mesh.uv.SequenceEqual(source.uv));
+
+                // Independently skin a high vertex to catch missing or doubled
+                // parent scale and a snapshot of the bind pose instead of the run.
+                var vertices = source.vertices;
+                int top = 0;
+                for (int i=1; i<vertices.Length; ++i)
+                    if (vertices[i].y > vertices[top].y) top = i;
+                var bind = source.bindposes;
+                var w = source.boneWeights[top];
+                Vector3 Skin(int bone) => mage.Current.bones[bone].TransformPoint(bind[bone].MultiplyPoint3x4(vertices[top]));
+                var expected = Skin(w.boneIndex0)*w.weight0 + Skin(w.boneIndex1)*w.weight1 +
+                    Skin(w.boneIndex2)*w.weight2 + Skin(w.boneIndex3)*w.weight3;
                 mage.Cast();
                 var block = new MaterialPropertyBlock();
-                const float frame = .33f/12;
-                var image = mage.trailRenderers[0];
-                float alpha = 1, diameter = 0;
-                for (int i=0; i<12; ++i)
+                float alpha = .2f;
+                for (int i=1; i<=3; ++i)
                 {
-                    mage.transform.SetPositionAndRotation(origin+Vector3.right*(1+i*.15f), Quaternion.Euler(0,i*20,0));
-                    mage.Tick((i+.5f)*frame,i==0 ? frame*.5f : frame,9,accelerated:true,rage:i>=6);
+                    mage.transform.SetPositionAndRotation(origin+Vector3.right*i,Quaternion.Euler(0,i*54,0));
+                    mage.Tick(i*.1f,.1f,9,accelerated:true,rage:i>=2);
                     Assert.IsTrue(image.enabled);
                     image.GetPropertyBlock(block);
-                    int cell = 94+i;
-                    Assert.AreEqual(new Vector4(cell%8,25-cell/8,0,0),block.GetVector("_Cell"));
-                    Assert.That(block.GetFloat("_Brightness"),Is.InRange(.3f,.8f));
+                    Assert.AreSame(surface.sharedMaterial.mainTexture,block.GetTexture("_MainTex"));
                     Assert.That(block.GetFloat("_Opacity"),Is.GreaterThan(0f).And.LessThan(alpha));
                     alpha = block.GetFloat("_Opacity");
-                    if (i==0) diameter = image.transform.lossyScale.y;
-                    Assert.AreEqual(diameter,image.transform.lossyScale.y,.0001f);
-                    Assert.Less(Vector3.Distance(origin+Vector3.up*(diameter*.5f),image.transform.position),.0001f);
+                    // The oldest pose was captured under Veil. Later poses have
+                    // full contrast even while that first one is fading out.
+                    Assert.AreEqual(.57f*.2f*(1-i*.1f/.33f),alpha,.0001f);
+                    if (i > 1)
+                        Assert.AreEqual(.57f*(1-.1f/.33f),Property(mage.trailRenderers[i-1],"_Opacity"),.0001f);
+                    Assert.Less(Vector3.Distance(origin,image.transform.position),.0001f);
+                    Assert.Less(Quaternion.Angle(facing,image.transform.rotation),.1f);
+                    Assert.Less(Vector3.Distance(expected,image.transform.TransformPoint(pose[top])),.001f);
                 }
-                Assert.Greater(Images(mage).Length,1);
-                mage.Tick(.35f,.03f);
+                Assert.IsTrue(pose.SequenceEqual(mesh.vertices));
+                Assert.AreEqual(3,Images(mage).Length);
+                Assert.IsFalse(pose.SequenceEqual(mage.trailRenderers[1].GetComponent<MeshFilter>().sharedMesh.vertices));
+                mage.transform.position += Vector3.right;
+                mage.Tick(.4f,.1f,9,accelerated:true);
+                Assert.AreSame(mesh,image.GetComponent<MeshFilter>().sharedMesh);
                 Assert.IsFalse(image.enabled);
-                mage.Tick(.75f,.4f);
+                mage.Tick(.8f,.4f);
                 Assert.IsEmpty(Images(mage));
             }
             finally { Object.DestroyImmediate(mage.gameObject); }
@@ -277,29 +300,72 @@ namespace SpellBrawl.Tests
             finally { Object.DestroyImmediate(mage.gameObject); }
         }
 
+        static Vector4 Glow(Renderer renderer)
+        {
+            var block = new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(block);
+            return block.GetVector("_StatusGlow");
+        }
+
         [TestCaseSource(nameof(Outfits))]
-        public void VeilDimsTheHeroAndRageAddsARimAndScale(int outfit)
+        public void VeilBlendsTheHeroAndRageAddsARimAndScale(int outfit)
         {
             var mage = Create(outfit,false);
             try
             {
                 var surface = Active(mage).surface;
+                var solid = surface.sharedMaterial;
                 var original = mage.transform.localScale;
+                Assert.AreEqual(solid.GetFloat("_Height")*original.y,mage.StandingHeight,.001f);
                 mage.Tick(1,.1f,veiled:true);
                 Assert.IsEmpty(Images(mage));
                 Assert.IsTrue(surface.enabled);
-                Assert.That(Property(surface,"_Brightness"),Is.InRange(.3f,.8f));
+                var ghost = surface.sharedMaterial;
+                Assert.AreEqual("SpellBrawl/VeiledHero",ghost.shader.name);
+                Assert.Greater(ghost.renderQueue,3000);
+                Assert.AreSame(solid.mainTexture,ghost.mainTexture);
+                Assert.AreEqual(.2f,Property(surface,"_Opacity"));
                 Assert.AreEqual(0,Property(surface,"_Rage"));
                 mage.Tick(1.1f,.1f,veiled:true,rage:true);
                 Assert.AreEqual(original*2,mage.transform.localScale);
                 Assert.AreEqual(1,Property(surface,"_Rage"));
-                Assert.Less(Property(surface,"_Brightness"),1);
+                Assert.AreSame(ghost,surface.sharedMaterial);
+                Assert.AreEqual(.2f,Property(surface,"_Opacity"));
                 mage.Tick(1.2f,.1f,rage:true);
-                Assert.AreEqual(1,Property(surface,"_Brightness"));
+                Assert.AreSame(solid,surface.sharedMaterial);
+                Assert.AreEqual(1,Property(surface,"_Opacity"));
                 Assert.AreEqual(1,Property(surface,"_Rage"));
                 mage.Tick(1.3f,.1f);
                 Assert.AreEqual(original,mage.transform.localScale);
                 Assert.AreEqual(0,Property(surface,"_Rage"));
+                mage.Tick(1.4f,.1f,veiled:true);
+                Assert.AreSame(ghost,surface.sharedMaterial);
+                mage.ClearEffects();
+                Assert.AreSame(solid,surface.sharedMaterial);
+            }
+            finally { Object.DestroyImmediate(mage.gameObject); }
+        }
+
+        [Test]
+        public void ProtectionAndIceRimsExpireIndependently()
+        {
+            var mage = Create(170,false);
+            try
+            {
+                var surface = Active(mage).surface;
+                mage.Tick(0,0,shielded:true);
+                Assert.AreEqual(new Vector4(1,0,0,0),Glow(surface));
+                mage.Tick(.1f,.1f,shielded:true,rage:true);
+                Assert.AreEqual(Vector4.zero,Glow(surface));
+                Assert.AreEqual(1,Property(surface,"_Rage"));
+                mage.Tick(.2f,.1f,shielded:true,reflecting:true,freeze:0);
+                Assert.AreEqual(new Vector4(1,1,.65f,0),Glow(surface));
+                mage.Tick(.3f,.1f,reflecting:true,freeze:1);
+                Assert.AreEqual(new Vector4(0,1,1,0),Glow(surface));
+                mage.Tick(.4f,.1f,reflecting:true);
+                Assert.AreEqual(new Vector4(0,1,0,0),Glow(surface));
+                mage.Tick(.5f,.1f,death:0);
+                Assert.AreEqual(Vector4.zero,Glow(surface));
             }
             finally { Object.DestroyImmediate(mage.gameObject); }
         }
@@ -542,7 +608,7 @@ namespace SpellBrawl.Tests
                     Assert.IsTrue(surface.gameObject.activeInHierarchy);
                     Assert.AreEqual(scale,mage.transform.localScale);
                     Assert.AreEqual(1,Property(surface,"_Opacity"));
-                    Assert.AreEqual(1,Property(surface,"_Brightness"));
+                    Assert.AreEqual(Vector4.zero,Glow(surface));
                     Assert.AreEqual(0,Property(surface,"_Rage"));
                     mage.Cast();
                     mage.Tick(.1f,.1f,5,.65f,veiled:true,rage:true);

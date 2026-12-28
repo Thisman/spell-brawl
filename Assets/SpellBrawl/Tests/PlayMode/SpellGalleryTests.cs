@@ -117,12 +117,13 @@ namespace SpellBrawl.PlayTests
                     int slot = i == 0 ? 0 : i < Cards.UltimateStart ? 1 : 4;
                     Assert.Greater(caster.cd[slot],0,id);
                     var target = Frame.players[id is "blackhole" or "vortex" ? 2 : 1];
-                    Assert.AreEqual(id is "hook" or "rootfield",target.root,id);
+                    Assert.AreEqual(id == "rootfield",target.root,id);
+                    Assert.AreEqual(id=="hook" ? caster.id : null,target.hookOwner,id);
                     Assert.AreEqual(id == "shuffle",target.stun,id);
                     Assert.AreEqual(id is "frost" or "blizzard",target.frozen,id);
                     Assert.AreEqual(id == "dart",target.poisoned,id);
                     Assert.AreEqual(id == "mute",target.silence,id);
-                    Assert.AreEqual(id is "hook" or "tether" or "vortex" or "blackhole",target.pulled,id);
+                    Assert.AreEqual(id is "tether" or "vortex" or "blackhole",target.pulled,id);
                     Assert.IsFalse(target.disarmed,id);
                     if (id == "hook") Assert.Greater(target.z,-1.5);
                     if (id == "frost") Assert.AreEqual(.55,target.freeze,.001);

@@ -71,17 +71,26 @@ namespace SpellBrawl
             return true;
         }
 
+        // A displacement spell cancels the chain's impulse but does not
+        // shorten the original 0.48 s restriction on ordinary movement.
+        void ReleaseHook(Player target)
+        {
+            if (!Active(target,"hook")) return;
+            foreach (var owner in players) target.buffs.Remove(owner.HookKey);
+        }
+
+        string HookOwner(Player target)
+        {
+            if (target.alive && Active(target,"hook"))
+                foreach (var owner in players)
+                    if (Active(target,owner.HookKey)) return owner.id;
+            return null;
+        }
+
         bool PullDirection(Player p, out double x, out double z)
         {
             x = z = 0;
             if (!p.alive) return false;
-            if (Active(p,"hookPull"))
-            {
-                // A hook replaces the prior impulse. Its remaining momentum is
-                // checkpointed and already includes other pulls since impact.
-                (x,z) = Direction(p.pushX,p.pushZ);
-                return true;
-            }
             bool pulled = false;
             foreach (var field in EffectZones)
             {
@@ -99,7 +108,7 @@ namespace SpellBrawl
         bool CanAct(Player p, int slot) => !Active(p,"stun") &&
             !Active(p,slot == 0 ? "disarm" : "silence");
 
-        bool CanMove(Player p, double? cold) => !Active(p,"root") && !Active(p,"stun") && cold != 1;
+        bool CanMove(Player p, double? cold) => !Active(p,"root") && !Active(p,"hook") && !Active(p,"stun") && cold != 1;
         bool CanHeal(Player p) => !Freeze(p).HasValue;
     }
 }

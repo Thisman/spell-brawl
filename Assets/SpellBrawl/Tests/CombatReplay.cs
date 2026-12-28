@@ -5,9 +5,10 @@ using System.IO.Compression;
 
 namespace SpellBrawl.Tests
 {
-    // SBR1 inputs from the pre-migration game. The five original free-for-all
-    // cases are unchanged. Other cases were replayed as free-for-all with the
-    // previous simulator (a65b7b6), independently of the current code.
+    // SBR1 inputs from the pre-migration game. The original five free-for-all
+    // cases and the cases converted to free-for-all with a65b7b6 retain all
+    // inputs. The 33 recordings affected by stronger bolts were replayed with
+    // 254a3f4 changing only bolt force from 3.8 to 6.
     // SBR1: case count, then (label, compressed length, gzip payload) per match.
     // Every payload starts with a roster and seed. Each tick stores external
     // fixture edits and controller commands followed by the expected snapshot.
@@ -113,7 +114,7 @@ namespace SpellBrawl.Tests
                         jump=Flag(),cast=Int(),seq=Int() });
                 }
                 match.Step(dt);
-                Verify(match.Snapshot(),roster);
+                Verify(match.Snapshot(),roster,match);
                 foreach(var p in match.players)
                 {
                     Position(p); Check(p.hp,"health"); Check(p.vx,"vx"); Check(p.vy,"vy"); Check(p.vz,"vz");
@@ -125,7 +126,7 @@ namespace SpellBrawl.Tests
             return steps;
         }
 
-        void Verify(MatchState state, Player[] roster)
+        void Verify(MatchState state, Player[] roster, Match match)
         {
             Check(state.map,"map"); Check(state.time,"time"); Check(state.radius,"radius");
             Check(state.winner!=null,"result");
@@ -152,7 +153,10 @@ namespace SpellBrawl.Tests
                 Check(p.hp,"hp"); Check(p.maxHp,"max hp"); Check(p.healed,"healing"); Check(p.shield,"shield"); Cooldowns(p);
                 Check(p.alive,"alive"); Check(p.bot,"bot"); Check(p.outside,"outside"); Check(p.haste,"haste");
                 Check(p.slow,"slow"); Check(p.phase,"phase"); Check(p.ice,"ice"); Check(p.stun,"stun");
-                Check(p.silence,"silence"); Check(p.root,"root"); Check(p.reflect,"reflect"); Check(p.rage,"rage");
+                Check(p.silence,"silence");
+                // SBR1 used the root bit for both snares and hook movement locks.
+                Check(p.root || match.Active(match.players[i],"hook"),"root");
+                Check(p.reflect,"reflect"); Check(p.rage,"rage");
             }
             Size(state.shots.Length,"projectiles");
             foreach(var s in state.shots)

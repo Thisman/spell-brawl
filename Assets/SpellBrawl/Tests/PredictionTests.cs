@@ -262,7 +262,9 @@ namespace SpellBrawl.Tests
             var final=Render(355);
             Assert.AreEqual(target.hp,final.players[1].hp);
             Assert.AreEqual(0,client.ActiveImpacts);
-            Assert.LessOrEqual(final.players[1].vx,3.8);
+            Assert.IsFalse(final.events.Any(e=>e.kind=="contact"));
+            Assert.Greater(final.players[1].vx,0);
+            Assert.LessOrEqual(final.players[1].vx,B.vx,"Confirmation must not add another impulse");
         }
 
         [Test]
@@ -299,7 +301,7 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
-        public void HookLaunchesTowardOwnerAndAppliesRoot()
+        public void HookLaunchesTowardOwnerWithItsOwnStatus()
         {
             Begin("B",distance:8);
             Send(Action(2));
@@ -310,7 +312,9 @@ namespace SpellBrawl.Tests
             Assert.Less(q.pushX,0);
             Assert.Greater(q.y,0);
             Assert.Greater(q.vy,0);
-            Assert.IsTrue(q.root);
+            Assert.AreEqual("A",q.hookOwner);
+            Assert.IsFalse(q.root);
+            Assert.IsFalse(q.pulled);
         }
 
         [Test]

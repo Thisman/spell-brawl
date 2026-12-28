@@ -31,6 +31,7 @@ namespace SpellBrawl.Tests
 
         [TestCase("stun",    false, false, false)]
         [TestCase("root",    false, true,  true)]
+        [TestCase("hook",    false, true,  true)]
         [TestCase("silence", true,  true,  false)]
         [TestCase("disarm",  true,  false, true)]
         [TestCase("slow",    true,  true,  true)]
@@ -77,27 +78,68 @@ namespace SpellBrawl.Tests
 
         [TestCase(2,10, .48)]
         [TestCase(3, 9,1.70)]
-        public void HookAndSnareApplyTheSameRoot(int slot, int damage, double seconds)
+        public void HookAndSnareHaveIndependentTimers(int slot, int damage, double seconds)
         {
             Cast(Caster,slot);
             for (int i=0; i<10 && Target.hp==Target.maxHp; ++i) match.Step();
             Assert.AreEqual(Target.maxHp-damage,Target.hp);
-            Assert.IsTrue(Status.root);
-            Assert.AreEqual(slot==2,Status.pulled);
+            Assert.AreEqual(slot==3,Status.root);
+            Assert.IsFalse(Status.pulled);
             if (slot==2)
             {
                 Assert.Less(Target.x,6);
                 match = Checkpoint.Decode(Checkpoint.Encode(match));
-                Assert.AreEqual(-1,Status.pullX,1e-6);
+                Assert.AreEqual(Caster.id,Status.hookOwner);
+                Assert.AreEqual(0,Status.pullX);
                 Assert.AreEqual(0,Status.pullZ,1e-6);
             }
             Advance((int)(seconds/Match.Tick)-1);
-            Assert.IsTrue(Status.root);
+            Assert.AreEqual(slot==3,Status.root);
+            Assert.AreEqual(slot==2 ? Caster.id : null,Status.hookOwner);
             Advance(2);
+            Assert.IsNull(Status.hookOwner);
             Assert.IsFalse(Status.root);
             Assert.IsFalse(Status.pulled);
             Assert.AreEqual(0,Status.pullX);
             Assert.AreEqual(0,Status.pullZ);
+        }
+
+        [Test]
+        public void OnlyAnotherHookTransfersTheChainAfterRestore()
+        {
+            match = new Match(new[] { Caster,Target,new Player { id="C" } },random:()=>.5);
+            Caster.x = Caster.z = Target.z = 0;
+            Target.x = 6;
+            var other=match.players[2];
+            other.x=12;
+            other.z=0;
+            Cast(Caster,2);
+            Advance(6);
+            match.Hit(other,Target,"ray",1);
+            match=Checkpoint.Decode(Checkpoint.Encode(match));
+            Assert.AreEqual("A",Status.hookOwner);
+            Assert.AreEqual("C",Target.lastHit.id);
+            match.Shoot(match.players[2],"hook","hook",-1,0,31,26,.55,10,0);
+            Advance(11);
+            Assert.AreEqual("C",Status.hookOwner);
+            Assert.Greater(Target.pushX,0);
+            Assert.IsFalse(Status.root || Status.pulled);
+            Advance(16);
+            Assert.IsNull(Status.hookOwner);
+        }
+
+        [Test]
+        public void BlinkBreaksTheChainWithoutRemovingASnare()
+        {
+            Cast(Caster,2);
+            Advance(6);
+            Assert.AreEqual(Caster.id,Status.hookOwner);
+            match.Buff(Target,"root",1.7);
+            Assert.IsFalse(Status.root);
+            Cast(Target,3);
+            Assert.IsNull(Status.hookOwner);
+            Assert.IsTrue(Status.root);
+            Assert.AreEqual(0,Target.pushX);
         }
 
         [Test]

@@ -1,16 +1,17 @@
 using System;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace SpellBrawl
 {
-    // Four reusable billboards stay at the sampled positions as the mage moves.
+    // Sample the animated skin into a ring of meshes. Each pose stays in world
+    // space while the mage moves, turns or changes size.
     internal sealed class MageAfterimages : IDisposable
     {
         const float Interval = .085f, Lifetime = .33f;
-        // Same top-down warp clip as SpellClips. Texture coordinates start at the bottom.
-        const int WarpStart = 94, WarpFrames = 12, Columns = 8, Rows = 26;
         internal const int Count = 4;
         readonly Transform owner;
+        readonly SkinnedMeshRenderer surface;
         readonly Image[] trail = new Image[Count];
         Vector3 last;
         int next;
@@ -19,45 +20,49 @@ namespace SpellBrawl
         sealed class Image
         {
             public readonly MeshRenderer renderer;
+            public readonly Mesh pose = new Mesh { name = "Mage afterimage" };
             readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
             public Vector3 position;
             public float age = Lifetime;
-            float diameter;
+            Quaternion rotation;
+            float scale, opacity;
 
-            public Image(MeshRenderer renderer, Mesh quad, float stage)
+            public Image(MeshRenderer renderer, Texture paint, float stage)
             {
                 this.renderer = renderer;
                 renderer.enabled = false;
-                renderer.GetComponent<MeshFilter>().sharedMesh = quad;
+                pose.MarkDynamic();
+                renderer.GetComponent<MeshFilter>().sharedMesh = pose;
                 renderer.gameObject.SetActive(true);
-                // Cover the quad at any camera angle, even when the owner turns.
-                renderer.localBounds = new Bounds(Vector3.zero, Vector3.one * 1.5f);
+                block.SetTexture("_MainTex",paint);
                 block.SetFloat("_Stage",stage);
             }
 
-            public void Start(Vector3 origin, float scale, float brightness)
+            public void Capture(SkinnedMeshRenderer source, float visibility)
             {
-                position = origin;
-                diameter = 1.9f * scale;
+                // Bake in local units. The echo transform restores the sampled
+                // world scale, including the battle prefab's 0.77 scale.
+                source.BakeMesh(pose,true);
+                var root = source.transform;
+                position = root.position;
+                rotation = root.rotation;
+                scale = root.lossyScale.y;
+                opacity = .57f * visibility;
                 age = 0;
-                block.SetFloat("_Brightness",brightness);
                 renderer.enabled = false;
             }
 
-            public void Advance(float dt, Vector3 current, float scale)
+            public void Advance(float dt, Vector3 current, float ownerScale)
             {
                 if (age >= Lifetime) return;
                 age += dt;
                 float t = Mathf.Clamp01(age / Lifetime);
                 float distance = Vector3.Distance(current,position);
-                float alpha = .68f * (1-t) * Mathf.SmoothStep(0,1,distance/.65f);
-                renderer.enabled = alpha > .005f;
+                float alpha = opacity * (1-t) * Mathf.SmoothStep(0,1,distance/.65f);
+                renderer.enabled = alpha > .001f;
                 if (!renderer.enabled) return;
-                // Preserve world size and height even across a rage transition.
-                renderer.transform.position = position + Vector3.up * (.5f * diameter);
-                renderer.transform.localScale = Vector3.one * (diameter/scale);
-                int cell = WarpStart + Mathf.Min(WarpFrames-1, (int)(t*WarpFrames));
-                block.SetVector("_Cell",new Vector4(cell%Columns,Rows-1-cell/Columns,0,0));
+                renderer.transform.SetPositionAndRotation(position,rotation);
+                renderer.transform.localScale = Vector3.one * (scale/ownerScale);
                 block.SetFloat("_Opacity",alpha);
                 renderer.SetPropertyBlock(block);
             }
@@ -66,12 +71,12 @@ namespace SpellBrawl
         public MageAfterimages(MageModel mage)
         {
             owner = mage.transform;
+            surface = mage.Current.surface;
             if (mage.trailRenderers.Length != Count || Array.Exists(mage.trailRenderers,r => !r))
                 throw new InvalidOperationException("The battle mage needs four assigned trail renderers.");
-            var quad = mage.shadow.GetComponent<MeshFilter>().sharedMesh;
-            float stage = mage.Stage;
+            var paint = surface.sharedMaterial.mainTexture;
             for (int i=0; i<trail.Length; ++i)
-                trail[i] = new Image(mage.trailRenderers[i],quad,stage);
+                trail[i] = new Image(mage.trailRenderers[i],paint,mage.Stage);
             Clear();
         }
 
@@ -87,7 +92,7 @@ namespace SpellBrawl
             last = owner.position;
         }
 
-        public void Tick(float dt, bool accelerated, float brightness)
+        public void Tick(float dt, bool accelerated, float visibility)
         {
             Vector3 position = owner.position;
             if ((position - last).sqrMagnitude > 9) Clear(); // Teleport or demo restart.
@@ -98,7 +103,7 @@ namespace SpellBrawl
             if (!accelerated || elapsed < Interval) return;
             var previous = trail[(next + Count - 1) % Count];
             if (previous.age < Lifetime && (previous.position - position).sqrMagnitude < .16f) return;
-            trail[next].Start(position,scale,brightness);
+            trail[next].Capture(surface,visibility);
             next = (next + 1) % Count;
             elapsed = 0;
         }
@@ -108,14 +113,17 @@ namespace SpellBrawl
             foreach (var image in trail)
             {
                 var renderer = image.renderer;
-                if (!renderer) continue;
-                renderer.enabled = false;
-                renderer.SetPropertyBlock(null);
-                renderer.ResetLocalBounds();
-                renderer.GetComponent<MeshFilter>().sharedMesh = null;
-                renderer.transform.localPosition = Vector3.zero;
-                renderer.transform.localScale = Vector3.one;
-                renderer.gameObject.SetActive(false);
+                if (renderer)
+                {
+                    renderer.enabled = false;
+                    renderer.SetPropertyBlock(null);
+                    renderer.GetComponent<MeshFilter>().sharedMesh = null;
+                    renderer.transform.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity);
+                    renderer.transform.localScale = Vector3.one;
+                    renderer.gameObject.SetActive(false);
+                }
+                if (Application.isPlaying) Object.Destroy(image.pose);
+                else Object.DestroyImmediate(image.pose);
             }
         }
     }

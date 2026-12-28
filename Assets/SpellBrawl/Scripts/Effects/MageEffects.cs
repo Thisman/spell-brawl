@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityEngine;
 using static System.Math;
 
 namespace SpellBrawl
@@ -7,20 +6,23 @@ namespace SpellBrawl
     public sealed partial class SpellView
     {
         readonly Dictionary<string,double> rootStart = new Dictionary<string,double>();
-        Vector3 right, up;
 
-        void DrawConditions(PlayerState[] roster, double dt)
+        void DrawConditions(PlayerState[] roster, double dt, IReadOnlyDictionary<string,MageModel> models)
         {
-            right = view.transform.right;
-            up = view.transform.up;
             foreach (var p in roster)
             {
                 if (!p.alive || !p.root) rootStart.Remove(p.id ?? "");
                 if (!p.alive) continue;
                 Status(p,dt);
-                if (p.frozen) Freeze(p);
                 if (p.root) Roots(p);
-                if (p.silence || p.disarmed) Overhead(p);
+                int icons = WorldView.IconCount(p);
+                if (p.stun || icons>0)
+                {
+                    // Standalone spell previews can run without a character model.
+                    double height = models != null && p.id != null && models.TryGetValue(p.id,out var model)
+                        ? model.StandingHeight : 2;
+                    Overhead(p,height,icons);
+                }
                 if (p.pulled) PullDirection(p);
             }
         }
@@ -30,53 +32,38 @@ namespace SpellBrawl
             string key = p.id ?? "";
             if (!rootStart.TryGetValue(key,out double start)) rootStart[key] = start = clock;
             double age = clock-start;
-            double grow = .38+.62*Min(1,age/.22);
-            // Keep the expanding, branching portion of the warp anchored to the feet.
-            int frame = 5+(int)(age*Fps)%5;
-            Mark(p,warp.start+frame,0,.49*grow,2.1*grow,1.35*grow,"#90ff66");
-            Mark(p,StatusShape(Ring),0,.14*grow,1.46*grow,.51*grow,"#a4ff59",.92);
+            double grow = .8+.2*Min(1,age/.22);
+            // Both stamps use the same top-down Warp ring. Its full 48px
+            // canvas includes the outer sparks, the cropped core spans 26px.
+            FloorMark(p,StatusShape(RootRing),1.55*grow*48/26,"#90ff66",.8,angle:Floor(age*Fps)*.06);
+            FloorMark(p,StatusShape(Ring),1.55*grow,"#a4ff59",.96);
         }
 
-        void Freeze(PlayerState p)
+        void Overhead(PlayerState p, double height, int icons)
         {
-            static double Noise(double i) => Fract(Sin(i*189.175)*18329.34);
-            double cold = Clamp01(p.freeze);
-            double size = (.92+.74*cold)*Tile/frost.size;
-            int frame = 3+(int)(clock*Fps)%4;
-            Mark(p,frost.start+frame,0,.21+.16*cold,size,size*(.58+.22*cold),Cyan,.65+.35*cold);
-            int flakes = 4+(int)(4*cold);
-            for (int i=0; i<flakes; i++)
+            if (p.stun)
             {
-                double fall = Fract(clock*(.63+.33*Noise(i))+i*.618);
-                double x = (i%2==0 ? 1 : -1)*(.44+.42*Noise(i+12))+.09*Cos(fall*7+i);
-                double side = (.21+.13*cold)*Sin(PI*fall);
-                Mark(p,StatusShape(Block),x,.22+(1-fall)*1.62,side,side,Cyan,Min(1,side*6));
+                int cell = stun.start+(int)(clock*Fps)%stun.count;
+                Sign(p,cell,0,height+.39,.76*Tile/stun.size);
+                height += .82;
             }
-        }
-
-        void Overhead(PlayerState p)
-        {
-            // Two active signs share a row but never replace or cover one another.
-            double offset = p.silence && p.disarmed ? .43 : 0;
-            double height = 2.64+.045*Sin(clock*4);
-            if (p.silence) Mark(p,WarningSign,-offset,0,.72,.72,lift:height);
-            if (p.disarmed)
+            double offset = -.31*(icons-1);
+            double lift = height+.34+.025*Sin(clock*4);
+            void Icon(int cell, double side = .54)
             {
-                double size = .69+.045*Sin(clock*8);
-                Mark(p,FailureSign,offset,0,size,size,lift:height);
+                Sign(p,cell,offset,lift,side);
+                offset += .62;
             }
+            if (p.silence) Icon(SilenceIcon);
+            if (p.disarmed) Icon(DisarmIcon,.51+.025*Sin(clock*8));
+            if (WorldView.ShowShield(p)) Icon(ShieldIcon);
+            if (p.reflect) Icon(MirrorIcon);
         }
 
         void PullDirection(PlayerState p)
         {
             if (p.pullX==0 && p.pullZ==0) return;
-            Vector3 origin = WorldView.Position(p)+Vector3.up*(.83f*MageModel.VisualScale(p.rage));
-            Vector3 delta = new Vector3((float)p.pullX,0,-(float)p.pullZ);
-            Vector3 d = view.WorldToScreenPoint(origin+delta)-view.WorldToScreenPoint(origin);
-            double angle = Atan2(d.y,d.x);
-            double radius = .94+.12*Sin(clock*10);
-            Mark(p,StatusShape(Shard),Cos(angle)*radius,Sin(angle)*radius,.71,.71,
-                Cyan,angle:angle,lift:.83);
+            FloorMark(p,Arrow,.97,Cyan,1,1.24,Atan2(-p.pullZ,p.pullX));
         }
     }
 }
