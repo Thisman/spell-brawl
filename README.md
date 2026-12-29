@@ -1,7 +1,7 @@
 <p align="right"><strong>Русский</strong> · <a href="./Assets/SpellBrawl/Documentation~/README.en.md" lang="en">English</a></p>
 
 <p align="center">
-  <a href="https://melongeno.itch.io/spell-brawl"><img src="./Assets/SpellBrawl/Documentation~/readme/hero.svg" width="100%" alt="Spell Brawl — дуэль двух магов над ареной. Открыть игру на itch.io"></a>
+  <a href="https://melongeno.itch.io/spell-brawl"><img src="./Assets/SpellBrawl/Documentation~/readme/hero.png" width="100%" alt="Spell Brawl — ледяной луч Лотти сталкивается с пламенем Вулкрела над ареной. Открыть игру на itch.io"></a>
 </p>
 
 <p align="center">

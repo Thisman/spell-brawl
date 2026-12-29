@@ -1,7 +1,7 @@
 <p align="right"><a href="../../../README.md" lang="ru">Русский</a> · <strong>English</strong></p>
 
 <p align="center">
-  <a href="https://melongeno.itch.io/spell-brawl"><img src="./readme/hero.svg" width="100%" alt="Spell Brawl — two mages duel above the arena. Open the game on itch.io"></a>
+  <a href="https://melongeno.itch.io/spell-brawl"><img src="./readme/hero.png" width="100%" alt="Spell Brawl — Lotti’s ice beam meets Vulkrel’s flames above the arena. Open the game on itch.io"></a>
 </p>
 
 <p align="center">
