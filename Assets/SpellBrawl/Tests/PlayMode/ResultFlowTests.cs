@@ -16,6 +16,12 @@ namespace SpellBrawl.PlayTests
                 session.Pick(i,session.Room.choices[0],now);
             session.Update(now+4);
             var battle = session.Battle;
+            // Remove equipment modifiers. A defeated mage deals more damage
+            // than the winner, but ties all the other eliminated mages on KOs.
+            var players = battle.players;
+            players[0].picks = players[1].picks = players[2].picks = System.Array.Empty<string>();
+            battle.Hit(players[0],players[1],"bolt",6.7);
+            battle.Hit(players[2],players[1],"bolt",11.3);
             for (int i = 1; i < battle.players.Length; ++i)
                 battle.Kill(battle.players[i],battle.players[0]);
             session.Update(now+4.1);
@@ -24,6 +30,11 @@ namespace SpellBrawl.PlayTests
             Assert.IsNotNull(scores);
             Assert.AreEqual("local",scores[0].id);
             Assert.AreEqual(9,scores[0].kills);
+            Assert.AreEqual(players[2].id,scores[1].id);
+            var panel = ScreenRoot("Battle").Q("score-panel");
+            Assert.AreEqual("7",panel.Q("score0").Q<Label>("damage").text);
+            Assert.AreEqual("11",panel.Q("score1").Q<Label>("damage").text);
+            Assert.AreEqual("0",panel.Q("score2").Q<Label>("damage").text);
         }
 
         static void Submit(VisualElement panel, string name)

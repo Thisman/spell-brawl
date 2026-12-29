@@ -166,6 +166,7 @@ namespace SpellBrawl
     [Serializable]
     public sealed class PlayerState : Fighter
     {
+        public double damageDealt;
         public bool haste, slow, phase, ice, stun, silence, root, reflect, rage;
         public bool boost, sanctuary, veil, frozen, poisoned, disarmed, pulled;
         public string hookOwner;
@@ -208,6 +209,7 @@ namespace SpellBrawl
     {
         public string map;
         public double time, radius;
+        public bool hasDamageTotals;
         public PlayerState[] players;
         public ShotState[] shots;
         public ZoneState[] zones;

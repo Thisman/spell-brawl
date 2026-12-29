@@ -19,7 +19,7 @@ namespace SpellBrawl
             Text(root,"summary",summary+"    ·    "+Timer(frame.time));
             Text(root,"player",T("Маг","Mage"));
             Text(root,"kills",T("Выбито","KOs"));
-            Text(root,"health",T("Здоровье","Health"));
+            Text(root,"damage-title",T("Урон","Damage"));
 
             var table = root.Q("score-table");
             for (int i = 0; i < 10; ++i)
@@ -32,7 +32,7 @@ namespace SpellBrawl
                 Picture(row.Q("state"),Icons.Menu(p.alive ? Icon.Crown : Icon.Skull));
                 Text(row,"mage",PlayerName(p)+(p == Me ? T(" · Вы"," · You") : ""));
                 Text(row,"kos",p.kills.ToString());
-                Text(row,"hp",p.hp.ToString());
+                Text(row,"damage",frame.hasDamageTotals ? Math.Floor(p.damageDealt+.5).ToString() : "—");
             }
 
             bool solo = online == null, waiting = !solo && !online.IsHost;

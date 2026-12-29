@@ -221,7 +221,7 @@ namespace SpellBrawl.Server
 
         void Snapshot(Match match)
         {
-            last=match.Snapshot();
+            last=match.Snapshot(last);
             encoded=null;
             battle=last.winner==null ? match : null;
             if (last.winner!=null) phase="results";

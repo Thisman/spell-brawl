@@ -213,7 +213,7 @@ namespace SpellBrawl.Server
             }
             data["frame"]=new
             {
-                t="state",frame.map,frame.time,frame.radius,frame.players,frame.shots,frame.zones,frame.winner,
+                t="state",frame.map,frame.time,frame.radius,frame.players,frame.shots,frame.zones,frame.winner,frame.hasDamageTotals,
                 events=predict ? Array.Empty<BattleEvent>() : rows.SelectMany(row=>row.events).ToArray()
             };
             return Protocol.Serialize(data);

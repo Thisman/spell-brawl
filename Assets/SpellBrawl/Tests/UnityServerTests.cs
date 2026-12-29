@@ -136,6 +136,45 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
+        public void DamageTotalsSurviveRestartAndResumeWithoutEventHistory()
+        {
+            using var g=new Game();
+            string host=g.Call(0,"create",new {fill=false}).Str("id");
+            g.Call(1,"join");
+            g.Draft(2);
+            // Close the distance between the two spawns and land one basic attack.
+            for (int i=0;i<16;i++)
+            {
+                g.now+=.1;
+                g.Call(0,"sync",new {move=new {z=-1}});
+                g.Call(1,"sync");
+            }
+            g.now+=.1;
+            g.Call(0,"sync",new {actions=new[]{new {seq=1,cast=0,az=-1}}});
+            g.now+=1.3;
+            var hit=g.Call(0,"sync").Field("frame").Items("events").Single(e=>e.Str("kind")=="hit");
+            Assert.AreEqual(host,hit.Str("owner"));
+            double damage=hit.Number("applied");
+            Assert.Greater(damage,0);
+
+            g.Restart();
+            g.FinishDuelInLava();
+            for (int i=0;i<2;++i)
+            {
+                var result=g.Call(i,"resume",new {protocol=2});
+                Assert.IsEmpty(result.Items("eventRows"));
+                Assert.IsNull(result.Str("sim"));
+                var frame=result.Field("frame");
+                Assert.IsTrue(frame.Flag("hasDamageTotals"));
+                Assert.AreEqual(damage,frame.Items("players").Single(p=>p.Str("id")==host).Number("damageDealt"),1e-8);
+                Assert.AreEqual(0,frame.Items("players").Single(p=>p.Str("id")!=host).Number("damageDealt"));
+            }
+            g.Call(0,"lobby");
+            g.Draft(2);
+            Assert.IsTrue(g.Call(0,"sync").Field("frame").Items("players").All(p=>p.Number("damageDealt")==0));
+        }
+
+        [Test]
         public void TenPlayersCanStartWithoutBots()
         {
             using var g=new Game();

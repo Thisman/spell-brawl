@@ -366,6 +366,32 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
+        public void FinalDamageReplacesPredictionAndFollowsTheLocalSeat()
+        {
+            client.Join("ABC23","Guest",0,0);
+            client.Update(0);
+            response.Body=CheckpointReply(1,0,0);
+            client.Update(.01);
+            Assert.IsTrue(client.Predicting);
+            client.Update(.16);
+
+            MatchState result=null;
+            client.Frame+=frame=>result=frame;
+            response.Body=@"{""id"":""guest"",""rev"":2,""round"":7,
+                ""room"":{""code"":""ABC23"",""phase"":""results"",""host"":""other"",
+                        ""players"":[{""id"":""other""},{""id"":""guest""}]},
+                ""frame"":{""winner"":{""id"":""other""},""hasDamageTotals"":true,
+                         ""players"":[{""id"":""other"",""damageDealt"":120},
+                                    {""id"":""guest"",""alive"":false,""damageDealt"":73.25}]}}";
+            client.Update(.17);
+            Assert.IsFalse(client.Predicting);
+            Assert.IsTrue(result.hasDamageTotals);
+            Assert.AreEqual(("guest",73.25),(result.players[0].id,result.players[0].damageDealt));
+            Assert.AreEqual(("other",120d),(result.players[1].id,result.players[1].damageDealt));
+            End(.18);
+        }
+
+        [Test]
         public void OverlappingPollsKeepNewestCheckpointAndDoNotDuplicateEvents()
         {
             int confirmed=0;

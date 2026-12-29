@@ -75,6 +75,39 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
+        public void DamageTotalsCountOnlyAppliedHitsAcrossSnapshots()
+        {
+            var match = Match.CreateSeeded(new[] {
+                new Player { id="a" }, new Player { id="b", bot=true }, new Player { id="c" }
+            },42);
+            var a = match.players[0];
+            var b = match.players[1];
+            b.shield = 5;
+            match.Hit(a,b,"bolt",2);
+            match.Hit(a,b,"bolt",8.25);
+            match.Health(b,3,true);
+            match.events.Add(new BattleEvent { kind="hit", owner="a", applied=12, predicted=true });
+            var first = match.Snapshot();
+            Assert.AreEqual(5.25,first.players[0].damageDealt);
+
+            Array.Reverse(first.players);
+            match = Checkpoint.Decode(Checkpoint.Encode(match));
+            a = match.players[0];
+            b = match.players[1];
+            match.Hit(b,a,"dart",2.5);
+            match.Hit(null,b,null,200); // Lava grants KO credit but no extra damage.
+            match.Hit(a,match.players[2],"bolt",200);
+            match.CheckWinner();
+            var final = match.Snapshot(first);
+            Assert.IsTrue(final.hasDamageTotals);
+            Assert.AreEqual(2,final.players[0].kills);
+            Assert.AreEqual(125.25,final.players[0].damageDealt);
+            Assert.AreEqual(2.5,final.players[1].damageDealt);
+            Assert.AreEqual(0,final.players[2].damageDealt);
+            Assert.IsFalse(match.Snapshot(new MatchState()).hasDamageTotals,"Legacy rooms have no running totals");
+        }
+
+        [Test]
         public void NoSurvivorsIsADraw()
         {
             var match = Match.CreateSeeded(Roster(2),1);

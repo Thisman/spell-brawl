@@ -18,6 +18,7 @@ namespace SpellBrawl
         readonly Dictionary<string, MageModel> models = new();
         readonly Dictionary<string, float> deaths = new();
         public MageAnimationSettings MageAnimation { get => mageAnimation; set => mageAnimation = value; }
+        internal bool PlayingDeath { get; private set; }
         public static Vector3 Position(Point p) => new Vector3((float)p.x,(float)p.y,(float)-p.z);
 
         // Berserk includes its own shield. The red rim already identifies it.
@@ -64,6 +65,7 @@ namespace SpellBrawl
             float death = -1)
         {
             view.transform.SetPositionAndRotation(position, Quaternion.Euler(pitch * Mathf.Rad2Deg, yaw * Mathf.Rad2Deg, 0));
+            PlayingDeath = false;
             Vector3 actor = Vector3.zero;
             foreach (var p in state.players)
             {
@@ -93,6 +95,7 @@ namespace SpellBrawl
                 if (p.id == focus) actor = location;
                 if (!p.alive)
                 {
+                    PlayingDeath = true;
                     mage.Tick(clock, dt, death: progress, deathDuration: MageAnimation.DeathDuration);
                     continue;
                 }

@@ -122,6 +122,33 @@ namespace SpellBrawl.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator VictoryWaitsForTheLastOpponentToDisappear()
+        {
+            yield return StartBattle(1);
+            var battle = session.Battle;
+            var players = battle.players;
+            var last = Read<Dictionary<string,MageModel>>(world,"models")[players[1].id];
+            for (int i=1;i<players.Length;++i) battle.Kill(players[i],players[0]);
+            session.Update(now+.1);
+            yield return null;
+            Assert.AreEqual("results",session.Room.phase);
+            Assert.AreEqual("local",session.State.winner.id);
+            Assert.IsTrue(last.gameObject.activeSelf);
+            Assert.IsNull(Read<PlayerState[]>(game,"scores"));
+            var results = ScreenRoot("Battle").Q("results");
+            float deadline = Time.realtimeSinceStartup+2;
+            while (last.gameObject.activeSelf && Time.realtimeSinceStartup<deadline)
+            {
+                Assert.AreEqual(DisplayStyle.None,results.style.display.value);
+                yield return null;
+            }
+            Assert.IsFalse(last.gameObject.activeSelf);
+            Assert.IsNotNull(Read<PlayerState[]>(game,"scores"));
+            yield return null;
+            Assert.AreEqual(DisplayStyle.Flex,results.style.display.value);
+        }
+
+        [UnityTest]
         public IEnumerator ZeroDelaySwitchesOnTheFirstFrame()
         {
             yield return StartBattle(0);
@@ -134,6 +161,12 @@ namespace SpellBrawl.PlayTests
             Assert.Greater(Read<int>(game,"watch"),0);
             Assert.IsFalse(models[players[0].id].gameObject.activeSelf);
             Assert.IsFalse(models[players[1].id].gameObject.activeSelf);
+            foreach (var p in players) if (p.alive) session.Battle.Kill(p,null);
+            session.Update(now+.2);
+            yield return null;
+            Assert.AreEqual("results",session.Room.phase);
+            Assert.IsEmpty(session.State.winner.id ?? "");
+            Assert.IsNotNull(Read<PlayerState[]>(game,"scores"));
         }
     }
 }

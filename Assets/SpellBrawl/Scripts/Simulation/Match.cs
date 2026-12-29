@@ -214,11 +214,26 @@ namespace SpellBrawl
             CheckWinner();
         }
 
-        public MatchState Snapshot()
+        // The authoritative room persists its last frame alongside the simulation
+        // checkpoint. Count hits here, before the network trims event history.
+        static double DamageDealt(string id, MatchState previous, BattleEvent[] hits)
+        {
+            double total = 0;
+            if (previous != null)
+                foreach (var player in previous.players)
+                    if (player.id == id) { total = player.damageDealt; break; }
+            foreach (var e in hits)
+                if (e.kind == "hit" && !e.predicted && e.owner != null && e.owner == id)
+                    total += e.applied;
+            return total;
+        }
+
+        public MatchState Snapshot(MatchState previous = null)
         {
             var frame = new MatchState
             {
                 map = map, time = Quantize(time), radius = Quantize(radius),
+                hasDamageTotals = !preview && (previous == null || previous.hasDamageTotals),
                 players = new PlayerState[players.Length], shots = new ShotState[shots.Count],
                 zones = new ZoneState[zones.Count], events = events.ToArray(), winner = winner
             };
@@ -233,6 +248,7 @@ namespace SpellBrawl
                     x = Quantize(p.x), y = Quantize(p.y), z = Quantize(p.z),
                     ax = Quantize(p.ax), az = Quantize(p.az), vx = Quantize(p.vx), vz = Quantize(p.vz),
                     hp = Ceiling(p.hp), maxHp = p.maxHp, alive = p.alive, picks = p.picks, kills = p.kills,
+                    damageDealt = frame.hasDamageTotals ? DamageDealt(p.id,previous,frame.events) : 0,
                     healed = Quantize(p.healed), shield = Ceiling(p.shield), outside = p.outside,
                     haste = Active(p,"haste"), slow = Active(p,"slow"), phase = Protected(p),
                     ice = Active(p,"ice"), stun = Active(p,"stun"), silence = Active(p,"silence"),

@@ -66,7 +66,7 @@ namespace SpellBrawl
 
         void Snapshot(double now)
         {
-            State = Battle.Snapshot();
+            State = Battle.Snapshot(State);
             Frame?.Invoke(State);
             if (State.winner != null)
             {

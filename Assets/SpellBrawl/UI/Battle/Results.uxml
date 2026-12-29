@@ -16,57 +16,57 @@
                 <ui:VisualElement name="score-header" class="row table-head">
                     <ui:Label name="player" class="stretch" text="Маг" />
                     <ui:Label name="kills" class="stat" text="Выбито" />
-                    <ui:Label name="health" class="stat" text="Здоровье" />
+                    <ui:Label name="damage-title" class="stat" text="Урон" />
                 </ui:VisualElement>
                 <ui:Instance name="score0" template="ScoreRow" class="row score stripe mine">
                     <ui:AttributeOverrides element-name="mage" text="Магистр Бум · Вы" />
                     <ui:AttributeOverrides element-name="kos" text="4" />
-                    <ui:AttributeOverrides element-name="hp" text="43" />
+                    <ui:AttributeOverrides element-name="damage" text="263" />
                 </ui:Instance>
                 <ui:Instance name="score1" template="ScoreRow" class="row score">
                     <ui:AttributeOverrides element-name="mage" text="Мистер Шмяк" />
                     <ui:AttributeOverrides element-name="kos" text="2" />
-                    <ui:AttributeOverrides element-name="hp" text="0" />
+                    <ui:AttributeOverrides element-name="damage" text="185" />
                 </ui:Instance>
                 <ui:Instance name="score2" template="ScoreRow" class="row score stripe">
                     <ui:AttributeOverrides element-name="mage" text="Сэр Кекс" />
                     <ui:AttributeOverrides element-name="kos" text="1" />
-                    <ui:AttributeOverrides element-name="hp" text="0" />
+                    <ui:AttributeOverrides element-name="damage" text="173" />
                 </ui:Instance>
                 <ui:Instance name="score3" template="ScoreRow" class="row score">
                     <ui:AttributeOverrides element-name="mage" text="Лорд Плюх" />
                     <ui:AttributeOverrides element-name="kos" text="1" />
-                    <ui:AttributeOverrides element-name="hp" text="0" />
+                    <ui:AttributeOverrides element-name="damage" text="104" />
                 </ui:Instance>
                 <ui:Instance name="score4" template="ScoreRow" class="row score stripe">
                     <ui:AttributeOverrides element-name="mage" text="Граф Бабах" />
                     <ui:AttributeOverrides element-name="kos" text="1" />
-                    <ui:AttributeOverrides element-name="hp" text="0" />
+                    <ui:AttributeOverrides element-name="damage" text="75" />
                 </ui:Instance>
                 <ui:Instance name="score5" template="ScoreRow" class="row score">
                     <ui:AttributeOverrides element-name="mage" text="Старик Тыквич" />
                     <ui:AttributeOverrides element-name="kos" text="0" />
-                    <ui:AttributeOverrides element-name="hp" text="0" />
+                    <ui:AttributeOverrides element-name="damage" text="68" />
                 </ui:Instance>
                 <ui:Instance name="score6" template="ScoreRow" class="row score stripe">
                     <ui:AttributeOverrides element-name="mage" text="Дед Салют" />
                     <ui:AttributeOverrides element-name="kos" text="0" />
-                    <ui:AttributeOverrides element-name="hp" text="0" />
+                    <ui:AttributeOverrides element-name="damage" text="49" />
                 </ui:Instance>
                 <ui:Instance name="score7" template="ScoreRow" class="row score">
                     <ui:AttributeOverrides element-name="mage" text="Магистр Кот" />
                     <ui:AttributeOverrides element-name="kos" text="0" />
-                    <ui:AttributeOverrides element-name="hp" text="0" />
+                    <ui:AttributeOverrides element-name="damage" text="32" />
                 </ui:Instance>
                 <ui:Instance name="score8" template="ScoreRow" class="row score stripe">
                     <ui:AttributeOverrides element-name="mage" text="Барон Ух" />
                     <ui:AttributeOverrides element-name="kos" text="0" />
-                    <ui:AttributeOverrides element-name="hp" text="0" />
+                    <ui:AttributeOverrides element-name="damage" text="12" />
                 </ui:Instance>
                 <ui:Instance name="score9" template="ScoreRow" class="row score">
                     <ui:AttributeOverrides element-name="mage" text="Сэр Перчик" />
                     <ui:AttributeOverrides element-name="kos" text="0" />
-                    <ui:AttributeOverrides element-name="hp" text="0" />
+                    <ui:AttributeOverrides element-name="damage" text="0" />
                 </ui:Instance>
             </ui:VisualElement>
             <ui:Instance name="home" template="Button" class="result-action">

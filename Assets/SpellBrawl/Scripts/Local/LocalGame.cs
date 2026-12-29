@@ -284,9 +284,10 @@ namespace SpellBrawl
             }
             clock += dt;
             Blend(Clamp01((t-sampleTime)/sampleLength));
-            UpdateOutcome();
+            UpdateSpectator();
             if (CanControl) CameraControl(dt);
             DrawWorld(dt);
+            ShowResultsWhenReady();
         }
 
         double nextPick;
@@ -384,9 +385,7 @@ namespace SpellBrawl
             }
         }
 
-        // A final snapshot may be the last one received. Advance the camera
-        // and results on the local clock even if no more snapshots arrive.
-        void UpdateOutcome()
+        void UpdateSpectator()
         {
             if (scores != null) return;
             if (Dying && DeathProgress < 1) return;
@@ -396,12 +395,18 @@ namespace SpellBrawl
                 int next = Array.FindIndex(frame.players, p=>p.alive);
                 if (next >= 0) watch = next;
             }
-            if (frame.winner == null) return;
+        }
+
+        // Render starts and advances witnessed deaths even after snapshots stop.
+        // A client reconnecting directly to the scoreboard has none to replay.
+        void ShowResultsWhenReady()
+        {
+            if (frame?.winner == null || scores != null || Dying || (world && world.PlayingDeath)) return;
             popup = Popup.None;
             audioFx.Play(frame.winner.id == Me.id ? "win" : "lose");
             scores = (PlayerState[])frame.players.Clone();
             Array.Sort(scores, (a,b)=>a.alive != b.alive ? b.alive.CompareTo(a.alive) :
-                a.kills != b.kills ? b.kills.CompareTo(a.kills) : b.hp.CompareTo(a.hp));
+                a.kills != b.kills ? b.kills.CompareTo(a.kills) : b.damageDealt.CompareTo(a.damageDealt));
             overlay = false;
             MouseMode();
         }

@@ -18,7 +18,7 @@
     top: 0; bottom: 0; left: 0; right: 0;
     padding: 8px;
 }
-.spell:hover .spell-face, .spell:focus .spell-face {
+.can-hover .spell:hover .spell-face, .spell:focus .spell-face {
     background-color: var(--face);
     border-color: var(--honey);
 }
@@ -41,7 +41,7 @@
     flex-shrink: 0;
 }
 .spell #rim { background-color: var(--rule); }
-.spell:hover #rim, .spell:focus #rim { background-color: var(--honey); }
+.can-hover .spell:hover #rim, .spell:focus #rim { background-color: var(--honey); }
 .spell #description { flex-grow: 1; font-size: 16px; }
 .spell #kind { -unity-background-image-tint-color: var(--mint); }
 .spell #cooldown { -unity-text-align: middle-left; font-size: 15px; color: var(--mint); }
