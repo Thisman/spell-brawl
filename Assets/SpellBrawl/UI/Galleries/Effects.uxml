@@ -23,44 +23,52 @@
                     <ui:AttributeOverrides element-name="button-slot" caption="Вместе" />
                 </ui:Instance>
             </ui:VisualElement>
-            <ui:VisualElement name="effects" picking-mode="Ignore">
-                <ui:Instance name="stun" template="EffectRow" class="effect-row">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Оглушение" icon="shuffle" />
-                </ui:Instance>
-                <ui:Instance name="freeze" template="EffectRow" class="effect-row">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Заморозка" icon="blizzard" />
-                </ui:Instance>
-                <ui:Instance name="poison" template="EffectRow" class="effect-row">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Отравление" icon="dart" />
-                </ui:Instance>
-                <ui:Instance name="root" template="EffectRow" class="effect-row checked">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Обездвиживание" icon="rootfield" />
-                </ui:Instance>
-                <ui:Instance name="silence" template="EffectRow" class="effect-row">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Молчание" icon="mute" />
-                </ui:Instance>
-                <ui:Instance name="disarm" template="EffectRow" class="effect-row">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Обезоруживание" icon="Swords" />
-                </ui:Instance>
-                <ui:Instance name="pull" template="EffectRow" class="effect-row">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Притяжение" icon="vortex" />
-                </ui:Instance>
-                <ui:Instance name="haste" template="EffectRow" class="effect-row">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Ускорение" icon="rush" />
-                </ui:Instance>
-                <ui:Instance name="veil" template="EffectRow" class="effect-row">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Бесплотность" icon="veil" />
-                </ui:Instance>
-                <ui:Instance name="rage" template="EffectRow" class="effect-row">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Берсерк" icon="juggernaut" />
-                </ui:Instance>
-                <ui:Instance name="shield" template="EffectRow" class="effect-row">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Щит" icon="aegis" />
-                </ui:Instance>
-                <ui:Instance name="reflect" template="EffectRow" class="effect-row">
-                    <ui:AttributeOverrides element-name="button-slot" caption="Отражение" icon="mirror" />
-                </ui:Instance>
-            </ui:VisualElement>
+            <ui:ScrollView name="catalog-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
+                <ui:VisualElement name="effects" picking-mode="Ignore">
+                    <ui:Instance name="stun" template="EffectRow" class="effect-row">
+                        <ui:AttributeOverrides element-name="button-slot" caption="Оглушение" icon="shuffle" />
+                    </ui:Instance>
+                    <ui:Instance name="freeze" template="EffectRow" class="effect-row">
+                        <ui:AttributeOverrides element-name="button-slot" caption="Заморозка" icon="blizzard" />
+                    </ui:Instance>
+                    <ui:Instance name="poison" template="EffectRow" class="effect-row">
+                        <ui:AttributeOverrides element-name="button-slot" caption="Отравление" icon="dart" />
+                    </ui:Instance>
+                    <ui:Instance name="root" template="EffectRow" class="effect-row checked">
+                        <ui:AttributeOverrides element-name="button-slot" caption="Обездвиживание" icon="rootfield" />
+                    </ui:Instance>
+                    <ui:Instance name="silence" template="EffectRow" class="effect-row">
+                        <ui:AttributeOverrides element-name="button-slot" caption="Молчание" icon="mute" />
+                    </ui:Instance>
+                    <ui:Instance name="disarm" template="EffectRow" class="effect-row">
+                        <ui:AttributeOverrides element-name="button-slot" caption="Обезоруживание" icon="Swords" />
+                    </ui:Instance>
+                    <ui:Instance name="pull" template="EffectRow" class="effect-row">
+                        <ui:AttributeOverrides element-name="button-slot" caption="Притяжение" icon="vortex" />
+                    </ui:Instance>
+                    <ui:Instance name="haste" template="EffectRow" class="effect-row">
+                        <ui:AttributeOverrides element-name="button-slot" caption="Ускорение" icon="rush" />
+                    </ui:Instance>
+                    <ui:Instance name="veil" template="EffectRow" class="effect-row">
+                        <ui:AttributeOverrides element-name="button-slot" caption="Бесплотность" icon="veil" />
+                    </ui:Instance>
+                    <ui:Instance name="rage" template="EffectRow" class="effect-row">
+                        <ui:AttributeOverrides element-name="button-slot" caption="Берсерк" icon="juggernaut" />
+                    </ui:Instance>
+                    <ui:Instance name="shield" template="EffectRow" class="effect-row">
+                        <ui:AttributeOverrides element-name="button-slot" caption="Щит" icon="aegis" />
+                    </ui:Instance>
+                    <ui:Instance name="reflect" template="EffectRow" class="effect-row">
+                        <ui:AttributeOverrides element-name="button-slot" caption="Отражение" icon="mirror" />
+                    </ui:Instance>
+                    <ui:Instance name="sheep" template="EffectRow" class="effect-row">
+                        <ui:AttributeOverrides element-name="button-slot" caption="Овечка" icon="sheep" />
+                    </ui:Instance>
+                    <ui:Instance name="dance" template="EffectRow" class="effect-row">
+                        <ui:AttributeOverrides element-name="button-slot" caption="Танец" icon="dance" />
+                    </ui:Instance>
+                </ui:VisualElement>
+            </ui:ScrollView>
         </ui:VisualElement>
         <ui:Instance name="playback" template="Playback" class="effect-controls" />
     </ui:VisualElement>

@@ -7,6 +7,27 @@ namespace SpellBrawl
     {
         const double FreezeTime = 2;
 
+        // Only the HP above the normal cap is unavailable. Keep that amount in
+        // the checkpointed effect map so refreshing the same spell never heals.
+        static void SuppressItems(Player p)
+        {
+            p.buffs.Remove("boost");
+            if (!p.Has("heart")) return;
+            p.buffs["sheep:hp"] = Math.Max(0,p.hp-BaseHealth);
+            p.maxHp = BaseHealth;
+            p.hp = Math.Min(p.hp,p.maxHp);
+        }
+
+        void ExpireSheep(Player p)
+        {
+            if (!p.buffs.TryGetValue("sheep",out double until) || until > time+1e-6) return;
+            p.buffs.Remove("sheep");
+            if (!p.buffs.TryGetValue("sheep:hp",out double reserve)) return;
+            p.buffs.Remove("sheep:hp");
+            p.maxHp = BaseHealth + HeartBonus;
+            if (p.alive) p.hp += reserve;
+        }
+
         // During AdvanceZone the output list is only partially built. In particular,
         // a healing pulse must see ice fields processed later in this same tick.
         List<Zone> EffectZones => nextZones.Count == 0 ? zones : nextZones;
@@ -105,10 +126,11 @@ namespace SpellBrawl
 
         // Ordinary input and spell movement are separate. A leap, a dash and
         // a blink only need permission to cast. External forces always apply.
-        bool CanAct(Player p, int slot) => !Active(p,"stun") &&
+        bool CanAct(Player p, int slot) => !Active(p,"stun") && !Active(p,"dance") && !Active(p,"sheep") &&
             !Active(p,slot == 0 ? "disarm" : "silence");
 
-        bool CanMove(Player p, double? cold) => !Active(p,"root") && !Active(p,"hook") && !Active(p,"stun") && cold != 1;
+        bool CanMove(Player p, double? cold) => !Active(p,"root") && !Active(p,"hook") &&
+            !Active(p,"stun") && !Active(p,"dance") && cold != 1;
         bool CanHeal(Player p) => !Freeze(p).HasValue;
     }
 }

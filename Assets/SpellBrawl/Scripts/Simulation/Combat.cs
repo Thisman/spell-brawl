@@ -76,6 +76,7 @@ namespace SpellBrawl
 
         public void Buff(Player p, string status, double seconds)
         {
+            if (status == "sheep" && !p.buffs.ContainsKey(status)) SuppressItems(p);
             p.buffs.TryGetValue(status,out double until);
             p.buffs[status] = Max(until,time+seconds);
         }

@@ -24,12 +24,13 @@ namespace SpellBrawl
         const float Frame = 1f/PoseRate, VeilOpacity = .2f;
         static readonly System.Random idle = new();
         MageCharacter hero;
+        SheepModel lamb;
         internal MageCharacter Current => hero;
         internal float StandingHeight { get; private set; }
-        Vector3 normalScale;
+        Vector3 normalScale, shadowScale;
         float remainder, lastAir;
         int stride, attack = -1;
-        bool running, jumping, dying, poseDirty, transparent, enlarged;
+        bool running, jumping, dancing, dying, poseDirty, transparent, enlarged;
         Vector3 glow;
         Material solid, ghost;
         MageAfterimages afterimages;
@@ -66,7 +67,11 @@ namespace SpellBrawl
 
         internal void Configure(int skin, int outfit, bool daylight)
         {
-            if (Outfit < 0) normalScale = transform.localScale;
+            if (Outfit < 0)
+            {
+                normalScale = transform.localScale;
+                if (shadow) shadowScale = shadow.localScale;
+            }
             else ClearEffects();
             afterimages?.Dispose();
             afterimages = null;
@@ -136,6 +141,25 @@ namespace SpellBrawl
             appearance.SetVector("_StatusGlow",glow);
             appearance.SetFloat("_Opacity",veil ? VeilOpacity : opacity);
             hero.surface.SetPropertyBlock(appearance);
+            if (lamb?.Visible == true) lamb.SetAppearance(hero.surface.sharedMaterial,appearance);
+        }
+
+        bool SetSheep(bool active)
+        {
+            if (active == (lamb?.Visible == true)) return false;
+            lamb ??= new SheepModel(body);
+            float ratio = active ? SheepModel.HeightRatio : 1;
+            float height = hero.surface.sharedMesh.bounds.size.y * ratio;
+            lamb.Show(active,Skin,height);
+            hero.gameObject.SetActive(!active);
+            StandingHeight = height * normalScale.y;
+            if (shadow) shadow.localScale = shadowScale * ratio;
+            // Baked echoes retain both the source rig and its texture.
+            afterimages?.Dispose();
+            afterimages = null;
+            if (active) attack = -1;
+            poseDirty = true;
+            return true;
         }
 
         public void Cast()
@@ -146,14 +170,17 @@ namespace SpellBrawl
 
         public void Tick(float t, float dt, float speed = 0, float air = 0, float death = -1f,
             bool accelerated = false, bool veiled = false, bool rage = false, float deathDuration = 3,
-            bool shielded = false, bool reflecting = false, float freeze = -1)
+            bool shielded = false, bool reflecting = false, float freeze = -1,
+            bool dance = false, bool sheep = false)
         {
+            bool changedForm = SetSheep(sheep && death < 0);
             if (death >= 0)
             {
                 if (!dying)
                 {
                     afterimages?.Clear();
                     attack = -1;
+                    dancing = false;
                     dying = true;
                 }
                 float count = Max(1,deathDuration*PoseRate);
@@ -184,22 +211,29 @@ namespace SpellBrawl
                     poseDirty = true;
                     SetAppearance(veiled,rage,1,effects);
                 }
-                else if (veiled != transparent || rage != enlarged || effects != glow)
+                else if (changedForm || veiled != transparent || rage != enlarged || effects != glow)
                     SetAppearance(veiled,rage,1,effects);
-                Animate(t,dt,speed,air);
+                if (sheep) lamb.Pose(t,speed,air,dance);
+                else Animate(t,dt,speed,air,dance);
                 if (!detail)
                 {
-                    if (accelerated) afterimages ??= new MageAfterimages(this);
+                    if (accelerated) afterimages ??= new MageAfterimages(this,sheep ? lamb : null);
                     afterimages?.Tick(dt,accelerated,veiled ? VeilOpacity : 1);
                 }
             }
             if (shadow) shadow.localPosition = Vector3.up * ((.032f-transform.position.y)/transform.localScale.y);
         }
 
-        void Animate(float t, float dt, float speed, float air)
+        void Animate(float t, float dt, float speed, float air, bool dance)
         {
-            bool moving = speed>.1f, airborne = air>.001f;
-            bool start = poseDirty || running!=moving || jumping!=airborne;
+            var clips = hero.motion.clips;
+            // Older local OpenGame imports have only the first five clips.
+            dance &= clips.Length > 5;
+            bool moving = !dance && speed>.1f, airborne = !dance && air>.001f;
+            bool start = dancing!=dance || (!dance && poseDirty) || running!=moving || jumping!=airborne;
+            if (dancing!=dance) stride = 0;
+            dancing = dance;
+            if (dance) attack = -1;
             poseDirty = false;
             running = moving;
             jumping = airborne;
@@ -208,7 +242,13 @@ namespace SpellBrawl
             if (!start && steps == 0 && dt > 0) return;
             remainder = Max(0,remainder-steps*Frame);
 
-            var clips = hero.motion.clips;
+            if (dance)
+            {
+                var frames = clips[5].frames;
+                stride = (stride+steps)%frames.Length;
+                hero.Pose(frames[stride]);
+                return;
+            }
             stride = moving ? (stride+steps)%clips[1].frames.Length : 0;
             var idle = clips[0].frames;
             int key = FloorToInt((t-remainder+IdlePhase/2.7f)*PoseRate+.0001f);
@@ -238,9 +278,10 @@ namespace SpellBrawl
 
         internal void ClearEffects()
         {
+            SetSheep(false);
             body.localPosition = Vector3.zero;
             body.gameObject.SetActive(true);
-            dying = running = jumping = poseDirty = false;
+            dying = running = jumping = dancing = poseDirty = false;
             attack = -1;
             stride = 0;
             lastAir = remainder = 0;
@@ -252,6 +293,7 @@ namespace SpellBrawl
         void OnDestroy()
         {
             afterimages?.Dispose();
+            lamb?.Dispose();
             if (!ghost) return;
             if (Application.isPlaying) Destroy(ghost);
             else DestroyImmediate(ghost);

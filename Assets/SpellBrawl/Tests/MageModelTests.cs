@@ -511,10 +511,52 @@ namespace SpellBrawl.Tests
                 float height = vertices.Max(v=>v.y)-vertices.Min(v=>v.y);
                 Assert.AreEqual(Heroes[i].height,height,.025f,actor.name);
                 var clips = actor.motion.clips;
-                CollectionAssert.AreEqual(new[]{"Idle","Run","Jump","Attack","Death"},clips.Select(c=>c.name));
+                CollectionAssert.AreEqual(new[]{"Idle","Run","Jump","Attack","Death","Dance"},clips.Select(c=>c.name));
+                Assert.AreEqual(46,clips[5].frames.Length,actor.name);
                 foreach (var clip in clips)
+                {
+                    Assert.AreEqual(MageModel.PoseRate,clip.fps,actor.name+" "+clip.name);
                     Assert.Greater(clip.frames.Length,1,actor.name+" "+clip.name);
+                }
             }
+        }
+
+        [Test]
+        public void DanceOverridesStrikesAndMotionUntilTheEffectEnds()
+        {
+            var mage = Create(170,false);
+            try
+            {
+                const float dt = 1f/MageModel.PoseRate;
+                foreach (var hero in Heroes)
+                {
+                    mage.Configure(hero.palette,hero.outfit,false);
+                    var actor = Active(mage);
+                    var clips = actor.motion.clips;
+                    var dance = clips[5].frames;
+                    void CheckPose(HeroMotion.Frame pose)
+                    {
+                        Assert.AreEqual(pose.root,actor.bones[0].localPosition,hero.name);
+                        for (int i=0; i<actor.bones.Length; ++i)
+                            Assert.Less(Quaternion.Angle(pose.rotations[i],actor.bones[i].localRotation),.1f,hero.name);
+                    }
+                    mage.Tick(0,0,5);
+                    mage.Cast();
+                    // Everyone starts on the same beat, even the caster or a moving target.
+                    for (int i=0; i<4*MageModel.PoseRate; ++i)
+                    {
+                        mage.Tick(i*dt,dt,i%2==0 ? 5 : 0,i%3==0 ? 1 : 0,dance:true);
+                        if (i==0 || i==22 || i==dance.Length || i==47) CheckPose(dance[i%dance.Length]);
+                    }
+                    mage.Tick(4,.001f,5);
+                    CheckPose(clips[1].frames[0]);
+                    mage.Tick(5,dt,dance:true);
+                    CheckPose(dance[0]);
+                    mage.Tick(6,dt,death:0,dance:true);
+                    CheckPose(clips[4].frames[0]);
+                }
+            }
+            finally { Object.DestroyImmediate(mage.gameObject); }
         }
 
         [TestCase(true, 0f)]
@@ -632,7 +674,7 @@ namespace SpellBrawl.Tests
                 const int rate = 12;
                 int hold = fps/rate;
                 foreach (var hero in Heroes)
-                foreach (string state in new[]{"idle","run","jump","attack","death"})
+                foreach (string state in new[]{"idle","run","jump","attack","death","dance"})
                 {
                     mage.Configure(hero.palette,hero.outfit,false);
                     if (state=="attack") mage.Cast();
@@ -644,7 +686,7 @@ namespace SpellBrawl.Tests
                     {
                         float t = (float)n/fps;
                         mage.Tick(t,n==0 ? 0 : 1f/fps,state=="run" ? 5 : 0,
-                            state=="jump" ? .2f+1.5f*t : 0,state=="death" ? t/3 : -1);
+                            state=="jump" ? .2f+1.5f*t : 0,state=="death" ? t/3 : -1,dance:state=="dance");
                         var pose = Pose();
                         if (n%hold == 0)
                         {

@@ -37,6 +37,40 @@ namespace SpellBrawl.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator ArrowsRevealTheCurrentCardInEveryTab()
+        {
+            yield return Open("SpellGallery");
+            gallery = Camera.main.GetComponent<SpellGallery>();
+            var root = TestScenes.Document("SpellGallery","Gallery").rootVisualElement;
+            var scroll = root.Q<ScrollView>("catalog-scroll");
+            var tiles = root.Q("tiles");
+            // Constrain the list even when the real catalog fits in the Game view.
+            scroll.style.maxHeight = 80;
+            int[] first = {0,Cards.UltimateStart,Cards.ItemStart,Cards.All.Length};
+            for (int tab=0; tab<3; ++tab)
+            {
+                Select(first[tab]);
+                yield return null;
+                yield return null;
+                foreach (int delta in new[] {-1,1})
+                {
+                    gallery.SendMessage("Next",delta);
+                    yield return null;
+                    yield return null;
+                    int index = delta<0 ? first[tab+1]-1 : first[tab];
+                    Assert.AreEqual(index,Read<SpellDemo>(gallery,"demo").index);
+                    var tile = tiles[index-first[tab]];
+                    Assert.IsTrue(tile.ClassListContains("primary"));
+                    if (Headless) continue;
+                    var viewport = scroll.contentViewport.worldBound;
+                    Assert.GreaterOrEqual(tile.worldBound.yMin,viewport.yMin-1);
+                    Assert.LessOrEqual(tile.worldBound.yMax,viewport.yMax+1);
+                    Assert.LessOrEqual(viewport.yMax,root.Q("divider").worldBound.yMin);
+                }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator SpellTabsUseSharedButtonsAndKeepMixedCaseInBothLanguages()
         {
             yield return Open("SpellGallery");
@@ -123,6 +157,16 @@ namespace SpellBrawl.PlayTests
                     Assert.AreEqual(id is "frost" or "blizzard",target.frozen,id);
                     Assert.AreEqual(id == "dart",target.poisoned,id);
                     Assert.AreEqual(id == "mute",target.silence,id);
+                    Assert.AreEqual(id == "sheep",target.sheep,id);
+                    Assert.AreEqual(id == "dance",caster.dance && target.dance,id);
+                    if (id=="slap") Assert.Greater(target.y,6);
+                    if (id=="anvil")
+                    {
+                        Assert.AreEqual(target.id,Frame.zones[0].target);
+                        yield return Show(demo,58);
+                        Assert.IsTrue(Frame.players[1].stun);
+                        Assert.IsEmpty(Frame.zones);
+                    }
                     Assert.AreEqual(id is "tether" or "vortex" or "blackhole",target.pulled,id);
                     Assert.IsFalse(target.disarmed,id);
                     if (id == "hook") Assert.Greater(target.z,-1.5);

@@ -108,7 +108,8 @@ namespace SpellBrawl
             foreach (var p in state.players)
                 if (p.alive) models[p.id].Tick(clock, dt, (float)Maps.Hypot(p.vx, p.vz), Mathf.Clamp01((float)p.y),
                     accelerated: p.haste || p.boost, veiled: p.veil, rage: p.rage,
-                    shielded: ShieldCoating(p), reflecting: p.reflect, freeze: p.frozen ? (float)p.freeze : -1);
+                    shielded: ShieldCoating(p), reflecting: p.reflect, freeze: p.frozen ? (float)p.freeze : -1,
+                    dance: p.dance, sheep: p.sheep);
             if (preview) ground.Apply(state);
             arena.Paint(ground);
             arena.Tick(clock, (float)state.radius, actor);

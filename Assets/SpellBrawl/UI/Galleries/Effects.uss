@@ -1,7 +1,10 @@
 .trial-header #clear { width: 170px; }
 .trial-tabs #single { margin-right: 10px; }
-#effects { background-color: var(--ink); }
-.effect-row { height: var(--control-size); flex-shrink: 0; }
+#effects {
+    background-color: var(--ink);
+    flex-shrink: 0;
+}
+.effect-row { width: 100%; height: var(--control-size); flex-shrink: 0; }
 .effect-row.checked .action { background-color: var(--surface); color: var(--mint); }
 .effect-row .action #caption {
     -unity-text-align: middle-left;

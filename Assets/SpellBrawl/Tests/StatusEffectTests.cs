@@ -30,6 +30,8 @@ namespace SpellBrawl.Tests
         }
 
         [TestCase("stun",    false, false, false)]
+        [TestCase("dance",   false, false, false)]
+        [TestCase("sheep",   true,  false, false)]
         [TestCase("root",    false, true,  true)]
         [TestCase("hook",    false, true,  true)]
         [TestCase("silence", true,  true,  false)]

@@ -53,7 +53,7 @@ namespace SpellBrawl
             if (GameInput.Down(Key.R)) Select(demo.index);
             if (GameInput.Holding && OnStage)
                 yaw += GameInput.Delta.x * .004f * ui.Settings.Sensitivity;
-            zoom = Mathf.Clamp(zoom - GameInput.Wheel*.03f*ui.Settings.ScrollSpeed, .68f, 1.65f);
+            zoom = Mathf.Clamp(zoom - StageWheel*.03f*ui.Settings.ScrollSpeed, .68f, 1.65f);
             float dt = paused ? 0 : Mathf.Min(.12f, Time.deltaTime);
             balance += dt;
             while (balance >= Match.Tick)
@@ -63,7 +63,15 @@ namespace SpellBrawl
             }
             if (demo.Steps >= demo.length * 30) Select(demo.index);
             var rotation = Quaternion.Euler(pitch * Mathf.Rad2Deg, yaw * Mathf.Rad2Deg, 0);
-            var eye = pivot - rotation * Vector3.forward * (orbitDistance * zoom);
+            // The slap peaks at 12 m. Frame the whole arc and the anvil's
+            // starting height without pulling the camera back on other cards.
+            var (lift, distance) = Cards.All[demo.index].id switch
+            {
+                "slap" => (5f, 22f),
+                "anvil" => (.6f, orbitDistance),
+                _ => (0f, orbitDistance)
+            };
+            var eye = pivot + Vector3.up*lift - rotation * Vector3.forward * (distance * zoom);
             frame = demo.match.Snapshot();
             if (demo.index < Cards.ItemStart)
                 foreach (var e in frame.events) ui.Audio.PlayCombat(e,"p0",frame.players[0],Cards.All[demo.index].id);
@@ -84,6 +92,8 @@ namespace SpellBrawl
                 actors = root.Q("actors");
                 progress = root.Q("progress");
                 BindCatalog();
+                if (displayed.root != root || displayed.index != demo.index)
+                    RevealSelection(panel.Q("tiles")[demo.index-first[tab]]);
                 var playback = root.Q("playback");
                 ActionButton(playback,"previous","",Icon.ChevronLeft,() => Next(-1));
                 ActionButton(playback,"pause",paused ? T("Продолжить","Resume") : T("Пауза","Pause"),null,() => paused = !paused);

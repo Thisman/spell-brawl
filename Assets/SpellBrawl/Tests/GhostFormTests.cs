@@ -118,12 +118,15 @@ namespace SpellBrawl.Tests
 
         [TestCase("tether")]
         [TestCase("swap")]
+        [TestCase("anvil")]
+        [TestCase("sheep")]
         public void TargetedSpellsSelectThePlayerBehindTheGhost(string spell)
         {
             var match = Line(spell);
             Use(match,1,1);
             Use(match,0,1);
-            if (spell=="tether") Assert.AreSame(match.players[2],match.zones.Single().target);
+            if (spell is "tether" or "anvil") Assert.AreSame(match.players[2],match.zones.Single().target);
+            else if (spell=="sheep") Assert.IsTrue(match.Snapshot().players[2].sheep);
             else Assert.AreEqual(8,match.players[0].x);
             Assert.AreEqual(4,match.players[1].x);
         }

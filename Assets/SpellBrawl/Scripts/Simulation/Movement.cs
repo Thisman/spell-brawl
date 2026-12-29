@@ -12,7 +12,7 @@ namespace SpellBrawl
             if (p.jump && CanJump(p)) StartJump(p,p.jumpSeq == 0 ? null : p.jumpSeq.ToString());
             p.jump = false;
             double pace = 6.4 * (p.Has("boots") ? 1.18 : 1) * (Active(p,"boost") ? 1.35 : 1)
-                * (Active(p,"haste") ? 1.75 : 1) * (1-(cold ?? 0));
+                * (Active(p,"haste") ? 1.75 : 1) * (Active(p,"sheep") ? 1.5 : 1) * (1-(cold ?? 0));
             double steering = Active(p,"ice") ? .88 : onGround ? 13 : 7;
             double traction = 1 - Exp(-dt*steering);
             double speed = time-p.lastInput > .5 ? 0 : pace;
@@ -106,8 +106,12 @@ namespace SpellBrawl
             if (ai.turn == 0 || BotRandom() < .14) ai.turn = BotRandom() < .5 ? -1 : 1;
             double x = dx, z = dz;
             bool retreat = radial > radius-3;
+            // Normally bots circle at 10 m. Close in briefly when a melee strike is ready.
+            int slap = System.Array.IndexOf(p.picks,"slap")+1;
+            bool melee = slap is > 0 and <= 4 && p.cd[slap] <= 0 && CanAct(p,slap) &&
+                time >= ai.cast-1 && nearest != null && Abs(nearest.y-p.y) <= 1.8;
             if (retreat) { x = inX; z = inZ; }
-            else if (distance < 16)
+            else if (distance < 16 && !(melee && distance < 8))
             {
                 double advance = Limit((distance-10)/5,-.9,.9);
                 x = dx*advance + dz*ai.turn*.7;
@@ -129,17 +133,27 @@ namespace SpellBrawl
                     if ((spell is "dash" or "blink" or "leap" or "rush") && !retreat && distance < 8) continue;
                     if ((spell is "heal" or "rewind") && p.hp > p.maxHp*.8) continue;
                     if ((spell is "recoil" or "swap") && radial > radius-7) continue;
+                    if (spell == "slap") continue;
+                    if ((spell is "sheep" or "anvil") && distance > TargetRange) continue;
+                    if (spell == "dance" && (distance > DanceRadius || retreat)) continue;
                     if ((spell is "repulse" or "mute" or "quake" or "tempest") && distance > 7) continue;
                     if ((spell is "scatter" or "shuffle" or "tether" or "swap" or "trail") && distance > 13) continue;
                     if (distance > 24 && !retreat && !(spell is "rush" or "dash" or "blink" or "leap" or "solar")) continue;
                     if (i == 4 && time < ai.ultimate) continue;
                     options[count++] = i;
                 }
-                if (count > 0 && (retreat || BotRandom() < .49))
+                if (melee && distance <= SlapRange)
+                {
+                    cast = slap;
+                    ax = dx;
+                    az = dz;
+                }
+                else if (count > 0 && (retreat || BotRandom() < .49))
                 {
                     cast = options[(int)Floor(BotRandom()*count)];
                     string spell = cast <= p.picks.Length ? p.picks[cast-1] : null;
                     if (retreat && (spell is "dash" or "blink" or "leap")) { ax = inX; az = inZ; d = 10; }
+                    if (spell is "sheep" or "anvil") { ax = dx; az = dz; }
                     if (spell == "heal") d = 1;
                 }
                 else if (distance < 25 && p.cd[0] <= 0) cast = 0;

@@ -11,7 +11,7 @@ namespace SpellBrawl
     // projectiles, damage, spell timers or other combatants.
     public sealed class EffectGallery : Gallery
     {
-        enum Effect { Stun, Freeze, Poison, Root, Silence, Disarm, Pull, Haste, Veil, Rage, Shield, Reflect }
+        enum Effect { Stun, Freeze, Poison, Root, Silence, Disarm, Pull, Haste, Veil, Rage, Shield, Reflect, Sheep, Dance }
         readonly (string ru, string en, string art)[] entries = {
             ("Оглушение", "Stun", "shuffle"),
             ("Заморозка", "Freeze", "blizzard"),
@@ -24,7 +24,9 @@ namespace SpellBrawl
             ("Бесплотность", "Ghost form", "veil"),
             ("Берсерк", "Berserk", "juggernaut"),
             ("Щит", "Shield", "aegis"),
-            ("Отражение", "Reflection", "mirror")
+            ("Отражение", "Reflection", "mirror"),
+            ("Овечка", "Sheep", "sheep"),
+            ("Танец", "Dance", "dance")
         };
 
         [SerializeField] WorldView world;
@@ -105,7 +107,7 @@ namespace SpellBrawl
             if (GameInput.Down(Key.R)) Replay();
             if (GameInput.Holding && OnStage)
                 yaw += GameInput.Delta.x * .005f * ui.Settings.Sensitivity;
-            zoom = Mathf.Clamp(zoom - GameInput.Wheel*.04f*ui.Settings.ScrollSpeed, .7f, 1.65f);
+            zoom = Mathf.Clamp(zoom - StageWheel*.04f*ui.Settings.ScrollSpeed, .7f, 1.65f);
 
             float dt = paused ? 0 : Mathf.Min(.12f, Time.deltaTime);
             clock += dt;
@@ -126,12 +128,15 @@ namespace SpellBrawl
             mage.rage = On(Effect.Rage);
             mage.shield = On(Effect.Shield) ? 26 : 0;
             mage.reflect = On(Effect.Reflect);
+            mage.sheep = On(Effect.Sheep);
+            mage.dance = On(Effect.Dance);
 
             // Move through the arena so the actual afterimages follow the path.
-            if (mage.haste) runTime += dt;
+            bool running = (mage.haste || mage.sheep) && !mage.dance;
+            if (running) runTime += dt;
             mage.x = 7 * Mathf.Sin(runTime);
-            mage.vx = mage.haste ? 7 * Mathf.Cos(runTime) : 0;
-            mage.ax = mage.haste ? mage.vx : .28;
+            mage.vx = running ? 7 * Mathf.Cos(runTime) : 0;
+            mage.ax = running ? mage.vx : .28;
             mage.az = 1;
             var rotation = Quaternion.Euler(pitch*Mathf.Rad2Deg, yaw*Mathf.Rad2Deg, 0);
             bool icons = WorldView.IconCount(mage)>0;
@@ -145,11 +150,11 @@ namespace SpellBrawl
             world.Render(frame,clock,dt,mage.id,"",eye,yaw,pitch,false,Vector3.zero,false);
         }
 
-        (VisualElement root, int active, bool combined, bool english, bool paused) displayed;
+        (VisualElement root, int current, int active, bool combined, bool english, bool paused) displayed;
 
         protected override void Draw(VisualElement root)
         {
-            var state = (root,active,combined,english,paused);
+            var state = (root,current,active,combined,english,paused);
             if (displayed == state) return;
             var panel = root.Q("trials");
             Text(panel,"title",T("Эффекты","Effects"));
@@ -175,6 +180,7 @@ namespace SpellBrawl
                 Picture(icon,Icons.Card(art));
             }
 
+            if (displayed.root != root || displayed.current != current) RevealSelection(rows[current]);
             var playback = root.Q("playback");
             ActionButton(playback,"previous","",Icon.ChevronLeft,() => Next(-1)).tooltip =
                 T("Показать предыдущий эффект отдельно","Show the previous effect alone");

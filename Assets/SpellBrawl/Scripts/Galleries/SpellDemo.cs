@@ -36,6 +36,7 @@ namespace SpellBrawl
             Place(1, 0, id == "mine" ? -5 : -1.5);
             Place(2, 2.6, -2.6);
             Place(3, id == "hook" ? -5 : -2.6, -2.6);
+            if (id == "slap") Place(1,0,1.8);
             if (id == "tempest")
             {
                 Place(1,0,0);
@@ -59,6 +60,9 @@ namespace SpellBrawl
                 // Leave time after the meteor fire to inspect the burned soil.
                 "ice" or "blizzard" or "meteor" => 10,
                 "ricochet" => 7,
+                "slap" => 3,
+                "sheep" or "anvil" => 4.5,
+                "dance" => 5.5,
                 "juggernaut" => 9,
                 "moss" => 12,
                 "trail" or "portal" => 8,
@@ -105,6 +109,12 @@ namespace SpellBrawl
             bool counter = id == "mirror" || id == "aegis" || id == "sanctuary" || itemDuel;
             if (counter && step == 20) match.Input("p1", new MatchInput { az=1, d=5.5, cast=2 });
             if (id == "mine" && step == 42) match.Input("p1", new MatchInput { az=1, z=1 });
+            if (id is "anvil" or "sheep")
+            {
+                // Show the target moving under the anvil, then resuming after the stun.
+                int direction = step < 26 || step >= 64 ? 1 : -1;
+                match.Input("p1",new MatchInput { az=1, x=step>=13 && step<118 ? direction*.55 : 0 });
+            }
             if (id is "ice" or "frost" or "rootfield" or "tether")
                 match.Input("p1", new MatchInput { az=1, x=step >= 24 && step < 44 ? 1 : 0, z=id == "tether" && step < 65 ? -1 : 0 });
             if (id == "blizzard")

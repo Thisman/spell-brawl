@@ -170,7 +170,7 @@ namespace SpellBrawl.Tests
         [Test]
         public void CompleteCatalogIsLocalizedWithUniqueArt()
         {
-            Assert.AreEqual(59, Cards.All.Length);
+            Assert.AreEqual((36,47,63), (Cards.UltimateStart,Cards.ItemStart,Cards.All.Length));
             var paintings = new HashSet<string>();
             for (int i=0;i<Cards.All.Length;i++)
             {

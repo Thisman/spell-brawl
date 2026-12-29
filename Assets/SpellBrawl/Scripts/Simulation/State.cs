@@ -125,7 +125,8 @@ namespace SpellBrawl
         public readonly Dictionary<string, double> buffs = new Dictionary<string, double>();
         // Preserve insertion order on repeated casts of the same slot.
         public readonly List<MatchInput> casts = new List<MatchInput>(5);
-        public bool Has(string id) => Array.IndexOf(picks, id) >= 0;
+        // Keep the draft intact. Match removes the sheep key before any cast on expiry.
+        public bool Has(string id) => !buffs.ContainsKey("sheep") && Array.IndexOf(picks, id) >= 0;
     }
 
     public sealed class Poison
@@ -168,7 +169,7 @@ namespace SpellBrawl
     {
         public double damageDealt;
         public bool haste, slow, phase, ice, stun, silence, root, reflect, rage;
-        public bool boost, sanctuary, veil, frozen, poisoned, disarmed, pulled;
+        public bool boost, sanctuary, veil, frozen, poisoned, disarmed, pulled, sheep, dance;
         public string hookOwner;
         public double freeze, pullX, pullZ, poisonAge;
         public double vy, pushX, pushZ; // Present on extrapolated frames only.

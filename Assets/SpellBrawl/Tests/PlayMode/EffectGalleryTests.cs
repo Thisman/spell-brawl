@@ -2,12 +2,58 @@
 using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace SpellBrawl.PlayTests
 {
     public sealed class EffectGalleryTests : SceneInputTest
     {
+        [UnityTest]
+        public IEnumerator ArrowsRevealTheCurrentEffectWithoutZoomingThePreview()
+        {
+            yield return Open("EffectGallery");
+            var gallery = Camera.main.GetComponent<EffectGallery>();
+            var root = TestScenes.Document("EffectGallery","Gallery").rootVisualElement;
+            var scroll = root.Q<ScrollView>("catalog-scroll");
+            var rows = root.Q("effects");
+            scroll.style.maxHeight = 144;
+            gallery.SendMessage("Select",(object)0);
+            yield return null;
+            yield return null;
+            foreach (int delta in new[] {-1,1})
+            {
+                gallery.SendMessage("Next",delta);
+                yield return null;
+                yield return null;
+                var row = rows[delta<0 ? rows.childCount-1 : 0];
+                Assert.IsTrue(row.ClassListContains("checked"));
+                if (Headless) continue;
+                var viewport = scroll.contentViewport.worldBound;
+                Assert.GreaterOrEqual(row.worldBound.yMin,viewport.yMin-1);
+                Assert.LessOrEqual(row.worldBound.yMax,viewport.yMax+1);
+            }
+            if (Headless) yield break;
+            float initial = Read<float>(gallery,"zoom");
+            var ui = Read<LocalUi>(gallery,"ui");
+            IEnumerator WheelOver(VisualElement area)
+            {
+                var point = area.worldBound.center*ui.Scale;
+                var position = new Vector2(point.x,Screen.height-point.y);
+                InputSystem.QueueStateEvent(mouse,new MouseState {position=position});
+                yield return null;
+                InputSystem.QueueStateEvent(mouse,new MouseState {position=position,scroll=Vector2.down*120});
+                yield return null;
+                yield return null;
+            }
+            yield return WheelOver(scroll);
+            Assert.AreEqual(initial,Read<float>(gallery,"zoom"));
+            yield return WheelOver(root.Q("stage"));
+            Assert.Greater(Read<float>(gallery,"zoom"),initial);
+        }
+
         [UnityTest]
         public IEnumerator PreviewAppliesModelEffectsAndFollowsTheSelectedHero()
         {
@@ -62,7 +108,7 @@ namespace SpellBrawl.PlayTests
             Assert.IsTrue(p.frozen);
             Assert.That(p.freeze,Is.InRange(0d,1d));
             gallery.SendMessage("Combine",true);
-            for (int i=0; i<12; ++i)
+            for (int i=0; i<14; ++i)
             {
                 if (i == 1) continue;
                 gallery.SendMessage("Select",i);
@@ -70,6 +116,7 @@ namespace SpellBrawl.PlayTests
             }
             Assert.IsTrue(p.stun && p.frozen && p.poisoned && p.root && p.silence && p.disarmed);
             Assert.IsTrue(p.pulled && p.haste && p.phase && p.veil && p.rage && p.reflect);
+            Assert.IsTrue(p.sheep && p.dance);
             Assert.AreEqual(26,p.shield);
             Assert.AreEqual(1,p.pullX*p.pullX+p.pullZ*p.pullZ,1e-5);
             Assert.IsEmpty(frame.events);
@@ -82,6 +129,7 @@ namespace SpellBrawl.PlayTests
             Assert.IsTrue(p.haste);
             Assert.IsFalse(p.stun || p.frozen || p.poisoned || p.root || p.silence || p.disarmed || p.pulled);
             Assert.IsFalse(p.phase || p.veil || p.rage || p.reflect);
+            Assert.IsFalse(p.sheep || p.dance);
             Assert.AreEqual(0,p.shield);
             double x = p.x;
             yield return null;

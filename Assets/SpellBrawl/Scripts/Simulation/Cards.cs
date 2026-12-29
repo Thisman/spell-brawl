@@ -21,7 +21,7 @@ namespace SpellBrawl
 #pragma warning disable UAL0010, UAL0013
     public static class Cards
     {
-        public const int UltimateStart = 33, ItemStart = 43;
+        public const int UltimateStart = 36, ItemStart = 47;
         public static readonly string[] BotNames = { "Гречка", "Чародед", "Магистр Жмых", "Пончик", "Пельмень", "Кусь", "Фокусник", "Мангал", "Шлёп" };
         public static readonly Card[] All =
         {
@@ -58,6 +58,9 @@ namespace SpellBrawl
             new Card(14, "aegis", "#74e28d", "defense", "Пузырь", "На 5 с даёт щит на 26 урона.", "Защита", "Bubble", "Gain a shield that absorbs 26 damage for 5 s.", "Defense"),
             new Card(18, "heal", "#74e28d", "defense", "Мятный чай", "Создаёт круг на 5 с. Внутри вы восстанавливаете 5 здоровья в секунду.", "Защита", "Mint Tea", "Create a circle for 5 s. While inside, you recover 5 health per second.", "Defense"),
             new Card(12, "mirror", "#6ecaff", "defense", "Обратка", "На 2,5 с отражает снаряды врагов.", "Защита", "Return to Sender", "Reflect enemy projectiles for 2.5 s.", "Defense"),
+            new Card(6, "slap", "#ffae6b", "damage", "Шлепок", "Удар перед собой на 3 м. Наносит 15 урона, высоко подбрасывает и отбрасывает врагов.", "Урон", "Slap", "Strike enemies up to 3 m in front of you for 15 damage, launching them high and far.", "Damage"),
+            new Card(16, "sheep", "#fff0bd", "control", "Овечка", "На 3 с превращает врага в овечку. Она бежит в 1,5 раза быстрее, но не может атаковать и колдовать. Предметы не действуют.", "Контроль", "Sheep", "Turn an enemy into a sheep for 3 s. They run 50% faster but cannot attack or cast spells. Their items are disabled.", "Control"),
+            new Card(12, "anvil", "#a9b5d1", "control", "Наковальня", "Через 1,5 с на выбранного врага падает наковальня и оглушает его на 2 с.", "Контроль", "Anvil", "After 1.5 s, an anvil falls on the targeted enemy and stuns them for 2 s.", "Control"),
             new Card(46, "blackhole", "#ba6bff", "ultimate", "Чёрная дыра", "Стягивает врагов в радиусе 10 м в течение 4 с, затем взрывается на 34 урона.", "Ульта", "Black Hole", "Pulls in enemies within 10 m for 4 s, then explodes for 34 damage.", "Ultimate"),
             new Card(42, "meteor", "#ff6635", "ultimate", "Метеорит", "Через 1,7 с бьёт на 50 урона в радиусе 7 м и поджигает землю на 5 с.", "Ульта", "Meteor", "After 1.7 s, deal 50 damage in a 7 m radius and set the ground on fire for 5 s.", "Ultimate"),
             new Card(38, "swarm", "#ffd051", "ultimate", "Звёздный рой", "Выпускает веером 9 самонаводящихся звёзд. Каждая наносит 7 урона.", "Ульта", "Star Swarm", "Fire a fan of 9 homing stars. Each deals 7 damage.", "Ultimate"),
@@ -68,6 +71,7 @@ namespace SpellBrawl
             new Card(35, "solar", "#ffd051", "ultimate", "Солнечная пушка", "Луч шириной 4 м пробивает всю арену. Наносит 36 урона и уносит врагов вдаль.", "Ульта", "Solar Cannon", "Fire a 4 m wide beam across the arena, dealing 36 damage and blasting enemies away.", "Ultimate"),
             new Card(36, "shuffle", "#ed7dff", "ultimate", "Пересадка", "Меняет вас и врагов в радиусе 16 м местами по кругу. Враги оглушены на 2 с.", "Ульта", "Musical Chairs", "Rotate positions with enemies within 16 m. Enemies are stunned for 2 s.", "Ultimate"),
             new Card(43, "blizzard", "#6bcfff", "ultimate", "Ледниковый период", "Наносит урон и покрывает землю льдом. Враги на льду постепенно замерзают.", "Ульта", "Ice Age", "Deal damage and cover the ground in ice. Enemies gradually freeze while on the ice.", "Ultimate"),
+            new Card(40, "dance", "#ff83d2", "ultimate", "Танец", "Вы и все враги в радиусе 15 м танцуете 4 с. Во время танца нельзя двигаться, прыгать, атаковать и колдовать.", "Ульта", "Dance", "You and all enemies within 15 m dance for 4 s. Dancers cannot move, jump, attack or cast spells.", "Ultimate"),
             new Card(0, "heart", "#f6c873", "item", "Сердце тролля", "Максимум здоровья повышается на 30.", "Предмет", "Troll Heart", "Gain 30 maximum health.", "Item"),
             new Card(0, "boots", "#f6c873", "item", "Сапоги-скороходы", "Скорость бега выше на 18%.", "Предмет", "Seven-League Boots", "Run 18% faster.", "Item"),
             new Card(0, "feather", "#f6c873", "item", "Перо грифона", "Даёт второй прыжок в воздухе.", "Предмет", "Griffin Feather", "Jump a second time in midair.", "Item"),

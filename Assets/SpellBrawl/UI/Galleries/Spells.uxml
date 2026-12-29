@@ -32,110 +32,118 @@
                     <ui:AttributeOverrides element-name="button-slot" caption="Предметы" />
                 </ui:Instance>
             </ui:VisualElement>
-            <ui:VisualElement name="tiles" picking-mode="Ignore">
-                <ui:Instance name="tile-0" template="SelectionSlot" class="spell-tile primary">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="bolt" />
-                </ui:Instance>
-                <ui:Instance name="tile-1" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="dash" />
-                </ui:Instance>
-                <ui:Instance name="tile-2" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="blink" />
-                </ui:Instance>
-                <ui:Instance name="tile-3" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="rewind" />
-                </ui:Instance>
-                <ui:Instance name="tile-4" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="leap" />
-                </ui:Instance>
-                <ui:Instance name="tile-5" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="rush" />
-                </ui:Instance>
-                <ui:Instance name="tile-6" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="veil" />
-                </ui:Instance>
-                <ui:Instance name="tile-7" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="recoil" />
-                </ui:Instance>
-                <ui:Instance name="tile-8" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="hook" />
-                </ui:Instance>
-                <ui:Instance name="tile-9" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="swap" />
-                </ui:Instance>
-                <ui:Instance name="tile-10" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="tether" />
-                </ui:Instance>
-                <ui:Instance name="tile-11" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="repulse" />
-                </ui:Instance>
-                <ui:Instance name="tile-12" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="vortex" />
-                </ui:Instance>
-                <ui:Instance name="tile-13" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="rootfield" />
-                </ui:Instance>
-                <ui:Instance name="tile-14" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="mute" />
-                </ui:Instance>
-                <ui:Instance name="tile-15" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="fireball" />
-                </ui:Instance>
-                <ui:Instance name="tile-16" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="scatter" />
-                </ui:Instance>
-                <ui:Instance name="tile-17" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="ray" />
-                </ui:Instance>
-                <ui:Instance name="tile-18" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="chain" />
-                </ui:Instance>
-                <ui:Instance name="tile-19" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="boomerang" />
-                </ui:Instance>
-                <ui:Instance name="tile-20" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="rock" />
-                </ui:Instance>
-                <ui:Instance name="tile-21" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="frost" />
-                </ui:Instance>
-                <ui:Instance name="tile-22" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="dart" />
-                </ui:Instance>
-                <ui:Instance name="tile-23" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="ricochet" />
-                </ui:Instance>
-                <ui:Instance name="tile-24" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="ice" />
-                </ui:Instance>
-                <ui:Instance name="tile-25" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="geyser" />
-                </ui:Instance>
-                <ui:Instance name="tile-26" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="mine" />
-                </ui:Instance>
-                <ui:Instance name="tile-27" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="bomb" />
-                </ui:Instance>
-                <ui:Instance name="tile-28" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="trail" />
-                </ui:Instance>
-                <ui:Instance name="tile-29" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="portal" />
-                </ui:Instance>
-                <ui:Instance name="tile-30" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="aegis" />
-                </ui:Instance>
-                <ui:Instance name="tile-31" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="heal" />
-                </ui:Instance>
-                <ui:Instance name="tile-32" template="SelectionSlot" class="spell-tile">
-                    <ui:AttributeOverrides element-name="selection-slot" caption="" icon="mirror" />
-                </ui:Instance>
-                <ui:Instance name="tile-33" template="SelectionSlot" class="spell-tile" style="display: none;" />
-                <ui:Instance name="tile-34" template="SelectionSlot" class="spell-tile" style="display: none;" />
-                <ui:Instance name="tile-35" template="SelectionSlot" class="spell-tile" style="display: none;" />
-            </ui:VisualElement>
+            <ui:ScrollView name="catalog-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
+                <ui:VisualElement name="tiles" picking-mode="Ignore">
+                    <ui:Instance name="tile-0" template="SelectionSlot" class="spell-tile primary">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="bolt" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-1" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="dash" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-2" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="blink" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-3" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="rewind" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-4" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="leap" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-5" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="rush" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-6" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="veil" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-7" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="recoil" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-8" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="hook" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-9" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="swap" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-10" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="tether" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-11" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="repulse" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-12" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="vortex" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-13" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="rootfield" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-14" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="mute" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-15" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="fireball" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-16" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="scatter" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-17" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="ray" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-18" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="chain" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-19" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="boomerang" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-20" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="rock" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-21" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="frost" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-22" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="dart" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-23" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="ricochet" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-24" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="ice" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-25" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="geyser" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-26" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="mine" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-27" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="bomb" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-28" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="trail" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-29" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="portal" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-30" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="aegis" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-31" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="heal" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-32" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="mirror" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-33" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="slap" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-34" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="sheep" />
+                    </ui:Instance>
+                    <ui:Instance name="tile-35" template="SelectionSlot" class="spell-tile">
+                        <ui:AttributeOverrides element-name="selection-slot" caption="" icon="anvil" />
+                    </ui:Instance>
+                </ui:VisualElement>
+            </ui:ScrollView>
             <ui:Instance name="preview" template="CardArt" picking-mode="Ignore" />
             <ui:VisualElement name="details" picking-mode="Ignore">
                 <ui:VisualElement name="divider" picking-mode="Ignore" />

@@ -132,6 +132,7 @@ namespace SpellBrawl.Tests
         {
             using var preview = new LayoutPreview("Galleries/Spells",980,720);
             var panel = preview.Root.Q("trials");
+            var scroll = panel.Q<ScrollView>("catalog-scroll");
             var tiles = panel.Q("tiles");
             var art = panel.Q("preview");
             var first = new[] {0,Cards.UltimateStart,Cards.ItemStart,Cards.All.Length};
@@ -162,9 +163,13 @@ namespace SpellBrawl.Tests
                     Assert.LessOrEqual(picture.yMax,bottom);
                     bottom = picture.yMin;
                 }
+                var area = InsideColumn(scroll,panel.worldBound);
+                Assert.GreaterOrEqual(area.yMin,top);
+                Assert.LessOrEqual(area.yMax,bottom);
                 for (int i=0;i<count;i++)
                 {
-                    var slot = InsideColumn(tiles[i],panel.worldBound);
+                    var slot = InsideColumn(tiles[i],scroll.contentViewport.worldBound);
+                    Assert.AreEqual(48,slot.height,1,tiles[i].name);
                     Assert.GreaterOrEqual(slot.yMin,top,tiles[i].name);
                     Assert.LessOrEqual(slot.yMax,bottom,tiles[i].name);
                     if (i%6!=0)
@@ -184,27 +189,88 @@ namespace SpellBrawl.Tests
         }
 
         [UnityTest]
+        public IEnumerator LongerSpellTabsScrollWithoutMovingTheDetails()
+        {
+            var cell = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(Base+"UI/Components/SelectionSlot.uxml");
+            foreach (int count in new[] {Cards.UltimateStart,Cards.ItemStart-Cards.UltimateStart,Cards.All.Length-Cards.ItemStart})
+            {
+                using var preview = new LayoutPreview("Galleries/Spells",980,720);
+                var panel = preview.Root.Q("trials");
+                var tiles = panel.Q("tiles");
+                var scroll = panel.Q<ScrollView>("catalog-scroll");
+                var art = panel.Q("preview");
+                bool picture = count != Cards.UltimateStart;
+                art.style.display = picture ? DisplayStyle.Flex : DisplayStyle.None;
+                for (int i=count; i<tiles.childCount; ++i) tiles[i].style.display = DisplayStyle.None;
+                yield return preview.Layout();
+                var tabs = panel.Q("tabs").worldBound;
+                var details = panel.Q("details").worldBound;
+                var image = art.worldBound;
+                var controls = preview.Root.Q("playback").worldBound;
+                for (int i=0; i<48; ++i)
+                {
+                    var extra = cell.CloneTree();
+                    extra.AddToClassList("spell-tile");
+                    tiles.Add(extra);
+                }
+                yield return preview.Layout();
+                yield return preview.Layout();
+                var viewport = scroll.contentViewport.worldBound;
+                var last = tiles[tiles.childCount-1];
+                Assert.Greater(last.worldBound.yMin,viewport.yMax);
+                Assert.GreaterOrEqual(viewport.yMin,tabs.yMax);
+                Assert.LessOrEqual(viewport.yMax,picture ? image.yMin : details.yMin);
+                Assert.AreEqual(tiles[0].worldBound.yMin,tiles[5].worldBound.yMin,1);
+                Assert.Greater(tiles[6].worldBound.yMin,tiles[5].worldBound.yMin);
+                scroll.ScrollTo(last);
+                yield return preview.Layout();
+                Assert.Less(tiles[0].worldBound.yMax,viewport.yMin);
+                Assert.LessOrEqual(last.worldBound.yMax,viewport.yMax+1);
+                Assert.GreaterOrEqual(last.worldBound.yMin,viewport.yMin-1);
+                Assert.LessOrEqual(last.worldBound.xMax,viewport.xMax+1);
+                AssertBounds(tabs,panel.Q("tabs"));
+                AssertBounds(details,panel.Q("details"));
+                if (picture) AssertBounds(image,art);
+                AssertBounds(controls,preview.Root.Q("playback"));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator EffectGalleryKeepsAllRowsInTheLeftColumn()
         {
             using var preview = new LayoutPreview("Galleries/Effects",980,720);
             var panel = preview.Root.Q("trials");
             var rows = panel.Q("effects");
-            Assert.AreEqual(12,rows.childCount);
+            var scroll = panel.Q<ScrollView>("catalog-scroll");
+            Assert.AreEqual(14,rows.childCount);
             foreach (int width in new[] {980,1280,1680})
             foreach (bool combined in new[] {false,true})
             {
                 preview.Root.style.width = width;
                 rows.EnableInClassList("combined",combined);
                 yield return preview.Layout();
+                scroll.ScrollTo(rows[0]);
+                yield return preview.Layout();
                 AssertTrialColumns(preview.Root);
                 var clear = InsideColumn(panel.Q("clear"),panel.worldBound);
                 var tabs = panel.Q("tabs").worldBound;
+                var controls = preview.Root.Q("playback").worldBound;
                 Assert.LessOrEqual(panel.Q("title").worldBound.xMax,clear.xMin);
                 Assert.LessOrEqual(clear.yMax,tabs.yMin);
-                float top = tabs.yMax;
-                foreach (var row in rows.Children())
+                var area = InsideColumn(scroll,panel.worldBound);
+                var viewport = scroll.contentViewport.worldBound;
+                Assert.GreaterOrEqual(area.yMin,tabs.yMax);
+                Assert.AreEqual(viewport.yMin,rows[0].worldBound.yMin,1);
+                var last = rows[rows.childCount-1];
+                Assert.Greater(last.worldBound.yMin,viewport.yMax);
+                float top = rows.worldBound.yMin;
+                for (int i=0;i<rows.childCount;i++)
                 {
-                    var box = InsideColumn(row,panel.worldBound);
+                    var row = rows[i];
+                    var box = InsideColumn(row,rows.worldBound);
+                    Assert.AreEqual(48,box.height,1,row.name);
+                    Assert.AreEqual(viewport.xMin,box.xMin,1,row.name);
+                    Assert.AreEqual(viewport.xMax,box.xMax,1,row.name);
                     Assert.GreaterOrEqual(box.yMin,top,row.name);
                     InsideColumn(row.Q<Button>(),box);
                     LayoutPreview.AssertCaptionFits(row);
@@ -215,6 +281,14 @@ namespace SpellBrawl.Tests
                     }
                     top = box.yMax;
                 }
+                scroll.ScrollTo(last);
+                yield return preview.Layout();
+                Assert.Less(rows[0].worldBound.yMax,viewport.yMin);
+                Assert.LessOrEqual(last.worldBound.yMax,viewport.yMax+1);
+                Assert.GreaterOrEqual(last.worldBound.yMin,viewport.yMin-1);
+                AssertBounds(tabs,panel.Q("tabs"));
+                AssertBounds(clear,panel.Q("clear"));
+                AssertBounds(controls,preview.Root.Q("playback"));
             }
         }
 

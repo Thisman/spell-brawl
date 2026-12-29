@@ -68,13 +68,13 @@ namespace SpellBrawl
             }
         }
 
-        public MageAfterimages(MageModel mage)
+        public MageAfterimages(MageModel mage, SheepModel sheep)
         {
             owner = mage.transform;
-            surface = mage.Current.surface;
+            surface = sheep?.Surface ?? mage.Current.surface;
             if (mage.trailRenderers.Length != Count || Array.Exists(mage.trailRenderers,r => !r))
                 throw new InvalidOperationException("The battle mage needs four assigned trail renderers.");
-            var paint = surface.sharedMaterial.mainTexture;
+            var paint = sheep?.Paint ?? surface.sharedMaterial.mainTexture;
             for (int i=0; i<trail.Length; ++i)
                 trail[i] = new Image(mage.trailRenderers[i],paint,mage.Stage);
             Clear();

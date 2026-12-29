@@ -93,6 +93,7 @@ CLIPS = (
     ("Jump", "jump", False),
     ("Attack", "magic_1h_forward", False),
     ("Death", "standing_death", False),
+    ("Dance", "silly_dance", True),
 )
 IDENTITY = np.array([0., 0., 0., 1.])
 MIRROR = np.array([-1., 1., 1.])

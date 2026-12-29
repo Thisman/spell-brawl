@@ -454,6 +454,43 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
+        public void AnvilTracksTheLiveTargetAndFallsFromCheckpointTime()
+        {
+            var match=Checkpoint.Decode(Checkpoint.Encode(Preview("anvil")));
+            var frame=match.Snapshot();
+            var target=frame.players[1];
+            var warning=frame.zones.Single();
+            Assert.AreEqual(target.id,warning.target);
+            effects.Tick(0,frame);
+            var renderer=Batch("Spell models");
+            var mesh=renderer.GetComponent<MeshFilter>().sharedMesh;
+            Assert.IsTrue(renderer.enabled);
+            Assert.Greater(mesh.bounds.size.x,2);
+            Assert.Greater(mesh.bounds.size.z,.6f);
+            Assert.AreEqual(3.4f,mesh.bounds.min.y,.001f);
+            // Every block uses one colour. The stepped silhouette and its
+            // highlights stay sharp instead of interpolating across the faces.
+            var colors=mesh.colors;
+            Assert.GreaterOrEqual(colors.Length,8*12);
+            for (int i=0;i<colors.Length;i++) Assert.AreEqual(colors[i-i%8],colors[i]);
+            var top=mesh.bounds;
+            target.x+=4;
+            target.z-=2;
+            target.y=1;
+            warning.left=.04;
+            effects.Tick(0,frame);
+            Assert.AreEqual(top.center.x+4,mesh.bounds.center.x,.001f);
+            Assert.AreEqual(top.center.z+2,mesh.bounds.center.z,.001f);
+            Assert.That(mesh.bounds.min.y-target.y,Is.InRange(2,2.3));
+            target.sheep=true;
+            effects.Tick(0,frame);
+            Assert.That(mesh.bounds.min.y-target.y,Is.InRange(1.3,1.6));
+            frame.zones=System.Array.Empty<ZoneState>();
+            effects.Tick(0,frame);
+            Assert.IsFalse(renderer.enabled);
+        }
+
+        [Test]
         public void FlyingHookHasAnOpenBendBarbAndGoldEye()
         {
             var shot = new ShotState {kind="hook",r=.55,vz=31};
@@ -629,6 +666,10 @@ namespace SpellBrawl.Tests
         [TestCase("solar", false, true)]
         [TestCase("shuffle", false, false)]
         [TestCase("blizzard", true, false)]
+        [TestCase("slap", false, false)]
+        [TestCase("sheep", false, true)]
+        [TestCase("anvil", true, true)]
+        [TestCase("dance", true, false)]
         public void CastUsesPackFramesAndExpectedPasses(string spell,bool decals,bool ribbons)
         {
             var picks = new[] {spell,"chain","ray","meteor"};
@@ -685,6 +726,10 @@ namespace SpellBrawl.Tests
         [TestCase("ricochet")]
         [TestCase("juggernaut")]
         [TestCase("plume")]
+        [TestCase("slap")]
+        [TestCase("sheep")]
+        [TestCase("anvil")]
+        [TestCase("dance")]
         public void GalleryReplayWaitsUntilShotsAndCuesHaveFinished(string spell)
         {
             var demo = new SpellDemo(Cards.IndexOf(spell));

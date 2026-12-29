@@ -7,6 +7,8 @@ namespace SpellBrawl
 {
     public sealed partial class Match
     {
+        const double SlapRange = 3, TargetRange = 19, DanceRadius = 15;
+
         public bool CanJump(Player p, bool leap = false)
         {
             if (leap) return CanAct(p,1);
@@ -40,9 +42,12 @@ namespace SpellBrawl
             Point Aim(double limit = 24) => Offset(Min(limit,d));
             Player target = null;
             List<Player> group = null;
-            if (id == "swap" || id == "tether" || id == "chain")
+            if (id is "swap" or "tether" or "chain" or "sheep" or "anvil")
             {
-                target = Along(p,ax,az,id == "chain" ? 23 : 19,1.3).FirstOrDefault();
+                var candidates = Along(p,ax,az,id == "chain" ? 23 : TargetRange,1.3);
+                target = id is "sheep" or "anvil"
+                    ? candidates.FirstOrDefault(q => Gap(p,q) <= TargetRange)
+                    : candidates.FirstOrDefault();
                 if (target == null) return;
             }
             if (id == "shuffle")
@@ -202,6 +207,25 @@ namespace SpellBrawl
                 }
                 case "heal": AddZone(p,id,id,Aim(12),4.8,5); break;
                 case "mirror": Buff(p,"reflect",2.5); break;
+                case "slap":
+                    foreach (var q in Enemies(p,p,SlapRange))
+                    {
+                        // A 120-degree swing at body height. Opponents at the
+                        // same point are launched in the attacker's direction.
+                        var (dx,dz) = Direction(q.x-p.x,q.z-p.z);
+                        if (dx == 0 && dz == 0) { dx = ax; dz = az; }
+                        if (dx*ax+dz*az < .5 || Abs(q.y-p.y) > 1.8) continue;
+                        if (map == "ruins" && WallRange(p,dx,dz,SlapRange) < Gap(p,q)) continue;
+                        Hit(p,q,id,15,dx,dz,28,24);
+                    }
+                    break;
+                case "sheep":
+                    Line(p,target,id);
+                    Buff(target,id,3);
+                    break;
+                case "anvil":
+                    AddZone(p,id,id,target,1,1.5).target = target;
+                    break;
                 case "blackhole": AddZone(p,id,"vortex",Aim(),10,4); break;
                 case "meteor": AddZone(p,id,id,Aim(30),7,1.7); break;
                 case "tempest": AddZone(p,id,"storm",p,6,7); break;
@@ -220,6 +244,11 @@ namespace SpellBrawl
                     }
                     break;
                 }
+                case "dance":
+                    Burst(p,id,p,DanceRadius);
+                    Buff(p,id,4);
+                    foreach (var q in Enemies(p,p,DanceRadius)) Buff(q,id,4);
+                    break;
             }
         }
     }

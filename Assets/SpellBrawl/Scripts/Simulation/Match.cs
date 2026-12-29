@@ -12,6 +12,7 @@ namespace SpellBrawl
         public const double Tick = 1.0 / 30;
         public const double ResultsDelay = 3;
         public const double InitialRadius = 24;
+        const double BaseHealth = 120, HeartBonus = 30;
         public readonly string map, mode;
         readonly Func<double> random;
         readonly SpellTuning tuning;
@@ -91,7 +92,7 @@ namespace SpellBrawl
                     id = row.id, name = row.name, bot = row.bot, picks = row.picks
                 };
                 (p.outfit, p.skin) = OutfitCode.Resolve(row.outfit);
-                p.hp = p.maxHp = p.Has("heart") ? 150 : 120;
+                p.hp = p.maxHp = BaseHealth + (p.Has("heart") ? HeartBonus : 0);
                 if (map == "isles") (p.x,p.z) = IslandSpawn(i,players.Length);
                 else
                 {
@@ -178,6 +179,8 @@ namespace SpellBrawl
             if (Finished || !(dt > 0)) return;
             time += dt;
             if (winner == null) radius = Limit(InitialRadius - Max(0,time-90)*.2,0,InitialRadius);
+            // Equipment must resume before the first attacker acts, regardless of seat order.
+            foreach (var p in players) ExpireSheep(p);
             foreach (var p in players)
             {
                 if (!p.alive) continue;
@@ -262,7 +265,7 @@ namespace SpellBrawl
                     boost = Active(p,"boost"), sanctuary = Active(p,"sanctuary"), veil = Active(p,"phase"),
                     frozen = cold.HasValue, freeze = cold ?? 0, poisoned = p.poison != null,
                     poisonAge = p.poison == null ? 0 : Max(0,1+time-p.poison.next),
-                    disarmed = Active(p,"disarm")
+                    disarmed = Active(p,"disarm"), sheep = Active(p,"sheep"), dance = Active(p,"dance")
                 };
                 state.hookOwner = HookOwner(p);
                 if (state.hookOwner == null)
@@ -282,10 +285,11 @@ namespace SpellBrawl
             for (int i = 0; i < zones.Count; ++i)
             {
                 var z = zones[i];
+                Point at = z.kind == "anvil" ? z.target : (Point)z;
                 frame.zones[i] = new ZoneState
                 {
                     id = z.id, owner = z.owner.id, kind = z.kind, spell = z.spell, color = z.color, r = z.r,
-                    x = Quantize(z.x), z = Quantize(z.z), left = Quantize(z.left), duration = z.duration,
+                    x = Quantize(at.x), z = Quantize(at.z), left = Quantize(z.left), duration = z.duration,
                     target = z.target?.id, x2 = Quantize(z.x2), z2 = Quantize(z.z2)
                 };
             }

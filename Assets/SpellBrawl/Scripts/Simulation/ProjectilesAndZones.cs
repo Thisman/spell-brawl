@@ -129,6 +129,14 @@ namespace SpellBrawl
 
             switch (kind)
             {
+                case "anvil":
+                    if (!target.alive) return false;
+                    z.x = target.x;
+                    z.z = target.z;
+                    if (z.left > 1e-6) return true;
+                    Burst(p,spell,target,r);
+                    if (!Protected(target)) Buff(target,"stun",2);
+                    return false;
                 case "link":
                 case "vortex":
                     if (kind == "link" && !target.alive) return false;

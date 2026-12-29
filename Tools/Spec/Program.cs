@@ -18,7 +18,7 @@ static void Control()
         Require(cells.Length == 6 && cells.Skip(1).All(v => v is "0" or "1"), line);
         matrix.Add(cells[0], cells.Skip(1).Select(v => v == "1").ToArray());
     }
-    string[] effects = { "stun", "root", "hook", "silence", "disarm", "slow" };
+    string[] effects = { "stun", "root", "hook", "silence", "disarm", "slow", "dance", "sheep" };
     Require(matrix.Keys.ToHashSet().SetEquals(effects), "SIM-23: unexpected status set");
     for (int mask = 0; mask < 1 << effects.Length; mask++)
     {
@@ -89,4 +89,4 @@ static void Edges()
 Control();
 Draft();
 Edges();
-Console.WriteLine("PASS: 64 control combinations, 100 draft seeds, 5 ring and 3 potion cases.");
+Console.WriteLine("PASS: 256 control combinations, 100 draft seeds, 5 ring and 3 potion cases.");

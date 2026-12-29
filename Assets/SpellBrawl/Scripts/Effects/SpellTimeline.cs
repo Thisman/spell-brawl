@@ -76,7 +76,7 @@ namespace SpellBrawl
             foreach (var p in state.players)
                 if (p.id!=null) players[p.id]=p;
             AimRings();
-            foreach (var z in state.zones ?? Array.Empty<ZoneState>()) DrawZone(z);
+            foreach (var z in state.zones ?? Array.Empty<ZoneState>()) DrawZone(z,models);
             foreach (var s in state.shots ?? Array.Empty<ShotState>())
             {
                 if (!templates.TryGetValue(s.kind ?? "",out var template)) template = templates["ball"];
@@ -183,12 +183,31 @@ namespace SpellBrawl
             Glow(x,y,z,r*2.1*style.glowSize,c,.32*style.glowIntensity);
         }
 
-        void DrawZone(ZoneState z)
+        void DrawZone(ZoneState z,IReadOnlyDictionary<string,MageModel> models)
         {
             double x=z.x,b=z.z,r=z.r,left=z.left,duration=z.duration;
             string kind=z.kind,c=z.color;
             double age=Max(0,duration-left),y=.063,fade=Min(1,left*3);
             int frame=(int)Floor(age*12)%Frames;
+            if (kind=="anvil")
+            {
+                if (z.target==null || !players.TryGetValue(z.target,out var victim) || !victim.alive) return;
+                // Reconstruct from the remaining time even after late join or rebase.
+                double drop=Clamp01(1-left/.45);
+                double head=models!=null && models.TryGetValue(victim.id,out var model)
+                    ? model.StandingHeight : victim.sheep ? 2*SheepModel.HeightRatio : 2;
+                double height=head*MageModel.VisualScale(victim.rage)+1.4*(1-drop*drop);
+                Anvil(WorldView.Position(victim)+Vector3.up*(float)height);
+                Ground(victim.x,y,victim.z,r,"#ff4a42",1);
+                Ground(victim.x,y,victim.z,r*Clamp01(left/duration),White,.94);
+                for (int i=-1;i<=1;i++)
+                {
+                    double offset=i*.56;
+                    double a=victim.x+view.transform.right.x*offset,bz=victim.z-view.transform.right.z*offset;
+                    Line(a,victim.y+height+1,bz,a,victim.y+height+1.4+.55*drop,bz,.12,Cyan,drop*.8);
+                }
+                return;
+            }
             if (kind=="link")
             {
                 if (z.owner!=null && z.target!=null && players.TryGetValue(z.owner,out var owner)
@@ -372,7 +391,26 @@ namespace SpellBrawl
                     if (r>=3) Ground(x,.09,z,r*wave,c,fade);
                     else if (art==null) Sprite(Shape,Ring,x,a,z,r*2*wave,r*2*wave,fade,c);
                     Glow(x,a+.29,z,Min(4,r),c,fade*.34);
-                    if (art!=null)
+                    if (spell=="dance")
+                    {
+                        for (int i=0;i<24;i++)
+                        {
+                            double angle=i*PI/12,d=r*wave;
+                            Sprite(Star,Floor(t*Frames)+i,x+Cos(angle)*d,a+.6+wave,z+Sin(angle)*d,
+                                1.4,1.4,fade,i%2==0 ? c : Cyan);
+                        }
+                    }
+                    else if (spell=="anvil")
+                    {
+                        Sprite(Flash,Floor(t*Frames),x,y+1.74,z,3.2,2.4,fade);
+                        for (int i=0;i<9;i++)
+                        {
+                            double angle=i*2.4,d=wave*(1.1+.4*(i%3));
+                            Sprite(Shape,Block,x+Cos(angle)*d,y+1.64+4*t*fade-1.6*t*t,z+Sin(angle)*d,
+                                .13,.2,fade,"#ffd769");
+                        }
+                    }
+                    else if (art!=null)
                     {
                         double size=r*(art==eruption ? 1.52 : art==bomb ? 1.14 : 1.37);
                         double center=art==eruption ? size*.42 : Max(y,size*.29);

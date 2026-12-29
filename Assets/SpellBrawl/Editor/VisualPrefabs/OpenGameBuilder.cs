@@ -156,7 +156,7 @@ namespace SpellBrawl.Editor
             string path = Folder+name;
             var motion = ScriptableObject.CreateInstance<HeroMotion>();
             JsonUtility.FromJsonOverwrite(File.ReadAllText(Input+name+".poses.json"),motion);
-            var expected = new[] {"Idle","Run","Jump","Attack","Death"};
+            var expected = new[] {"Idle","Run","Jump","Attack","Death","Dance"};
             if (motion.bones.Length is not (22 or 52) || motion.bones[0].name != "Hips" || motion.clips.Length != expected.Length)
                 throw new InvalidDataException("Invalid skeleton for "+name);
             for (int i=0; i<expected.Length; ++i)

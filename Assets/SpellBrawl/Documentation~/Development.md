@@ -24,8 +24,8 @@ Unity Package Manager устанавливает зависимости из [Pa
 | [Preparation](../Scenes/Game/Preparation.unity) | Начать быструю игру или запустить матч из лобби | Семь шагов выбора карт |
 | [Battle](../Scenes/Game/Battle.unity) | Завершить драфт | Отсчёт, бой, наблюдение и результаты. Под объектом World расположены три арены, десять магов и SpellView. В редакторе есть камера для просмотра арены |
 | [Settings](../Scenes/Game/Settings.unity) | Открыть настройки | Звук и управление с возвратом к предыдущему экрану |
-| [SpellGallery](../Scenes/Debug/SpellGallery.unity) | Inspect spells | Арена и четыре мага. Демонстрации 33 заклинаний, включая базовую «Искру», 10 ульт и 16 предметов. Выбор карточки запускает демонстрацию. Её можно остановить и повторить |
-| [EffectGallery](../Scenes/Debug/EffectGallery.unity) | Inspect effects | Арена и один маг для просмотра 12 эффектов. Режим «Вместе» позволяет сочетать несколько эффектов |
+| [SpellGallery](../Scenes/Debug/SpellGallery.unity) | Inspect spells | Арена и четыре мага. Демонстрации 36 заклинаний, включая базовую «Искру», 11 ульт и 16 предметов. Выбор карточки запускает демонстрацию. Её можно остановить и повторить |
+| [EffectGallery](../Scenes/Debug/EffectGallery.unity) | Inspect effects | Арена и один маг для просмотра 14 эффектов. Режим «Вместе» позволяет сочетать несколько эффектов. При нехватке места список эффектов и сетки вкладок SpellGallery прокручиваются отдельно от области просмотра |
 | [ModelGallery](../Scenes/Debug/ModelGallery.unity) | Inspect models | Примерочная с теми же моделями, что в Main. Проверка бега, прыжка, удара и гибели каждого героя |
 | [DedicatedServer](../Scenes/Server/DedicatedServer.unity) | Open dedicated server | Комнаты, расчёт матчей и раздача собранной веб-игры |
 

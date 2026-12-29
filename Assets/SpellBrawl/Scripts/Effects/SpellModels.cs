@@ -135,6 +135,55 @@ namespace SpellBrawl
                     pitch*.64f,gauge*.32f,gauge*.106f,10,enamel,ridge);
         }
 
+        // A voxel silhouette on a 9 cm grid. Keep the horn across the view
+        // and use a solid colour per block, even on the smallest highlights.
+        void Anvil(Vector3 foot)
+        {
+            var batch = Models;
+            const float unit = .09f;
+            Vector3 right = Quaternion.AngleAxis(-14,Vector3.up) *
+                Axis(Vector3.ProjectOnPlane(view.transform.right,Vector3.up));
+            Vector3 depth = Vector3.Cross(right,Vector3.up);
+            void BlockAt(int left,int bottom,int width,int height,int halfDepth,Color color)
+            {
+                Vector3 p = foot + unit*(left*right+bottom*Vector3.up);
+                Vector3 x = right*(unit*width), y = Vector3.up*(unit*height), z = depth*(unit*halfDepth);
+                int n = batch.Point(p-z,color);
+                batch.Point(p+x-z,color);
+                batch.Point(p+x+z,color);
+                batch.Point(p+z,color);
+                batch.Point(p+y-z,color);
+                batch.Point(p+y+x-z,color);
+                batch.Point(p+y+x+z,color);
+                batch.Point(p+y+z,color);
+                batch.JoinSections(n,n+4);
+                batch.Face(n,n+1,n+2);
+                batch.Face(n,n+2,n+3);
+                batch.Face(n+4,n+6,n+5);
+                batch.Face(n+4,n+7,n+6);
+            }
+            Color dark=Tint("#343152"), iron=Tint("#586183"), steel=Tint("#909ac5");
+            Color silver=Tint("#cbdef6"), glint=Tint("#fffdf2");
+            // Foot, shoulder and brass collar.
+            BlockAt(-6,0,14,2,4,dark);
+            BlockAt(-6,2,14,1,4,steel);
+            BlockAt(-4,3,10,1,3,iron);
+            BlockAt(-3,4,8,1,2,dark);
+            BlockAt(-4,5,10,1,3,Tint("#e18a38"));
+            BlockAt(-4,6,10,1,3,Tint("#ffe47a"));
+            BlockAt(-3,7,8,1,2,iron);
+            BlockAt(-5,8,12,1,3,iron);
+            BlockAt(-6,9,16,1,3,dark);
+            // Square heel and stepped horn.
+            BlockAt(-6,10,17,2,3,iron);
+            BlockAt(-6,12,17,1,3,silver);
+            BlockAt(-9,9,3,3,2,steel);
+            BlockAt(-12,10,3,2,1,silver);
+            BlockAt(-14,11,2,1,1,glint);
+            BlockAt(-4,13,4,1,2,glint);
+            BlockAt(1,13,1,1,2,glint);
+        }
+
         void Hook(Vector3 center, Vector3 direction, float radius, Vector3? source)
         {
             if (radius <= 0) return;

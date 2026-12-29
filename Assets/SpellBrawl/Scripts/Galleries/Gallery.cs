@@ -11,6 +11,21 @@ namespace SpellBrawl
         Layer gallery;
         protected bool OnStage => gallery?.Root is { } root && root.Q("stage") is { } stage &&
             stage.worldBound.Contains(root.worldBound.position + ui.ScreenToUi(GameInput.Position));
+        protected float StageWheel
+        {
+            get
+            {
+                float wheel = GameInput.Wheel;
+                return wheel != 0 && OnStage ? wheel : 0;
+            }
+        }
+
+        protected static void RevealSelection(VisualElement item)
+        {
+            // Wait for the newly selected tab to lay out its visible rows.
+            item.schedule.Execute(() => item.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(item));
+        }
+
         protected int skin, outfit;
         protected Camera view;
         // OnEnable also runs after a script reload. Awake runs only on the

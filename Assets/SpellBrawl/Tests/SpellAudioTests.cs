@@ -59,7 +59,7 @@ namespace SpellBrawl.Tests
                 e.seen = true;
                 Assert.IsNull(audio.SpellClip(e,"me"),id);
             }
-            Assert.AreEqual(39,heard.Count);
+            Assert.AreEqual(Cards.ItemStart-4,heard.Count);
         }
 
         [Test]
@@ -72,7 +72,7 @@ namespace SpellBrawl.Tests
                 var e = new BattleEvent { owner="me",kind="burst",spell=id };
                 var clip = audio.SpellClip(e,"me");
                 if (id is "mine" or "bomb" or "meteor" or "geyser" or "fireball"
-                    or "leap" or "blackhole" or "quake" or "mirror" or "ricochet")
+                    or "leap" or "blackhole" or "quake" or "mirror" or "ricochet" or "anvil")
                     CheckClip(clip,id+"-impact");
                 else Assert.IsNull(clip,id);
                 e.kind = "hit";
@@ -198,7 +198,7 @@ namespace SpellBrawl.Tests
                 }
                 if (id is "ice" or "frost" or "blizzard" or "mute") Assert.IsEmpty(heard,id);
                 else Assert.AreEqual(1,heard.FindAll(name=>name==id).Count,id);
-                if (id is "meteor" or "mine" or "bomb" or "leap" or "geyser" or "fireball" or "blackhole")
+                if (id is "meteor" or "mine" or "bomb" or "leap" or "geyser" or "fireball" or "blackhole" or "anvil")
                     CollectionAssert.AreEqual(new[]{id,id+"-impact"},heard,id);
                 if (id=="quake") Assert.AreEqual(3,heard.FindAll(name=>name=="quake-impact").Count);
             }

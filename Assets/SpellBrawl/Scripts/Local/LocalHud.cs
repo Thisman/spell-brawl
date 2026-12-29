@@ -148,6 +148,7 @@ namespace SpellBrawl
                 slot.box.EnableInClassList("engaged",mobile && skill && (touch.Cast==i || i==0 && touch.Firing));
                 double cd = skill ? player.cd[i] : 0;
                 slot.icon.style.backgroundImage = Icons.Card(card.id);
+                slot.icon.style.opacity = player.sheep || (skill && player.dance) ? .4f : 1f;
                 HudVisible(slot.cd,cd > 0);
                 if (cd > 0)
                     slot.cd.text = cd < 1 ? cd.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)
@@ -227,6 +228,8 @@ namespace SpellBrawl
             string label = "";
             void Add(string status) => label += (label.Length == 0 ? "" : " · ")+status;
             if (p.stun) Add(T("Оглушение","Stunned"));
+            if (p.sheep) Add(T("Овечка","Sheep"));
+            if (p.dance) Add(T("Танец","Dancing"));
             if (p.frozen) Add(T("Заморозка","Frozen"));
             if (p.poisoned) Add(T("Отравление","Poisoned"));
             if (p.hookOwner != null) Add(T("Крюк","Hooked"));

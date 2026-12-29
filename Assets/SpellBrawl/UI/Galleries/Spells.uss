@@ -18,13 +18,12 @@
 #preview {
     display: none;
     align-self: center;
-    margin-top: auto;
+    margin-bottom: 12px;
     width: 128px;
     height: 128px;
     flex-shrink: 0;
 }
 #details {
-    margin-top: auto;
     height: 190px;
     flex-shrink: 0;
 }

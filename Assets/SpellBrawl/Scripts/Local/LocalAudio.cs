@@ -49,7 +49,7 @@ namespace SpellBrawl
         internal static bool IsMenuCue(string cue) => cue is "click" or "back" or "pick" or "ready" or "join";
 
         static string Impact(string id) => id is "fireball" or "geyser" or "meteor" or "mine" or "bomb"
-            or "blackhole" or "leap" or "quake" or "ricochet" or "mirror" ? id + "-impact" : null;
+            or "blackhole" or "leap" or "quake" or "ricochet" or "mirror" or "anvil" ? id + "-impact" : null;
 
         internal void PrepareBattle(PlayerState[] players)
         {
