@@ -89,7 +89,7 @@ namespace SpellBrawl
 
         public void Health(Player p, double amount, bool show = false)
         {
-            if (!p.alive || p.hp >= p.maxHp || !CanHeal(p)) return;
+            if (winner != null || !p.alive || p.hp >= p.maxHp || !CanHeal(p)) return;
             double heal = Min(amount,p.maxHp-p.hp);
             p.hp += heal;
             p.healed += heal;
@@ -103,6 +103,7 @@ namespace SpellBrawl
 
         public void Kill(Player q, Player p)
         {
+            if (winner != null) return;
             // Only confirmed checkpoints may eliminate a player or end a network round.
             if (preview) { q.hp = 1; return; }
             q.alive = false;
@@ -130,7 +131,7 @@ namespace SpellBrawl
         public bool Hit(Player p, Player q, string spell, double damage, double dx = 0, double dz = 0,
                         double force = 0, double lift = 0)
         {
-            if (!q.alive || (p != null && (p == q || Protected(q)))) return false;
+            if (winner != null || !q.alive || (p != null && (p == q || Protected(q)))) return false;
             double blocked = 0;
             if (p != null)
             {

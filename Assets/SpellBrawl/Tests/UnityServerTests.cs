@@ -136,6 +136,54 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
+        public void WinnerCanMoveAndJumpForThreeSecondsBeforeResults()
+        {
+            using var g=new Game();
+            string host=g.Call(0,"create",new {fill=false}).Str("id");
+            string guest=g.Call(1,"join").Str("id");
+            g.Draft(2);
+            var play=g.Call(0,"sync");
+            Assert.AreEqual("play",play.Field("room").Str("phase"));
+            double duration=play.Field("frame").Number("time");
+            double wonAt=g.now;
+            Assert.IsTrue(g.Call(1,"leave").Flag("left"));
+
+            Match Continuing(JToken reply)
+            {
+                Assert.AreEqual("play",reply.Field("room").Str("phase"));
+                Assert.AreEqual(duration,reply.Number("roundTime"),1e-8);
+                var match=Checkpoint.Decode(reply.Str("sim"));
+                Assert.AreEqual(host,match.winner?.id);
+                Assert.IsTrue(match.players.Single(p=>p.id==host).alive);
+                Assert.IsFalse(match.players.Single(p=>p.id==guest).alive);
+                return match;
+            }
+
+            var won=Continuing(g.Call(0,"sync",new {protocol=2}));
+            g.now=wonAt+.1;
+            var moved=Continuing(g.Call(0,"sync",new {protocol=2,move=new {x=1},actions=new[]{new {seq=1,jump=true}}}));
+            var winner=moved.players.Single(p=>p.id==host);
+            Assert.Greater(winner.x,won.players.Single(p=>p.id==host).x);
+            Assert.Greater(winner.y,0);
+
+            g.Restart();
+            g.now=wonAt+1.5;
+            var resumed=Continuing(g.Call(0,"resume",new {protocol=2}));
+            Assert.Greater(resumed.time,moved.time);
+            g.now=wonAt+2.999;
+            var last=Continuing(g.Call(0,"sync",new {protocol=2,actions=new[]{new {seq=2,jump=true}}}));
+            Assert.Greater(last.players.Single(p=>p.id==host).y,0);
+
+            g.now=wonAt+3;
+            var result=g.Call(0,"sync",new {protocol=2});
+            Assert.AreEqual("results",result.Field("room").Str("phase"));
+            Assert.IsNull(result.Str("sim"));
+            var frame=result.Field("frame");
+            Assert.AreEqual(host,frame.Field("winner").Str("id"));
+            Assert.AreEqual(duration,frame.Number("time"),1e-8);
+        }
+
+        [Test]
         public void DamageTotalsSurviveRestartAndResumeWithoutEventHistory()
         {
             using var g=new Game();

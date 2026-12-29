@@ -128,6 +128,7 @@ namespace SpellBrawl
         {
             sim=Checkpoint.Decode(checkpoint);
             sim.preview=true;
+            sim.continueAfterWin=sim.winner!=null;
             generation++;
             fast.Clear(); repeated.Clear();
             basis=sim.Snapshot();
@@ -256,8 +257,8 @@ namespace SpellBrawl
             foreach (var peer in peers.Values)
                 if (peer.cursor<peer.pending.Count && peer.pending[peer.cursor].at<=now) { direct=true; break; }
             double time=Min(now,arrival+(cursor<pending.Count || direct ? .68 : horizon));
-            for (int i=0;i<38 && at+Match.Tick<=time && sim.winner==null;i++) Step();
-            if ((direct || cursor<pending.Count && pending[cursor].at<=time) && at<=time && sim.winner==null) Step();
+            for (int i=0;i<38 && at+Match.Tick<=time;i++) Step();
+            if ((direct || cursor<pending.Count && pending[cursor].at<=time) && at<=time) Step();
             double ahead=Clamp(time-at,0,Match.Tick);
             var display=sim.Snapshot();
             display.time=basis.time;

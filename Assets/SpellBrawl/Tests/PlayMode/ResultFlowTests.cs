@@ -24,8 +24,22 @@ namespace SpellBrawl.PlayTests
             battle.Hit(players[2],players[1],"bolt",11.3);
             for (int i = 1; i < battle.players.Length; ++i)
                 battle.Kill(battle.players[i],battle.players[0]);
-            session.Update(now+4.1);
+            double decidedAt = now+4.1;
+            session.Update(decidedAt);
+            Assert.AreEqual("local",session.State.winner.id);
+            Assert.AreEqual("play",session.Room.phase);
             yield return TestScenes.WaitForScenes("Main","Battle");
+            var results = ScreenRoot("Battle").Q("results");
+            session.Update(decidedAt+2.99);
+            yield return null;
+            Assert.AreEqual("play",session.Room.phase);
+            Assert.IsNull(Read<PlayerState[]>(game,"scores"));
+            Assert.AreEqual(DisplayStyle.None,results.style.display.value);
+            session.Update(decidedAt+3);
+            Assert.AreEqual("results",session.Room.phase);
+            yield return null;
+            yield return null; // Allow LateUpdate to show and populate the new panel.
+            Assert.AreEqual(DisplayStyle.Flex,results.style.display.value);
             var scores = Read<PlayerState[]>(game,"scores");
             Assert.IsNotNull(scores);
             Assert.AreEqual("local",scores[0].id);

@@ -339,8 +339,9 @@ namespace SpellBrawl
                 if (from != null && Maps.Hypot(from.x-to.x, from.z-to.z) <= 3)
                     tweens.Add((to, WorldView.Position(from), WorldView.Position(to)));
             }
+            sampleLength = Max(.028f, frame?.winner != null ? Time.unscaledTime - sampleTime :
+                (float)(state.time - (frame?.time ?? 0)));
             sampleTime = Time.unscaledTime;
-            sampleLength = Max(.028f, (float)(state.time - (frame?.time ?? 0)));
             if (frame != null && online?.Predicting != true)
             {
                 for (int i = 0; i < state.players.Length; ++i)
@@ -397,11 +398,9 @@ namespace SpellBrawl
             }
         }
 
-        // Render starts and advances witnessed deaths even after snapshots stop.
-        // A client reconnecting directly to the scoreboard has none to replay.
         void ShowResultsWhenReady()
         {
-            if (frame?.winner == null || scores != null || Dying || (world && world.PlayingDeath)) return;
+            if (Room.phase != "results" || frame?.winner == null || scores != null) return;
             popup = Popup.None;
             audioFx.Play(frame.winner.id == Me.id ? "win" : "lose");
             scores = (PlayerState[])frame.players.Clone();

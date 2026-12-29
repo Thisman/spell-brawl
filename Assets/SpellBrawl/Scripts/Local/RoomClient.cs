@@ -121,7 +121,7 @@ namespace SpellBrawl
             public string id=null,error=null,messageKey=null,sim=null;
             public int ack=0,rev=0,round=0;
             public long cursor=0;
-            public double age=0;
+            public double age=0,roundTime=0;
             public bool retry=false,expired=false,left=false;
             public SoloRoom room=null;
             public MatchState frame=null;
@@ -595,7 +595,10 @@ namespace SpellBrawl
 
         void Process(MatchState frame,Reply reply,int previous)
         {
-            if (Room.phase!="results") frame.winner=null;
+            // The checkpoint clock still advances for movement and cooldowns after victory.
+            if (Room.phase=="play" && frame.winner!=null && !string.IsNullOrEmpty(reply.sim))
+                frame.time=reply.roundTime;
+            else if (Room.phase!="results") frame.winner=null;
             if (reply.eventRows!=null && reply.eventRows.Length>0)
             {
                 var events=new List<BattleEvent>();

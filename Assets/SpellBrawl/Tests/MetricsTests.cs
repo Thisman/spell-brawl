@@ -138,7 +138,13 @@ namespace SpellBrawl.Tests
             Assert.IsTrue(m.Frame(end));
             if(!noticeFirst)m.Room(Room("results"),Me,false,4);
             Assert.IsFalse(m.Frame(end));
-            Assert.AreEqual("win",m.Summary().outcome);
+            var later=Frame(6,new BattleEvent {kind="jump",owner=Me});
+            later.winner=end.winner;
+            Assert.IsFalse(m.Frame(later));
+            var summary=m.Summary();
+            Assert.AreEqual("win",summary.outcome);
+            Assert.AreEqual(4,summary.duration);
+            Assert.AreEqual(0,summary.jumps);
         }
 
         [Test]

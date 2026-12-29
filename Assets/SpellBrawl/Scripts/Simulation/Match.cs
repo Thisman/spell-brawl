@@ -10,6 +10,7 @@ namespace SpellBrawl
     public sealed partial class Match
     {
         public const double Tick = 1.0 / 30;
+        public const double ResultsDelay = 3;
         public const double InitialRadius = 24;
         public readonly string map, mode;
         readonly Func<double> random;
@@ -21,6 +22,9 @@ namespace SpellBrawl
         public int serial;
         public bool preview;
         public Winner winner;
+        // Live sessions opt in after publishing the deciding frame. Replays stop on that frame.
+        public bool continueAfterWin;
+        bool Finished => winner != null && !continueAfterWin;
         public readonly Player[] players;
         public readonly List<Shot> shots = new List<Shot>();
         public List<Zone> zones = new List<Zone>();
@@ -105,7 +109,7 @@ namespace SpellBrawl
         public void Input(string id, MatchInput input)
         {
             var p = Array.Find(players, q => q.id == id);
-            if (p == null || p.bot || !p.alive || winner != null || input == null) return;
+            if (p == null || p.bot || !p.alive || Finished || input == null) return;
             Control(p, input);
         }
 
@@ -156,6 +160,7 @@ namespace SpellBrawl
 
         public void CheckWinner()
         {
+            if (winner != null || preview) return;
             Player first = null;
             foreach (var p in players)
             {
@@ -170,9 +175,9 @@ namespace SpellBrawl
 
         public void Step(double dt = Tick)
         {
-            if (winner != null || !(dt > 0)) return;
+            if (Finished || !(dt > 0)) return;
             time += dt;
-            radius = Limit(InitialRadius - Max(0,time-90)*.2,0,InitialRadius);
+            if (winner == null) radius = Limit(InitialRadius - Max(0,time-90)*.2,0,InitialRadius);
             foreach (var p in players)
             {
                 if (!p.alive) continue;
@@ -232,7 +237,8 @@ namespace SpellBrawl
         {
             var frame = new MatchState
             {
-                map = map, time = Quantize(time), radius = Quantize(radius),
+                // The arena keeps ticking until results. The round clock stops at the deciding tick.
+                map = map, time = previous?.winner != null ? previous.time : Quantize(time), radius = Quantize(radius),
                 hasDamageTotals = !preview && (previous == null || previous.hasDamageTotals),
                 players = new PlayerState[players.Length], shots = new ShotState[shots.Count],
                 zones = new ZoneState[zones.Count], events = events.ToArray(), winner = winner

@@ -107,49 +107,81 @@ namespace SpellBrawl.PlayTests
             Assert.IsFalse(other.gameObject.activeSelf);
         }
 
-        [UnityTest]
-        public IEnumerator LastDeathFinishesBeforeResultsEvenWithoutAnotherSnapshot()
+        IEnumerator ExpectResultsAtThreeSeconds(double decidedAt)
         {
-            yield return StartBattle(1);
-            var battle = session.Battle;
-            foreach (var p in battle.players) if (p!=battle.players[1]) battle.Kill(p,null);
-            session.Update(now+.1);
+            var results = ScreenRoot("Battle").Q("results");
+            session.Update(decidedAt+2.99);
             yield return null;
-            Assert.AreEqual("results",session.Room.phase);
+            Assert.AreEqual("play",session.Room.phase);
             Assert.IsNull(Read<PlayerState[]>(game,"scores"));
-            yield return new WaitForSecondsRealtime(1.05f);
+            Assert.AreEqual(DisplayStyle.None,results.style.display.value);
+
+            session.Update(decidedAt+3);
+            Assert.AreEqual("results",session.Room.phase);
+            yield return null;
             Assert.IsNotNull(Read<PlayerState[]>(game,"scores"));
+            yield return null; // LateUpdate syncs the scoreboard after the game update.
+            Assert.AreEqual(DisplayStyle.Flex,results.style.display.value);
         }
 
         [UnityTest]
-        public IEnumerator VictoryWaitsForTheLastOpponentToDisappear()
+        public IEnumerator DefeatWaitsThreeSecondsAfterTheDecidingSnapshot()
+        {
+            yield return StartBattle(10);
+            var battle = session.Battle;
+            foreach (var p in battle.players) if (p!=battle.players[1]) battle.Kill(p,null);
+            double decidedAt = now+.1;
+            session.Update(decidedAt);
+            yield return null;
+            Assert.AreEqual("play",session.Room.phase);
+            Assert.AreEqual(battle.players[1].id,session.State.winner.id);
+            Assert.IsNull(Read<PlayerState[]>(game,"scores"));
+            yield return ExpectResultsAtThreeSeconds(decidedAt);
+        }
+
+        [UnityTest]
+        public IEnumerator WinnerCanMoveAndCastUntilResultsAfterThreeSeconds()
         {
             yield return StartBattle(1);
             var battle = session.Battle;
             var players = battle.players;
             var last = Read<Dictionary<string,MageModel>>(world,"models")[players[1].id];
             for (int i=1;i<players.Length;++i) battle.Kill(players[i],players[0]);
-            session.Update(now+.1);
+            double decidedAt = now+.1;
+            session.Update(decidedAt);
             yield return null;
-            Assert.AreEqual("results",session.Room.phase);
+            Assert.AreEqual("play",session.Room.phase);
             Assert.AreEqual("local",session.State.winner.id);
             Assert.IsTrue(last.gameObject.activeSelf);
             Assert.IsNull(Read<PlayerState[]>(game,"scores"));
-            var results = ScreenRoot("Battle").Q("results");
-            float deadline = Time.realtimeSinceStartup+2;
-            while (last.gameObject.activeSelf && Time.realtimeSinceStartup<deadline)
-            {
-                Assert.AreEqual(DisplayStyle.None,results.style.display.value);
-                yield return null;
-            }
-            Assert.IsFalse(last.gameObject.activeSelf);
-            Assert.IsNotNull(Read<PlayerState[]>(game,"scores"));
-            yield return null;
-            Assert.AreEqual(DisplayStyle.Flex,results.style.display.value);
+
+            // Start moving and firing near the end of the three-second window.
+            // Inspect the snapshots before LocalGame blends positions for display.
+            session.Update(decidedAt+2.7);
+            double startX = players[0].x;
+            var first = session.State;
+            session.Input(new MatchInput {x=1, az=-1, d=14, cast=0});
+            session.Update(decidedAt+2.8);
+            var moving = Read<MatchState>(game,"frame");
+            Assert.AreNotSame(first,moving);
+            Assert.AreEqual(first.time,moving.time);
+            Assert.Greater(players[0].x,startX);
+            Assert.Greater(moving.players[0].x,startX);
+            Assert.AreEqual(1,moving.shots.Length);
+            Assert.AreEqual("local",moving.shots[0].owner);
+            Assert.AreEqual("bolt",moving.shots[0].spell);
+            session.Update(decidedAt+2.9);
+            var next = Read<MatchState>(game,"frame");
+            Assert.AreEqual(moving.time,next.time);
+            Assert.AreEqual(1,next.shots.Length);
+            Assert.AreEqual(moving.shots[0].id,next.shots[0].id);
+            Assert.Less(next.shots[0].z,moving.shots[0].z);
+            yield return ExpectResultsAtThreeSeconds(decidedAt);
+            Assert.AreEqual("local",session.State.winner.id);
         }
 
         [UnityTest]
-        public IEnumerator ZeroDelaySwitchesOnTheFirstFrame()
+        public IEnumerator ZeroDeathDurationStillWaitsThreeSecondsForResults()
         {
             yield return StartBattle(0);
             var players = session.Battle.players;
@@ -162,11 +194,13 @@ namespace SpellBrawl.PlayTests
             Assert.IsFalse(models[players[0].id].gameObject.activeSelf);
             Assert.IsFalse(models[players[1].id].gameObject.activeSelf);
             foreach (var p in players) if (p.alive) session.Battle.Kill(p,null);
-            session.Update(now+.2);
+            double decidedAt = now+.2;
+            session.Update(decidedAt);
             yield return null;
-            Assert.AreEqual("results",session.Room.phase);
+            Assert.AreEqual("play",session.Room.phase);
             Assert.IsEmpty(session.State.winner.id ?? "");
-            Assert.IsNotNull(Read<PlayerState[]>(game,"scores"));
+            Assert.IsNull(Read<PlayerState[]>(game,"scores"));
+            yield return ExpectResultsAtThreeSeconds(decidedAt);
         }
     }
 }

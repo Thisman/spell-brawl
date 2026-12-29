@@ -46,7 +46,7 @@ namespace SpellBrawl.Server
 
         public void Control(Match match,double now)
         {
-            bool accepting=online && now-seen<=.5 && match!=null && match.winner==null;
+            bool accepting=online && now-seen<=.5 && match!=null;
             foreach (var action in input.actions)
             {
                 // Acknowledging a stale packet must not re-fire a cast on reconnect.
@@ -94,7 +94,7 @@ namespace SpellBrawl.Server
     sealed class Room
     {
         public string code,host,phase="lobby",mode="ffa";
-        public double touched,startAt,tickAt;
+        public double touched,startAt,tickAt,resultsAt;
         public bool fill=true;
         public int rev,round,signalSerial;
         public List<Member> players=new();
@@ -219,12 +219,13 @@ namespace SpellBrawl.Server
             }
         }
 
-        void Snapshot(Match match)
+        void Snapshot(Match match,double now)
         {
+            if (match.winner!=null && last?.winner==null)
+                resultsAt=now+Match.ResultsDelay;
             last=match.Snapshot(last);
             encoded=null;
-            battle=last.winner==null ? match : null;
-            if (last.winner!=null) phase="results";
+            battle=match;
         }
 
         void Ready(double now)
@@ -235,7 +236,7 @@ namespace SpellBrawl.Server
             foreach (var p in players) if (!p.online) match.SetBot(p.id,true);
             phase="countdown";
             startAt=tickAt=now+3;
-            Snapshot(match);
+            Snapshot(match,now);
         }
 
         void Elect(double now)
@@ -260,7 +261,7 @@ namespace SpellBrawl.Server
                     else if (Battle is Match match)
                     {
                         match.Remove(p.id);
-                        Snapshot(match);
+                        Snapshot(match,now);
                     }
                     return;
                 case "direct":
@@ -292,7 +293,7 @@ namespace SpellBrawl.Server
                     phase="lobby";
                     checkpoint=null;
                     last=null;
-                    startAt=tickAt=0;
+                    startAt=tickAt=resultsAt=0;
                     mail.Clear();
                     break;
                 default: throw new Rule("error.command");
@@ -303,7 +304,7 @@ namespace SpellBrawl.Server
 
         public bool Due(double now)
         {
-            if (phase=="play") return DueSteps(now)>0;
+            if (phase=="play") return DueSteps(now)>0 || (last.winner!=null && now>=resultsAt);
             if (phase=="countdown") return now>=startAt;
             if (phase=="draft")
                 foreach (var p in players)
@@ -331,6 +332,11 @@ namespace SpellBrawl.Server
                 if (lastPick>0) Ready(lastPick);
             }
             if (phase=="countdown" && now>=startAt) phase="play";
+            if (phase=="play" && last.winner!=null && now>=resultsAt)
+            {
+                phase="results";
+                checkpoint=null;
+            }
             var match=Battle;
             if (match==null)
             {
@@ -353,10 +359,12 @@ namespace SpellBrawl.Server
             int due=DueSteps(now);
             int steps=Math.Min(due,60);
             tickAt+=due*Match.Tick;
-            for (int i=3;i<steps && match.winner==null;i++) match.Step();
+            // End the first batch on the deciding tick, then keep simulating until resultsAt.
+            match.continueAfterWin=last.winner!=null;
+            for (int i=3;i<steps;i++) match.Step();
             foreach (var p in players) if (!p.bot) p.Control(phase=="play" ? match : null,now);
-            for (int i=0;i<Math.Min(3,steps) && match.winner==null;i++) match.Step();
-            if (steps>0 || changed || match.winner!=null) Snapshot(match);
+            for (int i=0;i<Math.Min(3,steps);i++) match.Step();
+            if (steps>0 || changed) Snapshot(match,now);
             else if (phase=="play") encoded=null;
         }
     }

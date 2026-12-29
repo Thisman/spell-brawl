@@ -108,6 +108,34 @@ namespace SpellBrawl.Tests
         }
 
         [Test]
+        public void LateHitsAndLavaCannotChangeTheWinnerOrRoundStats()
+        {
+            var match = Match.CreateSeeded(new[] { new Player {id="a"}, new Player {id="b"} },42);
+            var a = match.players[0];
+            var b = match.players[1];
+            a.hp = 1;
+            a.x = 30;
+            match.Hit(a,b,"bolt",150);
+            match.Step();
+            var decided = match.Snapshot();
+            Assert.AreEqual("a",decided.winner.id);
+            match.continueAfterWin = true;
+            Assert.IsFalse(match.Hit(b,a,"bolt",20));
+            match.Input("b",new MatchInput {cast=0});
+            for (int i=0;i<60;i++) match.Step();
+            var later = match.Snapshot(decided);
+            Assert.Greater(match.time,2);
+            Assert.AreEqual(decided.time,later.time);
+            Assert.IsTrue(later.players[0].alive && later.players[0].outside);
+            Assert.AreEqual(1,later.players[0].hp);
+            Assert.AreEqual(1,later.players[0].kills);
+            Assert.AreEqual(120,later.players[0].damageDealt);
+            Assert.AreEqual(0,later.players[1].damageDealt);
+            Assert.AreEqual("a",later.winner.id);
+            Assert.IsEmpty(later.events);
+        }
+
+        [Test]
         public void NoSurvivorsIsADraw()
         {
             var match = Match.CreateSeeded(Roster(2),1);

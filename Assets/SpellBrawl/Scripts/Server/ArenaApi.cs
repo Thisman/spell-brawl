@@ -198,6 +198,7 @@ namespace SpellBrawl.Server
                 data["age"]=p.packetAt>0 ? Math.Max(0,1000*(room.tickAt-p.packetAt)) : 0;
                 if (room.phase=="play")
                 {
+                    if (frame.winner!=null) data["roundTime"]=frame.time;
                     data["acks"]=room.players.Where(q=>!q.bot).Select(q=>new {q.id,q.seq});
                     if (entering || room.rev>since) data["sim"]=room.checkpoint;
                     if (relay) data["relay"]=Pending(room,now)

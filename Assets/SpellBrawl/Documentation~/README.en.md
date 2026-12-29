@@ -18,7 +18,7 @@
 1. Select **Run game** on itch.io. Use **RU / EN** in the top right to switch to English, then select **Quick Play** to face nine bots.
 2. Draft **three spells, one ultimate and three passive items**. Each pick gives you three cards to choose from. Every mage starts with Spark as a basic attack.
 3. Stay inside the circle. It starts shrinking after 90 seconds, and the lava outside drains your health. The last mage standing wins.
-4. Once the last defeated mage disappears, the scoreboard shows each player's KOs and damage for the round. Damage counts only the health each mage took from opponents.
+4. After you win, you have three more seconds to run, jump or cast a spell. The scoreboard then shows each player's KOs and damage. Damage counts only the health each mage took from opponents before the round ended.
 
 Select **Choose hero** at the bottom of the menu. Click or tap one of the 26 portraits on the left, or use the arrow keys to cycle through the heroes. The selected hero’s name appears next to **×**. Drag the model on the right to rotate it. Your choice is saved immediately. If your saved hero is no longer available, the game selects Lotti. Select **×** or press Esc to return to the menu.
 

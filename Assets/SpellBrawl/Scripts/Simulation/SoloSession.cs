@@ -66,13 +66,13 @@ namespace SpellBrawl
 
         void Snapshot(double now)
         {
+            if (Battle.winner != null && State?.winner == null)
+            {
+                deadline = now + Match.ResultsDelay;
+                Battle.continueAfterWin = true;
+            }
             State = Battle.Snapshot(State);
             Frame?.Invoke(State);
-            if (State.winner != null)
-            {
-                Room.phase = "results";
-                Publish(now);
-            }
         }
 
         public void Pick(int step, string id, double now)
@@ -117,13 +117,20 @@ namespace SpellBrawl
                 tickAt = frameAt = now;
                 Publish(now);
             }
+            if (State.winner != null && now >= deadline)
+            {
+                Battle.continueAfterWin = false;
+                Room.phase = "results";
+                Publish(now);
+                return;
+            }
             tickAt = Math.Max(tickAt, now - .25);
             while (tickAt + Match.Tick <= now)
             {
                 Battle.Step(Match.Tick);
                 tickAt += Match.Tick;
             }
-            if (now >= frameAt)
+            if (now >= frameAt || (Battle.winner != null && State.winner == null))
             {
                 frameAt = Math.Max(now, frameAt + .05);
                 Snapshot(now);

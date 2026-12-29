@@ -91,14 +91,24 @@ namespace SpellBrawl.PlayTests
             // the cast assertion, even if it is rendered before the server replies.
             bool Shot(BattleEvent e) => e.owner==guest.Id && e.kind=="shoot" && e.spell=="bolt" && !e.predicted;
             int byHost=0,byGuest=0;
-            Winner winner=null;
-            host.Confirmed+=frame=>{ byHost+=frame.events.Count(Shot); winner=frame.winner; };
+            MatchState confirmed=null;
+            host.Confirmed+=frame=>{ byHost+=frame.events.Count(Shot); confirmed=frame; };
             guest.Confirmed+=frame=>byGuest+=frame.events.Count(Shot);
             guest.Input(new MatchInput {az=1,d=24,cast=0});
             yield return WaitFor("confirmed shot",()=>byHost>0 && byGuest>0);
             Assert.IsTrue(host.UsingTransport && guest.UsingTransport);
             guest.Leave();
+            yield return WaitFor("confirmed winner",()=>confirmed?.winner!=null);
+            Assert.AreEqual("play",host.Room.phase);
+            Assert.IsTrue(host.Predicting);
+            double duration=confirmed.time;
+            Assert.Greater(duration,0);
+            host.Input(new MatchInput {x=1,jump=true});
+            yield return WaitFor("winner jumping",()=>confirmed.players.Any(p=>p.id==host.Id && p.y>0 && p.x>0));
+            Assert.AreEqual(duration,confirmed.time);
             yield return WaitFor("guest exit and results",()=>guestLeft && host.Room.phase=="results");
+            Assert.AreEqual(duration,confirmed.time);
+            var winner=confirmed.winner;
             Assert.AreEqual(1,byHost);
             Assert.AreEqual(1,byGuest);
             Assert.IsNotNull(winner);

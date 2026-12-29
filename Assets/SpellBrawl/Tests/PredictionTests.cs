@@ -50,6 +50,24 @@ namespace SpellBrawl.Tests
         MatchState Render(double ms) => client.Render(ms*.001,Dt);
         void Advance(int ticks) { for (int i=0;i<ticks;i++) server.Step(); }
 
+        [TestCase("A")]
+        [TestCase("B")]
+        public void ConfirmedWinnerStillMovesAndCastsForPlayersAndSpectators(string local)
+        {
+            Begin(local);
+            server.Remove("B");
+            server.Remove("C");
+            Sync(10);
+            Render(10);
+            Send(new MatchInput {seq=1,x=1,ax=1,cast=0},20);
+            var display=Render(180);
+            Assert.AreEqual("A",display.winner.id);
+            Assert.Greater(display.players[0].x,0);
+            Assert.IsTrue(display.shots.Any(s=>s.owner=="A" && s.spell=="bolt"));
+            Assert.AreEqual(0,A.x);
+            Assert.IsEmpty(server.shots);
+        }
+
         [Test]
         public void TapBetweenPollsSurvivesOnlyOnce()
         {
